@@ -1,0 +1,16 @@
+{
+  "fixtureVersion": "1",
+  "runPrefix": "demo01",
+  "identityAliases": {"supervisor": "orgp-supervisor", "agent": "orgp-agent-01", "supplier": "orgs-supplier-01", "auditor": "orga-auditor"},
+  "task": {"taskId": "demo01_task", "grantId": "demo01_grant", "requirementText": "采购十个键盘，总价不超过两千元，三天内到货，至少两年保修；优先更快到货。", "productId": "keyboard", "quantity": 10, "budgetLimit": 200000, "maxDeliveryDays": 3, "minWarrantyMonths": 24, "preference": "FASTEST_DELIVERY"},
+  "quotes": [
+    {"quoteId": "quote_A", "quoteVersion": "v1", "supplierId": "supplier_01", "productId": "keyboard", "quantity": 10, "unitPrice": 14000, "amount": 140000, "deliveryDays": 5, "warrantyMonths": 24, "description": "交期不符"},
+    {"quoteId": "quote_B", "quoteVersion": "v1", "supplierId": "supplier_01", "productId": "keyboard", "quantity": 10, "unitPrice": 17000, "amount": 170000, "deliveryDays": 1, "warrantyMonths": 12, "description": "保修不符"},
+    {"quoteId": "quote_C", "quoteVersion": "v1", "supplierId": "supplier_01", "productId": "keyboard", "quantity": 10, "unitPrice": 19000, "amount": 190000, "deliveryDays": 2, "warrantyMonths": 24, "description": "合格，优先推荐"},
+    {"quoteId": "quote_D", "quoteVersion": "v1", "supplierId": "supplier_01", "productId": "keyboard", "quantity": 10, "unitPrice": 18000, "amount": 180000, "deliveryDays": 3, "warrantyMonths": 36, "description": "合格，到货慢于C"}
+  ],
+  "planSnapshot": {"schemaVersion": 1, "taskId": "demo01_task", "grantId": "demo01_grant", "quoteId": "quote_C", "quoteVersion": "v1", "supplierId": "supplier_01", "productId": "keyboard", "quantity": 10, "unitPrice": 19000, "amount": 190000, "deliveryDays": 2, "warrantyMonths": 24},
+  "ids": {"planId": "demo01_plan", "approvalId": "demo01_approval", "requestId": "demo01_request"},
+  "expected": {"selectedQuoteId": "quote_C", "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46", "budgetUsedAfterConsume": 190000, "effectiveOrderCount": 1, "supplierBusinessCount": 1},
+  "notes": ["身份别名由2号解析为实际证书身份，不得直接当作canonicalIdentity写入授权。", "A至D是同一供应组织的四种报价方案，不代表四个独立机构。", "真实运行替换runPrefix及所有关联编号，按最终快照计算摘要。"]
+}
