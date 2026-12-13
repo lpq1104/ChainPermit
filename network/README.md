@@ -163,7 +163,7 @@ Linux 主机可直接用 unix socket 跑标准流程；在 Docker Desktop（Wind
 
 待联调（下一步）：
 
-- 3/4 号交付业务链码包后，用 `70-deploy-selfcheck.sh` 的参数化版本部署 `chainpermit`（安装→三组织批准→双组织提交），并复验业务背书。
+- 3/4 号交付业务链码包后，按 `70-deploy-selfcheck.sh` 的同一流程（安装→三组织批准→双组织背书提交）加参数部署 `chainpermit`，并复验业务背书。当前 70 脚本只针对 `cpnetcheck`。
 - 1/5/7 号按 `connections/{orgp,orgs,orga}.json` 接入各自 peer；5/7 号在真实订单对象产生后联调确认与审计查询。
 - 9 号用 `81/82` 脚本复现“缺背书组织”和“单组织治理失败”，补离线/重启/升级证据（D6–10）。
 
