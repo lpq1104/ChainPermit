@@ -1,0 +1,15 @@
+{
+  "name": "cpnetcheck",
+  "version": "1.0.0",
+  "description": "ChainPermit 网络自检链码（非业务链码，仅用于验证身份属性、MSP 与背书策略）",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "fabric-shim": "^2.5.8"
+  }
+}
