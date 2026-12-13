@@ -174,7 +174,7 @@ Trace={sequence:int≥1,tool:string,startedAt,finishedAt,input:object,output:obj
 
 1/5号先解码文件、服务端计算SHA-256并按evidenceId持久化原始字节，再提交链上登记。拒绝调用方自报sha256；同ID不同文件或元数据409；失败保留文件供恢复。3号实现RegisterEvidence、QueryEvidence、ListEvidence；agent/auditor不得登记。7号通过上传文件核验，不猜测其他服务磁盘路径。
 
-所有服务GET /health：健康200 {ok:true,data:{service,mode,dependencies}}；service为procurement/supplier/audit/agent，mode=mock/real；dependencies每项{status:"UP"或"DOWN"或"NOT_CONFIGURED",message?:string}。关键依赖故障503 {ok:false,data:{service,mode,dependencies},error:{code:"DEPENDENCY_UNAVAILABLE",message,retryable:true}}，这是错误可含data的明确例外。健康不等于验收通过。
+所有服务GET /health：健康200 {ok:true,data:{service,mode,dependencies}}；service为procurement/supplier/audit/agent，mode=mock/real；dependencies每项{status:"UP"或"DOWN"或"NOT_CONFIGURED",message?:string}。关键依赖故障503 {ok:false,data:{service,mode,dependencies},error:{code:"DEPENDENCY_UNAVAILABLE",message,retryable:true}}，这是错误可含data的明确例外。健康不等于验收通过。mock开发阶段可将Fabric标为NOT_CONFIGURED且不列为本地骨架健康的必需依赖；mock健康200不代表账本可用。real模式必须把真实Gateway列为必需依赖，未接通时返回503。
 
 
 <a id="chaincode"></a>

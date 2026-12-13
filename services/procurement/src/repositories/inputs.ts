@@ -1,0 +1,184 @@
+import type { DatabaseSync } from "node:sqlite";
+import { requireRole } from "../auth.js";
+import type { Principal } from "../config.js";
+import type { Task, TaskInput, Plan, PlanInput } from "../domain/inputs.js";
+import { AppError } from "../errors.js";
+import { fingerprint } from "../operations.js";
+
+export class InputRepository {
+  constructor(private readonly db: DatabaseSync) {}
+
+  private authorized(taskId: string, principal: Principal) {
+    const row = this.db
+      .prepare("SELECT * FROM tasks WHERE task_id=?")
+      .get(taskId);
+    if (
+      !row ||
+      (principal.role === "supervisor"
+        ? row.owner_identity
+        : row.agent_identity) !== principal.canonicalIdentity
+    ) {
+      throw new AppError("NOT_FOUND", "Task not found.");
+    }
+    return row;
+  }
+  taskBinding(taskId: string, principal: Principal) {
+    const row = this.authorized(taskId, principal);
+    return {
+      ownerIdentity: String(row.owner_identity),
+      agentIdentity: String(row.agent_identity),
+    };
+  }
+  getTask(taskId: string, principal: Principal): Task {
+    const row = this.authorized(taskId, principal);
+    return {
+      ...(JSON.parse(String(row.input_json)) as TaskInput),
+      schemaVersion: 1,
+      createdAt: String(row.created_at),
+    };
+  }
+  createTask(
+    input: TaskInput,
+    owner: Principal,
+    agentIdentity: string,
+  ): { data: Task; replayed: boolean } {
+    requireRole(owner, ["supervisor"]);
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const existing = this.db
+        .prepare("SELECT * FROM tasks WHERE task_id=?")
+        .get(input.taskId);
+      if (existing) {
+        const data = this.getTask(input.taskId, owner);
+        if (
+          fingerprint(JSON.parse(String(existing.input_json))) !==
+          fingerprint(input)
+        ) {
+          throw new AppError(
+            "IDEMPOTENCY_CONFLICT",
+            "Task input differs from the original.",
+          );
+        }
+        this.db.exec("COMMIT");
+        return { data, replayed: true };
+      }
+      const reserved = this.db
+        .prepare("SELECT owner_identity FROM tasks WHERE grant_id=?")
+        .get(input.grantId);
+      if (reserved && reserved.owner_identity !== owner.canonicalIdentity) {
+        throw new AppError("NOT_FOUND", "Task not found.");
+      }
+      if (reserved) {
+        throw new AppError(
+          "IDEMPOTENCY_CONFLICT",
+          "Grant ID is already reserved.",
+        );
+      }
+      const createdAt = new Date().toISOString();
+      this.db
+        .prepare("INSERT INTO tasks VALUES(?,?,?,?,?,?)")
+        .run(
+          input.taskId,
+          input.grantId,
+          owner.canonicalIdentity,
+          agentIdentity,
+          JSON.stringify(input),
+          createdAt,
+        );
+      this.db.exec("COMMIT");
+      return {
+        data: { ...input, schemaVersion: 1, createdAt },
+        replayed: false,
+      };
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+  findPlan(planId: string, principal: Principal): Plan | undefined {
+    const row = this.db
+      .prepare("SELECT * FROM plans WHERE plan_id=?")
+      .get(planId);
+    if (!row) return undefined;
+    this.authorized(String(row.task_id), principal);
+    const plan: Plan = {
+      ...(JSON.parse(String(row.input_json)) as PlanInput),
+      schemaVersion: 1,
+      status: row.status as Plan["status"],
+      createdAt: String(row.created_at),
+    };
+    const link = this.db
+      .prepare(
+        `SELECT l.approval_id,l.operation_id,o.status FROM approval_links l
+      JOIN operations o ON o.operation_id=l.operation_id WHERE l.plan_id=?`,
+      )
+      .get(planId);
+    if (link && ["PENDING", "UNKNOWN"].includes(String(link.status)))
+      plan.operationId = String(link.operation_id);
+    // No code in phase 2 may turn an input into a chain-approved plan.
+    // Reconciliation of confirmed Approval/Permit associations arrives in phase 3.
+    return plan;
+  }
+  getPlan(planId: string, principal: Principal): Plan {
+    const plan = this.findPlan(planId, principal);
+    if (!plan) throw new AppError("NOT_FOUND", "Plan not found.");
+    return plan;
+  }
+  existingPlan(input: PlanInput, principal: Principal): Plan | undefined {
+    const plan = this.findPlan(input.planId, principal);
+    if (!plan) return undefined;
+    const {
+      schemaVersion: _version,
+      status: _status,
+      createdAt: _created,
+      operationId: _op,
+      approvalId: _approval,
+      permitId: _permit,
+      ...original
+    } = plan;
+    if (fingerprint(original) !== fingerprint(input))
+      throw new AppError(
+        "IDEMPOTENCY_CONFLICT",
+        "Plan input differs from the original.",
+      );
+    return plan;
+  }
+  savePlan(
+    input: PlanInput,
+    principal: Principal,
+  ): { data: Plan; replayed: boolean } {
+    requireRole(principal, ["agent"]);
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const existing = this.existingPlan(input, principal);
+      if (existing) {
+        this.db.exec("COMMIT");
+        return { data: existing, replayed: true };
+      }
+      this.authorized(input.planSnapshot.taskId, principal);
+      const createdAt = new Date().toISOString();
+      this.db
+        .prepare("INSERT INTO plans VALUES(?,?,?,?,?)")
+        .run(
+          input.planId,
+          input.planSnapshot.taskId,
+          JSON.stringify(input),
+          "PendingApproval",
+          createdAt,
+        );
+      this.db.exec("COMMIT");
+      return {
+        data: {
+          ...input,
+          schemaVersion: 1,
+          status: "PendingApproval",
+          createdAt,
+        },
+        replayed: false,
+      };
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+}

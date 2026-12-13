@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "grants": [
+    {
+      "schemaVersion": 1,
+      "grantId": "demo01_grant",
+      "taskId": "demo01_task",
+      "principalId": "mock:orgp-supervisor",
+      "agentIdentity": "mock:orgp-agent-01",
+      "allowedSuppliers": [
+        "supplier_01"
+      ],
+      "allowedActions": [
+        "CREATE_ORDER"
+      ],
+      "budgetLimit": 200000,
+      "budgetUsed": 0,
+      "policyVersion": "v1",
+      "status": "Active",
+      "createTxId": "mock_read_fixture_only"
+    }
+  ],
+  "quotes": [
+    {
+      "quoteId": "quote_A",
+      "quoteVersion": "v1",
+      "supplierId": "supplier_01",
+      "productId": "keyboard",
+      "quantity": 10,
+      "unitPrice": 14000,
+      "amount": 140000,
+      "deliveryDays": 5,
+      "warrantyMonths": 24,
+      "description": "交期不符"
+    },
+    {
+      "quoteId": "quote_B",
+      "quoteVersion": "v1",
+      "supplierId": "supplier_01",
+      "productId": "keyboard",
+      "quantity": 10,
+      "unitPrice": 17000,
+      "amount": 170000,
+      "deliveryDays": 1,
+      "warrantyMonths": 12,
+      "description": "保修不符"
+    },
+    {
+      "quoteId": "quote_C",
+      "quoteVersion": "v1",
+      "supplierId": "supplier_01",
+      "productId": "keyboard",
+      "quantity": 10,
+      "unitPrice": 19000,
+      "amount": 190000,
+      "deliveryDays": 2,
+      "warrantyMonths": 24,
+      "description": "合格，优先推荐"
+    },
+    {
+      "quoteId": "quote_D",
+      "quoteVersion": "v1",
+      "supplierId": "supplier_01",
+      "productId": "keyboard",
+      "quantity": 10,
+      "unitPrice": 18000,
+      "amount": 180000,
+      "deliveryDays": 3,
+      "warrantyMonths": 36,
+      "description": "合格，到货慢于C"
+    }
+  ]
+}
