@@ -1,0 +1,8 @@
+{
+  "description": "5号离线验收输入，仅描述分支，不是交易回执",
+  "cases": [
+    {"meta":{"mode":"mock"},"inputStatus":"VALID","expected":"核对原始确认和供应商身份后，仅一次本地接单"},
+    {"meta":{"mode":"mock"},"inputStatus":"INVALID","expected":"409 COMMIT_INVALID，重读订单，不接单"},
+    {"meta":{"mode":"mock"},"inputStatus":"UNKNOWN","expected":"202 COMMIT_TIMEOUT，保留 operationId，查询原操作，不重发"}
+  ]
+}
