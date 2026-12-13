@@ -25,5 +25,3 @@ artifacts/private/
 .DS_Store
 Thumbs.db
 
-# Personal work notes; never stage or publish.
-/deliveries/
