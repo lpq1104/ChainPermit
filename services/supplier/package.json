@@ -1,0 +1,13 @@
+{
+  "name":"chainpermit-supplier",
+  "version":"0.1.0",
+  "private":true,
+  "engines":{"node":">=22.13 <23"},
+  "type":"module",
+  "scripts":{
+    "build":"tsc",
+    "start":"node --env-file-if-exists=.env dist/src/main.js",
+    "test":"npm run build && node --test dist/test/*.test.js"
+  },
+  "devDependencies":{"@types/node":"22.20.8","typescript":"5.9.3"}
+}
