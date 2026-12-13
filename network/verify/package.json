@@ -1,0 +1,14 @@
+{
+  "name": "chainpermit-network-verify",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ChainPermit 网络连接冒烟验证（Fabric Gateway SDK）",
+  "type": "module",
+  "scripts": {
+    "smoke": "node gateway-smoke.mjs"
+  },
+  "dependencies": {
+    "@hyperledger/fabric-gateway": "^1.13.0"
+  }
+}
+

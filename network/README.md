@@ -1,0 +1,186 @@
+# 2号 · ChainPermit Fabric 网络与身份（network/）
+
+版本 v1.0，2026-12-13。本目录是 2 号负责的 Fabric 网络与身份模块：三组织许可链网络、Fabric CA 身份与证书属性、通道与背书/治理策略、链码部署脚本、组织连接配置。**文中数值均来自本机实测**，未跑过的能力在“已知限制/待联调”中列出。
+
+## 1. 现状与范围
+
+已完成并在本机实测：
+
+- 三业务组织（OrgP / OrgS / OrgA）+ 1 个排序组织（OrdererOrg），单通道 `chainpermit`，每组织 1 个 peer，LevelDB，单排序节点。
+- Fabric CA 签发 4 个业务身份，证书内嵌 `cp.role` / `cp.supplierId` 属性；输出 alias → MSP / 属性 / canonicalIdentity 映射。
+- 业务背书策略 `AND(OrgPMSP.peer, OrgSMSP.peer)`；链码生命周期与通道应用级规则变更要求 OrgP、OrgS 共同满足。
+- 网络自检链码 `cpnetcheck`（非业务链码）已部署，用于验证真实身份、证书属性与 AND 背书。
+- 三份组织连接配置与 Fabric Gateway 冒烟客户端，四个业务身份均已实测连接、查询；agent 身份实测双组织背书写入成功。
+
+未完成（见 §10）：业务链码 `chainpermit` 的部署（包由 3/4 号提供）、1/5/7 号服务的真实业务联调、离线/重启/升级的完整证据（D6–10）。
+
+## 2. 版本与镜像（实测）
+
+| 组件 | 版本 | 镜像 ID | 拉取 digest（镜像源） |
+|---|---|---|---|
+| Fabric peer / orderer / tools | 2.5.14 | `1bbe0505b2aa` / `f9a481302657` / `7c1c48a10be3` | peer `sha256:da930b83…620c1a`、orderer `sha256:d29673a2…52a16`、tools `sha256:c84e3db1…f517031` |
+| Fabric CA | 1.5.22 | `4a0531d298a7` | `sha256:a70b6ba6…7178b72` |
+| fabric-nodeenv（链码容器运行时） | 2.5 | `9450edc1d320` | `sha256:17e2d447…159bf1` |
+| 链码容器内 Node | v22.12.0（实测） | — | — |
+| Fabric Gateway SDK（冒烟客户端） | @hyperledger/fabric-gateway 1.13.0 | — | — |
+| 宿主 | Windows 11 + Docker Desktop 29.9.3（linux/amd64）+ WSL2 Ubuntu 24.04 | — | — |
+
+Docker Hub 在本机不可直连，`scripts/00-pull-images.sh` 经 `IMAGE_MIRROR`（默认 `docker.m.daocloud.io`）拉取后重打标准标签；仓库中的 compose 只写标准镜像名。
+
+## 3. 拓扑
+
+| 逻辑组织 | MSP ID | 域名 | CA（宿主端口） | peer（宿主端口 / ops / chaincode） | 业务角色 |
+|---|---|---|---|---|---|
+| OrgP 采购 | `OrgPMSP` | `orgp.example.com` | `ca.orgp.example.com:7054` | `peer0.orgp.example.com` 7051 / 9444 / 7052 | supervisor、agent |
+| OrgS 供应 | `OrgSMSP` | `orgs.example.com` | `ca.orgs.example.com:8054` | `peer0.orgs.example.com` 9051 / 9445 / 9052 | supplier |
+| OrgA 审计 | `OrgAMSP` | `orga.example.com` | `ca.orga.example.com:10054` | `peer0.orga.example.com` 11051 / 9446 / 11052 | auditor |
+| OrdererOrg 排序 | `OrdererMSP` | `orderer.example.com` | `ca.orderer.example.com:11054` | `orderer.example.com` 7050 / ops 9443 / admin 7055→7053 | 仅排序 |
+
+- 通道：`chainpermit`；业务链码：`chainpermit`（待 3/4 号交付）；网络自检链码：`cpnetcheck`。
+- 排序服务为**单节点 etcdraft**（Fabric 2.5 已不使用 Solo）；单节点不能演示排序高可用，报告须如实说明。
+- 宿主地址由 `.env` 的 `NET_HOST` 决定（开发实例 `localhost`），会写入 TLS SAN 与 `connections/*.json`；换主机需改 `NET_HOST` 并重新登记。
+
+## 4. 身份与证书属性（实测）
+
+| alias | MSP | OU | 证书属性 | 用途 |
+|---|---|---|---|---|
+| `orgp-supervisor` | OrgPMSP | client | `cp.role=supervisor` | 主管：授权/审批/发证/撤销 |
+| `orgp-agent-01` | OrgPMSP | client | `cp.role=agent` | 绑定 agent：消费/查询（`DEFAULT_AGENT_ALIAS`） |
+| `orgs-supplier-01` | OrgSMSP | client | `cp.role=supplier`、`cp.supplierId=supplier_01` | 供应商确认 |
+| `orga-auditor` | OrgAMSP | client | `cp.role=auditor` | 审计只读 |
+| `orgp-admin` / `orgs-admin` / `orga-admin` / `orderer-admin` | 各自 MSP | admin | — | 通道/生命周期治理（仅网络侧使用） |
+
+canonicalIdentity 取链码侧 `ClientIdentity.getID()` 的实测输出（见 `identities/identity-map.md`），格式为 `x509::<subject>::<issuer>`，带前导斜杠：
+
+```text
+orgp-supervisor   x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com
+orgp-agent-01     x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com
+orgs-supplier-01  x509::/O=OrgS/OU=client/CN=orgs-supplier-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgs.example.com
+orga-auditor      x509::/O=OrgA/OU=client/CN=orga-auditor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orga.example.com
+```
+
+- **3/4 号的 `Grant.agentIdentity` 必须使用上述字符串**（不是 alias）。DN 固定，重新生成证书后 canonicalIdentity 不变。
+- 证书与私钥在 `network/organizations/`（`.gitignore` 排除，不入库）；CA 引导管理员口令 `admin:adminpw`、各身份登记密钥在 `organizations/.enroll-secrets`，均只用于本机开发。
+- NodeOUs 已启用（admin/client/peer/orderer），因此只有 `*-admin` 身份具备组织管理员权限。
+
+## 5. 背书与治理策略
+
+| 策略 | 规则 | 作用 |
+|---|---|---|
+| `Channel/Application/Endorsement` | `AND('OrgPMSP.peer','OrgSMSP.peer')` | 业务写交易默认背书 |
+| `Channel/Application/LifecycleEndorsement` | `AND('OrgPMSP.member','OrgSMSP.member')` | 链码定义须两组织都批准，单组织无法升级/降级 |
+| `Channel/Application/Admins` | `AND('OrgPMSP.admin','OrgSMSP.admin')` | 改背书/生命周期等关键规则须两组织管理员共同签名 |
+
+OrgA 不在上述门槛内，只作审计身份；OrdererOrg 只承担排序，业务规则改不动。链码定义由 OrgP/OrgS/OrgA 各自批准（Fabric 要求本组织批准后该组织 peer 才能执行链码），提交门槛仍由 `LifecycleEndorsement` 决定。
+
+## 6. 启动与验证（本机实测命令）
+
+全部脚本在 WSL2 Ubuntu 中执行（Docker Desktop 提供引擎），仓库位于 `/mnt/d/...`。
+
+```bash
+cd ChainPermit/network
+cp .env.example .env          # 本机镜像源与 DOCKER_ENDPOINT 已按需填写，见 §7
+bash scripts/05-bootstrap.sh  # 干净重建：CA → 身份 → 创世块 → 节点 → 通道 → 业务身份 → cpnetcheck → 身份验证
+```
+
+分步入口：
+
+```bash
+bash scripts/10-up-ca.sh             # 4 个 CA + cli（+ docker-api-proxy）
+bash scripts/20-enroll.sh            # 管理员/节点/排序身份与 TLS，组装 MSP
+bash scripts/30-artifacts.sh         # configtxgen 生成通道创世块
+bash scripts/40-up-network.sh        # 启动 orderer 与三个 peer
+bash scripts/50-create-channel.sh    # osnadmin 建通道 + 三 peer 加入
+bash scripts/60-identities.sh        # 四个业务身份（含证书属性）
+bash scripts/70-deploy-selfcheck.sh  # 部署 cpnetcheck（三组织安装、双组织提交）
+bash scripts/80-verify-identity.sh   # WhoAmI：真实身份与属性
+bash scripts/81-verify-endorsement.sh# AND 背书：停 OrgS peer → 写入失败 → 恢复
+bash scripts/82-verify-governance.sh # 单组织提交/降级均被拒绝
+bash scripts/85-identity-map.mjs     # 生成 identities/identity-map.json 与 .md（需 node）
+bash scripts/90-gen-connections.sh   # 生成 connections/*.json
+bash scripts/99-down.sh              # 停止容器（保留证书与账本卷）
+bash scripts/00-reset.sh             # 彻底重置（容器卷 + 证书 + 通道产物）
+```
+
+Gateway 冒烟（可在 Windows 侧直接运行，服务同款 SDK）：
+
+```bash
+cd network/verify && npm ci
+node gateway-smoke.mjs orgp supervisor           # 查询
+node gateway-smoke.mjs orgp agent --invoke       # 双组织背书写入
+node gateway-smoke.mjs orgs supplier
+node gateway-smoke.mjs orga auditor
+```
+
+## 7. 环境前提（Docker Desktop 开发机）
+
+Linux 主机可直接用 unix socket 跑标准流程；在 Docker Desktop（Windows/macOS）上需以下设置，均已在本机实测：
+
+1. **暴露 Docker TCP 端点**：Settings → General 勾选 “Expose daemon on tcp://localhost:2375 without TLS”。
+2. **降低最低 API 版本**：`~/.docker/daemon.json` 增加 `"min-api-version": "1.24"`（Docker 29 默认拒绝 Fabric peer 客户端使用的 API 1.25）。
+3. **使用本仓库的版本改写代理**：Fabric 2.5 peer 固定以 API v1.25 构建链码镜像，而 Docker 29 的 1.25 构建响应流会在结尾提前断开（表现为 `unexpected EOF` / `broken pipe`）。`compose` 中的 `docker-api-proxy` 把 `/v1.xx/` 改写为 `/v1.41/` 再转发（含 attach 的 HTTP Upgrade 透传），`.env` 中设 `DOCKER_ENDPOINT=tcp://docker-api-proxy:2375`。
+4. **镜像存储**：本机已关闭 containerd 镜像存储（Settings → General → “Use containerd for pulling and storing images” 取消），链码镜像构建走经典 builder。
+5. 链码构建容器需要访问 npm registry（nodeenv 的 `build.sh` 会执行 `npm install --omit=dev`）；离线环境需预先在镜像内安装依赖。
+
+`.env` 关键项：`NET_HOST`、`IMAGE_MIRROR`、`DOCKER_ENDPOINT`、`FABRIC_VERSION`、`FABRIC_CA_VERSION`、`NODEENV_VERSION`。
+
+## 8. 本机验证结果（真实输出，2026-12-13）
+
+1. 干净重建：`05-bootstrap.sh` 一次通过；通道高度从 1 增长到 3（建通道、三次批准、一次提交）。
+2. 链码定义：`Version: 1.0, Sequence: 1, Approvals: [OrgAMSP: true, OrgPMSP: true, OrgSMSP: true]`，commit 交易在 OrgP、OrgS 均 `committed with status (VALID)`。
+3. 身份（`80-verify-identity.sh`，链码 `WhoAmI`）：四个身份返回的 `mspId`、`cp.role`、`cp.supplierId` 与 §4 一致；`id` 即 §4 的 canonicalIdentity。
+4. AND 背书（`81-verify-endorsement.sh`）：双组织齐备时写入 `VALID`（如 txId `c90824d6…2738`）；停止 OrgS peer 后写入失败；恢复后写入 `VALID`（txId `102ef9b0…39aa`）。
+5. 治理（`82-verify-governance.sh`）：
+   - 仅 OrgP 批准并背书提交 sequence 2 → `ENDORSEMENT_POLICY_FAILURE`，链上定义仍为 `Sequence: 1`；
+   - 仅 OrgP 管理员签名把 `Endorsement` 降为单组织 → 排序节点拒绝：`policy for [Policy] /Channel/Application/Endorsement not satisfied: signature set did not satisfy policy`，规则保持 `n_out_of n=2`。
+6. Gateway 冒烟：四个身份 `WhoAmI` 全部成功；agent 身份 `submitTransaction(Put, …)` 双组织背书写入成功。
+
+原始日志在 `network/evidence/`（本机生成，含登记过程输出，**不入库**）；可复现命令即 §6。
+
+## 9. 排错
+
+| 现象 | 原因与处理 |
+|---|---|
+| `client version 1.25 is too old` | daemon 未设 `min-api-version`，按 §7.2 处理并重启 Docker Desktop |
+| 链码安装 `unexpected EOF` / `broken pipe` | 未经代理直连 Docker 29；确认 `DOCKER_ENDPOINT=tcp://docker-api-proxy:2375` 且代理容器在运行 |
+| 链码安装 `timeout expired while executing transaction` | 构建耗时超过 peer 默认 30s；compose 已设 `CORE_CHAINCODE_EXECUTETIMEOUT=300s` |
+| 链码容器 `chaincode registration failed: container exited with 1` | 查看 `docker logs dev-peer0.*`；常见为 package.json 的 start 脚本与链码入口不匹配（本仓库自检链码用 `node index.js`） |
+| `chaincode definition ... has not yet been approved by this org` | 该组织尚未批准定义（OrgA 查询前必须自己批准） |
+| 查询/调用连不上 peer | peer 容器未就绪或已停止（停止后容器 DNS 别名消失），先 `docker compose ps` 再重试 |
+| 端口占用 | 修改 `compose/docker-compose.yaml` 的宿主端口映射，并同步 `connections/*.json` |
+| CA 无法启动 | 检查 `organizations/fabric-ca/<org>/` 是否被半途写入；`00-reset.sh` 后重来 |
+
+## 10. 已知限制与待联调
+
+限制：
+
+- 单排序节点，无高可用；排序节点停机时写交易不可用（不能声称排序容错）。
+- 组织名/域名使用 `example.com` 占位；`NET_HOST` 变更需重新登记以更新 TLS SAN。
+- `cpnetcheck` 是网络自检链码，不属于业务链码，不参与业务验收。
+- Docker Desktop 的 TCP + 版本改写代理仅为开发机适配，不用于生产；Linux 主机应直接用 unix socket。
+- 链码构建依赖 npm registry；离线主机需预置依赖。
+- 原始证据日志不入库（含登记过程输出）；仓库保留身份映射与可复现命令。
+
+待联调（下一步）：
+
+- 3/4 号交付业务链码包后，用 `70-deploy-selfcheck.sh` 的参数化版本部署 `chainpermit`（安装→三组织批准→双组织提交），并复验业务背书。
+- 1/5/7 号按 `connections/{orgp,orgs,orga}.json` 接入各自 peer；5/7 号在真实订单对象产生后联调确认与审计查询。
+- 9 号用 `81/82` 脚本复现“缺背书组织”和“单组织治理失败”，补离线/重启/升级证据（D6–10）。
+
+## 11. 目录说明
+
+```text
+network/
+  README.md                 本文（对外主文档）
+  .env.example              参数模板（NET_HOST/镜像源/Docker 端点/版本）
+  configtx.yaml             通道 profile 与三条策略
+  compose/docker-compose.yaml  4 CA + orderer + 3 peer + cli + docker-api-proxy
+  scripts/                  00–99 分阶段脚本、lib.sh、身份映射与连接配置生成
+  selfcheck/                cpnetcheck 链码（非业务，仅自检）
+  tools/                    Docker API 版本改写代理、治理验证辅助脚本
+  verify/                   Fabric Gateway 冒烟客户端（含 package-lock.json）
+  connections/              组织连接配置（由 90-gen-connections.sh 生成）
+  identities/               身份映射表（真实值，可入库；无密钥）
+  organizations/            生成的证书与私钥（不入库）
+  evidence/                 本机原始验证日志（不入库）
+```

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-13T14:09:31Z",
+  "channel": "chainpermit",
+  "chaincode": "chainpermit",
+  "mspId": "OrgAMSP",
+  "peerEndpoint": "localhost:11051",
+  "peerHostAlias": "peer0.orga.example.com",
+  "tlsCACertPath": "network/organizations/peerOrganizations/orga.example.com/peers/peer0.orga.example.com/tls/ca.crt",
+  "ordererEndpoint": "localhost:7050",
+  "ordererTlsCACertPath": "network/organizations/ordererOrganizations/orderer.example.com/msp/cacerts/ca.orderer.example.com-cert.pem",
+  "identities": {
+
+    "auditor": {
+      "alias": "orga-auditor",
+      "mspId": "OrgAMSP",
+      "certPath": "network/organizations/peerOrganizations/orga.example.com/users/orga-auditor@orga.example.com/msp/signcerts/cert.pem",
+      "keyDir": "network/organizations/peerOrganizations/orga.example.com/users/orga-auditor@orga.example.com/msp/keystore"
+    }
+  },
+  "note": "路径相对仓库根目录 ChainPermit/；私钥不入库，由本机 organizations/ 提供。"
+}
