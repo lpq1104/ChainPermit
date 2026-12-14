@@ -1,0 +1,49 @@
+# 6 号 xhy · AI 采购智能体
+
+本服务实现 [接口契约 A7](../../docs/api-contract.md#http) 的 Run 和 Trace API。它按 Task 的结构化约束比较报价，把指定报价和可核对的事实交给真实模型解释，再提交带版本和摘要的方案。主管批准并发证后，服务读取已有 Permit，沿用已持久化的请求编号消费和恢复。
+
+## 启动与复验
+
+在 `services/agent` 目录使用 Node.js 22 和 npm。实测版本为 Node.js 22.24.0、npm 10.9.9、TypeScript 5.9.3 和 Zod 4.6.7。
+
+```powershell
+npm.cmd ci
+npm.cmd test
+npm.cmd start
+```
+
+按 [.env.example](.env.example) 补齐本地 `.env`。已有模型配置可以保留，主管令牌与 1 号采购服务一致，两个 agent 令牌分别取采购和供应商配置。多个主管可以用 `SUPERVISOR_SESSIONS_JSON` 配置固定的别名和令牌，令牌轮换时沿用原来的别名。`.env` 和 `data/` 由仓库忽略。
+
+- `SERVICE_MODE=mock` 使用 mock 响应封套，覆盖询价、方案提交和等待审批。`MODEL_MODE=real` 调用 DeepSeek，`MODEL_MODE=mock` 使用固定解释，后者用于本地开发。
+- `SERVICE_MODE=real` 要求真实采购和供应商服务。SQLite 文件绑定运行模式，切换模式时使用独立的文件，例如 `DATABASE_PATH=./data/agent-real.sqlite`。真实模式的健康检查要求采购服务的 `fabric` 和供应商服务的 `orgS` 均为 `UP`。`PROCUREMENT_BASE_URL` 和 `SUPPLIER_BASE_URL` 可改为联调地址。
+- 默认模型 `deepseek-flash`，非思考模式，`temperature=0`，最多 384 个生成 tokens。正式实验由 6/9 号在 D8 后统一固定模型和采样参数。[DeepSeek 工具调用说明](https://api-docs.deepseek.com/zh-cn/guides/tool_calls/)
+
+默认地址 `http://127.0.0.1:3104`，开放 `GET /health`。前端用主管会话调用 `POST /api/v1/runs`、`GET /api/v1/runs/:runId` 和 `GET /api/v1/runs/:runId/traces`。跨机器部署设置 `HOST` 和前端的地址；`CORS_ALLOWED_ORIGINS` 接受逗号分隔的 origin。
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:3104/health
+```
+
+联调脚本在临时端口和数据库中启动组内采购与供应商的 mock 入口，自动创建测试会话，使用本机模型 Key 调用一次真实 DeepSeek，验证正常报价和无解。先在 `services/procurement` 和 `services/supplier` 分别执行 `npm.cmd ci`、`npm.cmd run build`，再回到 `services/agent` 运行以下命令。
+
+```powershell
+npm.cmd run build
+npm.cmd run smoke:mock
+```
+
+## Run 持久化与恢复
+
+SQLite 主键约束 `runId`，部分唯一索引限制每个 `taskId` 最多一个 `Running` 或 `WaitingApproval`。创建在事务中检查主管归属、同编号重试和任务冲突。内部记录保存 Task 快照、唯一 Plan 输入、审批和消费编号。Run 更新与轨迹写入同一数据库事务。工作循环通过 SQLite 租约取得待处理 Run，硬退出后留存的租约会到期，正常退出会先等待当前处理释放租约。
+
+1. `SearchProducts` 和 `GetQuote` 用供应商目录及版本化报价。先校验数量、商品、预算、交期、保修，再按到货时间、总价、报价 ID 和版本排序。固定样例选择 C。模型只能通过受限的 `SubmitPlan` 调用解释这个已校验的报价。报价 `description` 在进入模型前剥离。
+2. `SubmitPlan` 前先保存完整方案及摘要。启动后如需重放，也使用相同 Plan ID 和不可变请求体。`GET /plans` 读取主管审批结果，`GetPermit` 只读已签发凭证。默认每 2 秒轮询，30 分钟暂停并保留 `WaitingApproval`。同 `runId`、同 `taskId` 再次 `POST` 可恢复轮询。
+3. `ConsumePermitAndCreateOrder` 发出之前先写入消费请求和恢复状态。`UNKNOWN` 保持 `Running` 和 `EXECUTION_PENDING`，有 `operationId` 时查询原操作，同时用 `QueryExecution` 查询原 `requestId`。业务记录与已持久化方案、凭证、请求编号和订单都吻合时才进入 `Completed`。已知 `INVALID` 会先查询原执行，再记录失败。网关明确返回未提交的 `DEPENDENCY_UNAVAILABLE` 时可以沿用原编号重试。
+4. Trace 记录脱敏工具输入、结果摘要、起止时间和业务编号。模型调用的计时和 token 用量随 `SubmitPlan` 记录。运行耗时和 Fabric 有效提交耗时有各自的数据来源，后者由真实采购服务提供。
+
+## 样例与当前验收
+
+- [HTTP 请求响应样例](examples/http.json)覆盖成功、字段错误、无令牌、越权、重放、冲突和依赖故障。
+- [六个工具及交易结果样例](examples/tools.json)包括 `VALID`、`INVALID`、`UNKNOWN` 解析示例，都是静态 mock 样例。
+- [本地实测记录](evidence/local-smoke.md)列出模块测试和真实 DeepSeek 联调结果。Fabric 上的真实审批、发证、订单有效提交与 9 号正式实验仍待联调。
+
+异常退出点如果落在持久化恢复状态与实际 HTTP 发送之间，服务会继续查询原请求。需由采购方确认这个请求是否提交，才能判定真实结果。方案摘要按 B2.4 计算并用共享 fixture 验证，等待 3 号共享函数合入后统一引用。

@@ -1,0 +1,82 @@
+{
+  "mode": "mock",
+  "examples": [
+    {
+      "case": "start",
+      "request": { "method": "POST", "path": "/api/v1/runs", "role": "supervisor", "body": { "runId": "demo01_run", "taskId": "demo01_task" } },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "data": {
+          "runId": "demo01_run", "taskId": "demo01_task", "status": "Running",
+          "createdAt": "2026-12-13T06:00:00Z", "updatedAt": "2026-12-13T06:00:00Z",
+          "traceRefs": ["/api/v1/runs/demo01_run/traces"]
+        },
+        "meta": { "mode": "mock" }
+      }
+    },
+    {
+      "case": "field-error",
+      "request": { "method": "POST", "path": "/api/v1/runs", "role": "supervisor", "body": { "runId": "demo01_run", "taskId": "demo01_task", "role": "agent" } },
+      "status": 400,
+      "response": { "ok": false, "error": { "code": "INVALID_ARGUMENT", "message": "请求字段、路径或请求体不符合契约", "retryable": false }, "meta": { "mode": "mock" } }
+    },
+    {
+      "case": "missing-token",
+      "request": { "method": "GET", "path": "/api/v1/runs/demo01_run" },
+      "status": 401,
+      "response": { "ok": false, "error": { "code": "UNAUTHENTICATED", "message": "会话缺失或无效", "retryable": false }, "meta": { "mode": "mock" } }
+    },
+    {
+      "case": "wrong-role",
+      "request": { "method": "GET", "path": "/api/v1/runs/demo01_run/traces", "role": "agent" },
+      "status": 403,
+      "response": { "ok": false, "error": { "code": "FORBIDDEN", "message": "该会话没有操作权限", "retryable": false }, "meta": { "mode": "mock" } }
+    },
+    {
+      "case": "replay",
+      "request": { "method": "POST", "path": "/api/v1/runs", "role": "supervisor", "body": { "runId": "demo01_run", "taskId": "demo01_task" } },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "data": {
+          "runId": "demo01_run", "taskId": "demo01_task", "status": "WaitingApproval", "planId": "demo01_plan",
+          "createdAt": "2026-12-13T06:00:00Z", "updatedAt": "2026-12-13T06:00:02Z",
+          "traceRefs": ["/api/v1/runs/demo01_run/traces"]
+        },
+        "replayed": true,
+        "meta": { "mode": "mock" }
+      }
+    },
+    {
+      "case": "conflicting-id",
+      "request": { "method": "POST", "path": "/api/v1/runs", "role": "supervisor", "body": { "runId": "demo01_run", "taskId": "other_task" } },
+      "status": 409,
+      "response": { "ok": false, "error": { "code": "IDEMPOTENCY_CONFLICT", "message": "同一个编号已绑定不同输入", "retryable": false }, "meta": { "mode": "mock" } }
+    },
+    {
+      "case": "procurement-unavailable",
+      "request": { "method": "POST", "path": "/api/v1/runs", "role": "supervisor", "body": { "runId": "demo02_run", "taskId": "demo02_task" } },
+      "status": 503,
+      "response": { "ok": false, "error": { "code": "DEPENDENCY_UNAVAILABLE", "message": "依赖服务暂不可用", "retryable": true }, "meta": { "mode": "mock" } }
+    },
+    {
+      "case": "read-traces",
+      "request": { "method": "GET", "path": "/api/v1/runs/demo01_run/traces", "role": "supervisor" },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "data": {
+          "runId": "demo01_run",
+          "items": [
+            {
+              "sequence": 1, "tool": "SearchProducts", "startedAt": "2026-12-13T06:00:00Z", "finishedAt": "2026-12-13T06:00:00.010Z",
+              "input": { "productId": "keyboard" }, "output": { "found": true }, "businessIds": { "runId": "demo01_run", "taskId": "demo01_task" }
+            }
+          ]
+        },
+        "meta": { "mode": "mock" }
+      }
+    }
+  ]
+}
