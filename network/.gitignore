@@ -8,3 +8,5 @@ node_modules/
 *.tar.gz
 # 原始验证日志（含登记过程输出）不入库；可复现命令见 README
 evidence/
+# 线下交付的凭据包（含私钥）
+export/

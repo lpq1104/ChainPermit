@@ -3,8 +3,10 @@
 // 查询 cpnetcheck 的 WhoAmI，可选执行一次写入。
 //
 // 用法：
-//   node gateway-smoke.mjs orgp supervisor            # 查询
-//   node gateway-smoke.mjs orgp agent --invoke        # 额外提交一次写入（双组织背书）
+//   node gateway-smoke.mjs orgp supervisor                       # 查询 cpnetcheck.WhoAmI
+//   node gateway-smoke.mjs orgp agent --invoke                   # 额外提交一次写入（双组织背书）
+//   node gateway-smoke.mjs orgp supervisor --fn QueryGrant --args '{"grantId":"g1"}'
+//   node gateway-smoke.mjs orgp agent --fn ConsumePermitAndCreateOrder --args '{...}' --submit
 import { readFileSync } from 'node:fs';
 import { createPrivateKey } from 'node:crypto';
 import { dirname, join } from 'node:path';
@@ -19,6 +21,14 @@ const connections = join(root, 'connections');
 const org = process.argv[2] || 'orgp';
 const role = process.argv[3] || 'supervisor';
 const doInvoke = process.argv.includes('--invoke');
+const doSubmit = process.argv.includes('--submit');
+const argValue = (name) => {
+  const i = process.argv.indexOf(name);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+};
+const fnName = argValue('--fn');
+const fnArgs = argValue('--args');
+const chaincode = argValue('--chaincode') || 'cpnetcheck';
 
 const profile = JSON.parse(readFileSync(join(connections, `${org}.json`), 'utf8'));
 const identity = profile.identities[role];
@@ -45,16 +55,26 @@ const gateway = connect({
 
 try {
   const network = gateway.getNetwork(profile.channel);
-  const contract = network.getContract('cpnetcheck');
-  const who = await contract.evaluateTransaction('WhoAmI');
-  console.log(`[${org}/${role}] WhoAmI -> ${Buffer.from(who).toString('utf8')}`);
+  const contract = network.getContract(chaincode);
 
-  if (doInvoke) {
-    const key = `gateway_smoke_${Date.now()}`;
-    const result = await contract.submitTransaction('Put', key, 'ok');
-    console.log(`[${org}/${role}] Put ${key} -> ${Buffer.from(result).toString('utf8')}`);
+  if (fnName) {
+    const payload = fnArgs === undefined ? [] : [fnArgs];
+    const result = doSubmit
+      ? await contract.submitTransaction(fnName, ...payload)
+      : await contract.evaluateTransaction(fnName, ...payload);
+    console.log(`[${org}/${role}] ${chaincode}.${fnName} -> ${Buffer.from(result).toString('utf8')}`);
+    console.log('gateway call OK');
+  } else {
+    const who = await contract.evaluateTransaction('WhoAmI');
+    console.log(`[${org}/${role}] WhoAmI -> ${Buffer.from(who).toString('utf8')}`);
+
+    if (doInvoke) {
+      const key = `gateway_smoke_${Date.now()}`;
+      const result = await contract.submitTransaction('Put', key, 'ok');
+      console.log(`[${org}/${role}] Put ${key} -> ${Buffer.from(result).toString('utf8')}`);
+    }
+    console.log('gateway smoke OK');
   }
-  console.log('gateway smoke OK');
 } finally {
   gateway.close();
   client.close();

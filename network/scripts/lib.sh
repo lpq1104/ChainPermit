@@ -128,3 +128,18 @@ wait_for() {
   done
   die "$desc 未在预期时间内就绪"
 }
+
+# 反复执行某个函数直到成功（用于等待排序节点选举完成等异步就绪）
+retry_until() {
+  local desc=$1 tries=${2:-10}
+  shift 2
+  local i
+  for i in $(seq 1 "$tries"); do
+    if "$@" >/dev/null 2>&1; then
+      log "$desc 就绪（第 $i 次探测）"
+      return 0
+    fi
+    sleep 3
+  done
+  die "$desc 未在预期时间内就绪"
+}

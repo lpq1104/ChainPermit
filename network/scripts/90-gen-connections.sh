@@ -35,6 +35,7 @@ $entry"
   "generatedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "channel": "$CHANNEL_NAME",
   "chaincode": "$CC_NAME",
+  "pathBase": "repo-root",
   "mspId": "$msp",
   "peerEndpoint": "$NET_HOST:$port",
   "peerHostAlias": "peer0.$domain",
@@ -44,7 +45,7 @@ $entry"
   "identities": {
 $ident_json
   },
-  "note": "路径相对仓库根目录 ChainPermit/；私钥不入库，由本机 organizations/ 提供。"
+  "note": "certPath/keyDir/tlsCACertPath 均相对仓库根目录 ChainPermit/（见 pathBase）；私钥不入库。"
 }
 EOF
   log "已生成 connections/$org.json"
