@@ -1,0 +1,170 @@
+# ChainPermit 通道配置基线（Fabric 2.5）
+# 组织：OrgP 采购、OrgS 供应、OrgA 审计；OrdererOrg 仅承担排序，不参与业务背书。
+# 治理：业务背书、链码生命周期批准、通道应用级规则变更均要求 OrgP 与 OrgS 共同满足。
+
+Organizations:
+  - &OrdererOrg
+    Name: OrdererMSP
+    ID: OrdererMSP
+    MSPDir: organizations/ordererOrganizations/orderer.example.com/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('OrdererMSP.member')"
+      Writers:
+        Type: Signature
+        Rule: "OR('OrdererMSP.member')"
+      Admins:
+        Type: Signature
+        Rule: "OR('OrdererMSP.admin')"
+    OrdererEndpoints:
+      - orderer.example.com:7050
+
+  - &OrgP
+    Name: OrgPMSP
+    ID: OrgPMSP
+    MSPDir: organizations/peerOrganizations/orgp.example.com/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('OrgPMSP.member')"
+      Writers:
+        Type: Signature
+        Rule: "OR('OrgPMSP.member')"
+      Admins:
+        Type: Signature
+        Rule: "OR('OrgPMSP.admin')"
+    AnchorPeers:
+      - Host: peer0.orgp.example.com
+        Port: 7051
+
+  - &OrgS
+    Name: OrgSMSP
+    ID: OrgSMSP
+    MSPDir: organizations/peerOrganizations/orgs.example.com/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('OrgSMSP.member')"
+      Writers:
+        Type: Signature
+        Rule: "OR('OrgSMSP.member')"
+      Admins:
+        Type: Signature
+        Rule: "OR('OrgSMSP.admin')"
+    AnchorPeers:
+      - Host: peer0.orgs.example.com
+        Port: 9051
+
+  - &OrgA
+    Name: OrgAMSP
+    ID: OrgAMSP
+    MSPDir: organizations/peerOrganizations/orga.example.com/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('OrgAMSP.member')"
+      Writers:
+        Type: Signature
+        Rule: "OR('OrgAMSP.member')"
+      Admins:
+        Type: Signature
+        Rule: "OR('OrgAMSP.admin')"
+    AnchorPeers:
+      - Host: peer0.orga.example.com
+        Port: 11051
+
+Capabilities:
+  Channel: &ChannelCapabilities
+    V2_0: true
+  Orderer: &OrdererCapabilities
+    V2_0: true
+  Application: &ApplicationCapabilities
+    V2_0: true
+
+Orderer: &OrdererDefaults
+  OrdererType: etcdraft
+  EtcdRaft:
+    Consenters:
+      - Host: orderer.example.com
+        Port: 7050
+        ClientTLSCert: organizations/ordererOrganizations/orderer.example.com/orderers/orderer.example.com/tls/server.crt
+        ServerTLSCert: organizations/ordererOrganizations/orderer.example.com/orderers/orderer.example.com/tls/server.crt
+    Options:
+      TickInterval: 500ms
+      ElectionTick: 10
+      HeartbeatTick: 1
+      MaxInflightBlocks: 5
+      SnapshotIntervalSize: 16 MB
+  BatchTimeout: 2s
+  BatchSize:
+    MaxMessageCount: 500
+    AbsoluteMaxBytes: 10 MB
+    PreferredMaxBytes: 2 MB
+  Policies:
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+    BlockValidation:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+
+Channel: &ChannelDefaults
+  Policies:
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+  Capabilities: *ChannelCapabilities
+
+Application: &ApplicationDefaults
+  Organizations:
+  Policies:
+    # 业务写交易默认背书策略：采购与供应两组织 peer 共同背书
+    Endorsement:
+      Type: Signature
+      Rule: "AND('OrgPMSP.peer','OrgSMSP.peer')"
+    # 链码定义（安装/批准/提交）必须 OrgP 与 OrgS 都批准
+    LifecycleEndorsement:
+      Type: Signature
+      Rule: "AND('OrgPMSP.member','OrgSMSP.member')"
+    # 应用级规则（含上述两条策略）变更必须两组织管理员共同签名
+    Admins:
+      Type: Signature
+      Rule: "AND('OrgPMSP.admin','OrgSMSP.admin')"
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+  Capabilities: *ApplicationCapabilities
+
+Profiles:
+  # 无系统通道（systemless）的单通道创世配置
+  ChainPermitGenesis:
+    <<: *ChannelDefaults
+    Orderer:
+      <<: *OrdererDefaults
+      Organizations:
+        - *OrdererOrg
+      Capabilities: *OrdererCapabilities
+    Application:
+      <<: *ApplicationDefaults
+      Organizations:
+        - *OrgP
+        - *OrgS
+        - *OrgA
+      Capabilities: *ApplicationCapabilities
+

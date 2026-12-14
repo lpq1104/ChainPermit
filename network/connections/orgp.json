@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-13T14:09:30Z",
+  "channel": "chainpermit",
+  "chaincode": "chainpermit",
+  "mspId": "OrgPMSP",
+  "peerEndpoint": "localhost:7051",
+  "peerHostAlias": "peer0.orgp.example.com",
+  "tlsCACertPath": "network/organizations/peerOrganizations/orgp.example.com/peers/peer0.orgp.example.com/tls/ca.crt",
+  "ordererEndpoint": "localhost:7050",
+  "ordererTlsCACertPath": "network/organizations/ordererOrganizations/orderer.example.com/msp/cacerts/ca.orderer.example.com-cert.pem",
+  "identities": {
+
+    "supervisor": {
+      "alias": "orgp-supervisor",
+      "mspId": "OrgPMSP",
+      "certPath": "network/organizations/peerOrganizations/orgp.example.com/users/orgp-supervisor@orgp.example.com/msp/signcerts/cert.pem",
+      "keyDir": "network/organizations/peerOrganizations/orgp.example.com/users/orgp-supervisor@orgp.example.com/msp/keystore"
+    },
+    "agent": {
+      "alias": "orgp-agent-01",
+      "mspId": "OrgPMSP",
+      "certPath": "network/organizations/peerOrganizations/orgp.example.com/users/orgp-agent-01@orgp.example.com/msp/signcerts/cert.pem",
+      "keyDir": "network/organizations/peerOrganizations/orgp.example.com/users/orgp-agent-01@orgp.example.com/msp/keystore"
+    }
+  },
+  "note": "路径相对仓库根目录 ChainPermit/；私钥不入库，由本机 organizations/ 提供。"
+}

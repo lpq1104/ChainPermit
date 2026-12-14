@@ -1,0 +1,10 @@
+# 生成的密钥材料、账本数据、通道产物不入库（仓库根 .gitignore 已覆盖大部分）
+organizations/
+data/
+channel-artifacts/
+artifacts/
+.env
+node_modules/
+*.tar.gz
+# 原始验证日志（含登记过程输出）不入库；可复现命令见 README
+evidence/
