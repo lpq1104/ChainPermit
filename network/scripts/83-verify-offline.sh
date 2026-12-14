@@ -37,8 +37,8 @@ set -e
 log "排序停机时写入返回码=$RC_ORDERER（非 0 表示未提交）"
 dc start orderer.example.com >/dev/null
 wait_for "orderer" 40 "test \"\$(docker inspect -f '{{.State.Running}}' orderer.example.com)\" = true"
-sleep 6
-both "${KEY}_afterorderer" "ok" || die "排序恢复后写入应成功"
+# 单节点 Raft 重新选主需要数秒，重试直到写入成功
+retry_until "排序恢复后可写" 15 both "${KEY}_afterorderer" "ok"
 
 log "B) 停止 OrgP peer，只用 OrgS 背书提交"
 dc stop peer0.orgp.example.com >/dev/null
@@ -51,11 +51,9 @@ set -e
 log "缺 OrgP 背书写入返回码=$RC_ORGP（非 0 表示未生效）"
 dc start peer0.orgp.example.com >/dev/null
 wait_for "peer0.orgp.example.com" 60 "test \"\$(docker inspect -f '{{.State.Running}}' peer0.orgp.example.com)\" = true"
-sleep 6
-both "${KEY}_afterorgp" "ok" || die "OrgP 恢复后写入应成功"
+retry_until "OrgP 恢复后可写" 15 both "${KEY}_afterorgp" "ok"
 
 if [ $RC_ORDERER -eq 0 ] || [ $RC_ORGP -eq 0 ]; then
   die "离线场景未按预期失败"
 fi
 log "离线验证通过（证据：$OUT）"
-

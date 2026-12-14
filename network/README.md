@@ -102,6 +102,7 @@ bash scripts/82-verify-governance.sh # 单组织提交/降级均被拒绝
 bash scripts/83-verify-offline.sh    # 排序/peer 停机时写入不可用，恢复后成功
 bash scripts/84-verify-read-independence.sh  # 采购停机/排序停机时审计仍可读；重启后高度收敛
 bash scripts/86-verify-upgrade.sh    # 单组织升级不生效、双组织升级生效
+bash scripts/87-observe-sync.sh      # peer 同步观察（高度与区块哈希，可加 --watch 秒数）
 bash scripts/85-identity-map.mjs     # 生成 identities/identity-map.json 与 .md（需 node）
 bash scripts/90-gen-connections.sh   # 生成 connections/*.json
 bash scripts/95-export-credentials.sh # 导出各组织凭据包（含私钥，仅线下交付）
@@ -144,7 +145,7 @@ Linux 主机可直接用 unix socket 跑标准流程；在 Docker Desktop（Wind
    - 仅 OrgP 管理员签名把 `Endorsement` 降为单组织 → 排序节点拒绝：`policy for [Policy] /Channel/Application/Endorsement not satisfied: signature set did not satisfy policy`，规则保持 `n_out_of n=2`。
 6. Gateway 冒烟：四个身份 `WhoAmI` 全部成功；agent 身份 `submitTransaction(Put, …)` 双组织背书写入成功。
 7. TypeScript 链码与升级（`71`/`86`）：`cpnetcheck` 由 JS 版升级为 TS 版（`npm ci && npm run build` → 打包 → 三组织安装/批准 → 双组织提交），提交后身份查询正常；仅 OrgP 批准并背书提交下一 sequence → `ENDORSEMENT_POLICY_FAILURE`，定义保持原 sequence；OrgP+OrgS 双批准双背书 → `VALID` 生效。
-8. 离线与读独立（`83`/`84`）：停排序节点 → 写交易不能提交，恢复后写入 `VALID`；停 OrgP peer、只用 OrgS 背书 → `ENDORSEMENT_POLICY_FAILURE`，恢复后 `VALID`；停 OrgP peer 或停排序节点时，OrgA 审计身份仍可查询；停/启 OrgS peer 后三个 peer 高度一致（实测 31/31/31）。
+8. 离线与读独立（`83`/`84`）：停排序节点 → 写交易不能提交，恢复后写入 `VALID`；停 OrgP peer、只用 OrgS 背书 → `ENDORSEMENT_POLICY_FAILURE`，恢复后 `VALID`；停 OrgP peer 或停排序节点时，OrgA 审计身份仍可查询；停/启 OrgS peer 后三个 peer 高度一致（连续测试中实测 31/31/31，干净重建后复验 14/14/14）。
 
 原始日志在 `network/evidence/`（本机生成，含登记过程输出，**不入库**）；可复现命令即 §6。
 
