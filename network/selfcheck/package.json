@@ -1,15 +1,21 @@
 {
   "name": "cpnetcheck",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "ChainPermit 网络自检链码（非业务链码，仅用于验证身份属性、MSP 与背书策略）",
-  "main": "index.js",
+  "main": "dist/index.js",
+  "private": true,
   "scripts": {
-    "start": "node index.js"
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
     "fabric-shim": "^2.5.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "^5.9.3"
   }
 }

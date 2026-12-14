@@ -1,14 +1,13 @@
 'use strict';
 
-// ChainPermit 网络自检链码（cpnetcheck）。
+// ChainPermit 网络自检链码（cpnetcheck，TypeScript 版）。
 // 仅用于网络模块自测：返回调用者真实 MSP/身份/证书属性，并提供一次写操作以验证背书策略。
-// 不属于业务链码，不保存任何业务对象，不参与业务验收闭环。
+// 不属于业务链码，不保存业务对象，不参与业务验收闭环。
 
-const shim = require('fabric-shim');
-const { ClientIdentity } = shim;
+const shim: any = require('fabric-shim');
 
-async function whoAmI(stub) {
-  const cid = new ClientIdentity(stub);
+async function whoAmI(stub: any): Promise<Record<string, string>> {
+  const cid = new shim.ClientIdentity(stub);
   return {
     mspId: cid.getMSPID(),
     id: await cid.getID(),
@@ -19,11 +18,11 @@ async function whoAmI(stub) {
 }
 
 const Chaincode = class {
-  async Init() {
+  async Init(): Promise<any> {
     return shim.success(Buffer.from('cpnetcheck initialized'));
   }
 
-  async Invoke(stub) {
+  async Invoke(stub: any): Promise<any> {
     const { fcn, params } = stub.getFunctionAndParameters();
     try {
       switch (fcn) {
@@ -36,16 +35,16 @@ const Chaincode = class {
         }
         case 'Get': {
           if (params.length !== 1) throw new Error('Get 需要 key');
-          const raw = await stub.getState(params[0]);
-          return shim.success(raw);
+          return shim.success(await stub.getState(params[0]));
         }
         default:
           throw new Error(`未知方法 ${fcn}`);
       }
     } catch (err) {
-      return shim.error(String((err && err.message) || err));
+      return shim.error(String((err && (err as Error).message) || err));
     }
   }
 };
 
 shim.start(new Chaincode());
+

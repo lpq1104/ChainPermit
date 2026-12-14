@@ -249,6 +249,9 @@ services:
       LISTEN_PORT: "2375"
     volumes:
       - ../tools:/proxy:ro
+    ports:
+      # 供 peer 通过 host.docker.internal 访问，避免依赖容器名 DNS
+      - "2376:2375"
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
