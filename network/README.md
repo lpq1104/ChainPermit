@@ -11,6 +11,8 @@
 - 业务背书策略 `AND(OrgPMSP.peer, OrgSMSP.peer)`；链码生命周期与通道应用级规则变更要求 OrgP、OrgS 共同满足。
 - 网络自检链码 `cpnetcheck`（非业务链码）已部署，用于验证真实身份、证书属性与 AND 背书。
 - 三份组织连接配置与 Fabric Gateway 冒烟客户端，四个业务身份均已实测连接、查询；agent 身份实测双组织背书写入成功。
+- 自检链码已改为 **TypeScript 版**并按升级流程部署（sequence 递增、双组织批准），等于提前验证了 3/4 号业务链码的 TS 打包路径。
+- 已实测：单组织升级不生效、双组织升级生效；排序/peer 离线时写不可用但读可用；OrgA 审计身份在采购 peer 停机时仍可独立查询。
 
 未完成（见 §10）：业务链码 `chainpermit` 的部署（包由 3/4 号提供）、1/5/7 号服务的真实业务联调、离线/重启/升级的完整证据（D6–10）。
 
@@ -93,11 +95,16 @@ bash scripts/40-up-network.sh        # 启动 orderer 与三个 peer
 bash scripts/50-create-channel.sh    # osnadmin 建通道 + 三 peer 加入
 bash scripts/60-identities.sh        # 四个业务身份（含证书属性）
 bash scripts/70-deploy-selfcheck.sh  # 部署 cpnetcheck（三组织安装、双组织提交）
+bash scripts/71-deploy-chaincode.sh  # 通用链码部署（参数化，支持 TS 构建与升级；70 内部调用它）
 bash scripts/80-verify-identity.sh   # WhoAmI：真实身份与属性
 bash scripts/81-verify-endorsement.sh# AND 背书：停 OrgS peer → 写入失败 → 恢复
 bash scripts/82-verify-governance.sh # 单组织提交/降级均被拒绝
+bash scripts/83-verify-offline.sh    # 排序/peer 停机时写入不可用，恢复后成功
+bash scripts/84-verify-read-independence.sh  # 采购停机/排序停机时审计仍可读；重启后高度收敛
+bash scripts/86-verify-upgrade.sh    # 单组织升级不生效、双组织升级生效
 bash scripts/85-identity-map.mjs     # 生成 identities/identity-map.json 与 .md（需 node）
 bash scripts/90-gen-connections.sh   # 生成 connections/*.json
+bash scripts/95-export-credentials.sh # 导出各组织凭据包（含私钥，仅线下交付）
 bash scripts/99-down.sh              # 停止容器（保留证书与账本卷）
 bash scripts/00-reset.sh             # 彻底重置（容器卷 + 证书 + 通道产物）
 ```
@@ -118,13 +125,15 @@ Linux 主机可直接用 unix socket 跑标准流程；在 Docker Desktop（Wind
 
 1. **暴露 Docker TCP 端点**：Settings → General 勾选 “Expose daemon on tcp://localhost:2375 without TLS”。
 2. **降低最低 API 版本**：`~/.docker/daemon.json` 增加 `"min-api-version": "1.24"`（Docker 29 默认拒绝 Fabric peer 客户端使用的 API 1.25）。
-3. **使用本仓库的版本改写代理**：Fabric 2.5 peer 固定以 API v1.25 构建链码镜像，而 Docker 29 的 1.25 构建响应流会在结尾提前断开（表现为 `unexpected EOF` / `broken pipe`）。`compose` 中的 `docker-api-proxy` 把 `/v1.xx/` 改写为 `/v1.41/` 再转发（含 attach 的 HTTP Upgrade 透传），`.env` 中设 `DOCKER_ENDPOINT=tcp://docker-api-proxy:2375`。
+3. **使用本仓库的版本改写代理**：Fabric 2.5 peer 固定以 API v1.25 构建链码镜像，而 Docker 29 的 1.25 构建响应流会在结尾提前断开（表现为 `unexpected EOF` / `broken pipe`）。`compose` 中的 `docker-api-proxy` 把 `/v1.xx/` 改写为 `/v1.41/` 再转发（含 attach 的 HTTP Upgrade 透传），代理端口映射到宿主 2376；`.env` 中设 `DOCKER_ENDPOINT=tcp://host.docker.internal:2376`（peer 通过 host-gateway 静态解析，不依赖容器名 DNS）。
 4. **镜像存储**：本机已关闭 containerd 镜像存储（Settings → General → “Use containerd for pulling and storing images” 取消），链码镜像构建走经典 builder。
 5. 链码构建容器需要访问 npm registry（nodeenv 的 `build.sh` 会执行 `npm install --omit=dev`）；离线环境需预先在镜像内安装依赖。
 
 `.env` 关键项：`NET_HOST`、`IMAGE_MIRROR`、`DOCKER_ENDPOINT`、`FABRIC_VERSION`、`FABRIC_CA_VERSION`、`NODEENV_VERSION`。
 
-## 8. 本机验证结果（真实输出，2026-12-13）
+## 8. 本机验证结果（真实输出，2026-12-13 / 12-14）
+
+> 下列结果来自同一实例上连续多轮测试；升级验证会推进 `cpnetcheck` 的 sequence（实测最终到 sequence 4 / version 1.4）。干净重建（`05-bootstrap.sh`）后从 version 1.0 / sequence 1 开始。
 
 1. 干净重建：`05-bootstrap.sh` 一次通过；通道高度从 1 增长到 3（建通道、三次批准、一次提交）。
 2. 链码定义：`Version: 1.0, Sequence: 1, Approvals: [OrgAMSP: true, OrgPMSP: true, OrgSMSP: true]`，commit 交易在 OrgP、OrgS 均 `committed with status (VALID)`。
@@ -134,6 +143,8 @@ Linux 主机可直接用 unix socket 跑标准流程；在 Docker Desktop（Wind
    - 仅 OrgP 批准并背书提交 sequence 2 → `ENDORSEMENT_POLICY_FAILURE`，链上定义仍为 `Sequence: 1`；
    - 仅 OrgP 管理员签名把 `Endorsement` 降为单组织 → 排序节点拒绝：`policy for [Policy] /Channel/Application/Endorsement not satisfied: signature set did not satisfy policy`，规则保持 `n_out_of n=2`。
 6. Gateway 冒烟：四个身份 `WhoAmI` 全部成功；agent 身份 `submitTransaction(Put, …)` 双组织背书写入成功。
+7. TypeScript 链码与升级（`71`/`86`）：`cpnetcheck` 由 JS 版升级为 TS 版（`npm ci && npm run build` → 打包 → 三组织安装/批准 → 双组织提交），提交后身份查询正常；仅 OrgP 批准并背书提交下一 sequence → `ENDORSEMENT_POLICY_FAILURE`，定义保持原 sequence；OrgP+OrgS 双批准双背书 → `VALID` 生效。
+8. 离线与读独立（`83`/`84`）：停排序节点 → 写交易不能提交，恢复后写入 `VALID`；停 OrgP peer、只用 OrgS 背书 → `ENDORSEMENT_POLICY_FAILURE`，恢复后 `VALID`；停 OrgP peer 或停排序节点时，OrgA 审计身份仍可查询；停/启 OrgS peer 后三个 peer 高度一致（实测 31/31/31）。
 
 原始日志在 `network/evidence/`（本机生成，含登记过程输出，**不入库**）；可复现命令即 §6。
 
@@ -142,13 +153,23 @@ Linux 主机可直接用 unix socket 跑标准流程；在 Docker Desktop（Wind
 | 现象 | 原因与处理 |
 |---|---|
 | `client version 1.25 is too old` | daemon 未设 `min-api-version`，按 §7.2 处理并重启 Docker Desktop |
-| 链码安装 `unexpected EOF` / `broken pipe` | 未经代理直连 Docker 29；确认 `DOCKER_ENDPOINT=tcp://docker-api-proxy:2375` 且代理容器在运行 |
+| 链码安装 `unexpected EOF` / `broken pipe` | 未经代理直连 Docker 29；确认 `DOCKER_ENDPOINT=tcp://host.docker.internal:2376` 且代理容器在运行 |
 | 链码安装 `timeout expired while executing transaction` | 构建耗时超过 peer 默认 30s；compose 已设 `CORE_CHAINCODE_EXECUTETIMEOUT=300s` |
-| 链码容器 `chaincode registration failed: container exited with 1` | 查看 `docker logs dev-peer0.*`；常见为 package.json 的 start 脚本与链码入口不匹配（本仓库自检链码用 `node index.js`） |
+| 链码容器 `chaincode registration failed: container exited with 1` | 查看 `docker logs dev-peer0.*`；常见为 package.json 的 start 脚本与链码入口不匹配（本仓库自检链码用 `node dist/index.js`，需先 `npm run build`） |
 | `chaincode definition ... has not yet been approved by this org` | 该组织尚未批准定义（OrgA 查询前必须自己批准） |
+| 排序节点重启后写入报 `no Raft leader` | 单节点 Raft 重新选举需要数秒；脚本已用 `retry_until` 等待，手工操作时重试即可 |
 | 查询/调用连不上 peer | peer 容器未就绪或已停止（停止后容器 DNS 别名消失），先 `docker compose ps` 再重试 |
 | 端口占用 | 修改 `compose/docker-compose.yaml` 的宿主端口映射，并同步 `connections/*.json` |
 | CA 无法启动 | 检查 `organizations/fabric-ca/<org>/` 是否被半途写入；`00-reset.sh` 后重来 |
+
+## 9.1 给 3/4 号的 TypeScript 链码打包约定（已实测）
+
+`scripts/71-deploy-chaincode.sh` 支持 `DEPLOY_BUILD=1`：先用 `fabric-nodeenv:2.5`（Node v22.12.0）在容器里执行 `npm ci && npm run build`，再打包。链码仓库需满足：
+
+- `package.json`：`"main": "dist/index.js"`，`"scripts": {"build": "tsc -p tsconfig.json", "start": "node dist/index.js"}`，`fabric-shim`/`fabric-contract-api` 放 `dependencies`，`typescript` 放 `devDependencies`。
+- 提交 `package-lock.json`（容器内用 `npm ci`；缺失时脚本会先生成）。
+- `node_modules` 不必入库：构建脚本会删除它，nodeenv 构建镜像时再 `npm install --omit=dev`。
+- 部署示例：`DEPLOY_NAME=chainpermit DEPLOY_VERSION=1.0 DEPLOY_SEQUENCE=1 DEPLOY_PATH=/work/chaincode/授权侧目录 DEPLOY_HOST_PATH=$PWD/../chaincode/<目录> DEPLOY_BUILD=1 bash scripts/71-deploy-chaincode.sh`。
 
 ## 10. 已知限制与待联调
 
@@ -160,12 +181,13 @@ Linux 主机可直接用 unix socket 跑标准流程；在 Docker Desktop（Wind
 - Docker Desktop 的 TCP + 版本改写代理仅为开发机适配，不用于生产；Linux 主机应直接用 unix socket。
 - 链码构建依赖 npm registry；离线主机需预置依赖。
 - 原始证据日志不入库（含登记过程输出）；仓库保留身份映射与可复现命令。
+- OrgA 需要在每个新 sequence 上补批准，OrgA peer 才能执行该版本（不影响 OrgP+OrgS 的提交门槛）；已实测“提交后补批准”可用。
 
 待联调（下一步）：
 
-- 3/4 号交付业务链码包后，按 `70-deploy-selfcheck.sh` 的同一流程（安装→三组织批准→双组织背书提交）加参数部署 `chainpermit`，并复验业务背书。当前 70 脚本只针对 `cpnetcheck`。
+- 3/4 号交付业务链码包后，用 `71-deploy-chaincode.sh` 的参数部署 `chainpermit`（安装→三组织批准→双组织背书提交），再复验业务背书与 §9.1 的打包约定。
 - 1/5/7 号按 `connections/{orgp,orgs,orga}.json` 接入各自 peer；5/7 号在真实订单对象产生后联调确认与审计查询。
-- 9 号用 `81/82` 脚本复现“缺背书组织”和“单组织治理失败”，补离线/重启/升级证据（D6–10）。
+- 9 号用 `81/82/83/84/86` 复现“缺背书组织”“单组织治理失败”“离线/重启/升级”，原始日志由各脚本写到 `evidence/`。
 
 ## 11. 目录说明
 
@@ -183,4 +205,5 @@ network/
   identities/               身份映射表（真实值，可入库；无密钥）
   organizations/            生成的证书与私钥（不入库）
   evidence/                 本机原始验证日志（不入库）
+  export/                   组织凭据包（含私钥，仅线下交付，不入库）
 ```
