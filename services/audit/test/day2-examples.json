@@ -1,0 +1,1064 @@
+{
+  "mode": "mock",
+  "capturedAt": "2026-12-14T02:57:33.641Z",
+  "node": "v22.24.0",
+  "cases": [
+    {
+      "caseId": "health",
+      "scenario": "normal",
+      "session": "none",
+      "request": {
+        "method": "GET",
+        "path": "/health"
+      },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "data": {
+          "service": "audit",
+          "mode": "mock",
+          "dependencies": {
+            "fabric": {
+              "status": "NOT_CONFIGURED"
+            },
+            "mockLedger": {
+              "status": "UP"
+            }
+          }
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "order",
+      "scenario": "normal",
+      "session": "auditor",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/audit/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4"
+      },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "data": {
+          "grant": {
+            "grantId": "demo01_grant",
+            "taskId": "demo01_task",
+            "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+            "allowedSuppliers": [
+              "supplier_01"
+            ],
+            "allowedActions": [
+              "CREATE_ORDER"
+            ],
+            "budgetLimit": 200000,
+            "policyVersion": "v1",
+            "schemaVersion": 1,
+            "principalId": "x509::CN=orgp-supervisor::CN=orgp-ca",
+            "budgetUsed": 190000,
+            "status": "Active",
+            "createTxId": "example_grant_tx",
+            "lastTxId": "example_consume_tx"
+          },
+          "approval": {
+            "schemaVersion": 1,
+            "approvalId": "demo01_approval",
+            "grantId": "demo01_grant",
+            "planSnapshot": {
+              "schemaVersion": 1,
+              "taskId": "demo01_task",
+              "grantId": "demo01_grant",
+              "quoteId": "quote_C",
+              "quoteVersion": "v1",
+              "supplierId": "supplier_01",
+              "productId": "keyboard",
+              "quantity": 10,
+              "unitPrice": 19000,
+              "amount": 190000,
+              "deliveryDays": 2,
+              "warrantyMonths": 24
+            },
+            "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+            "supplierId": "supplier_01",
+            "amount": 190000,
+            "approverIdentity": "x509::CN=orgp-supervisor::CN=orgp-ca",
+            "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+            "status": "Approved",
+            "createTxId": "example_approval_tx",
+            "lastTxId": "example_permit_tx"
+          },
+          "permit": {
+            "schemaVersion": 1,
+            "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+            "approvalId": "demo01_approval",
+            "grantId": "demo01_grant",
+            "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+            "supplierId": "supplier_01",
+            "action": "CREATE_ORDER",
+            "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+            "amount": 190000,
+            "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+            "status": "Consumed",
+            "createTxId": "example_permit_tx",
+            "lastTxId": "example_consume_tx"
+          },
+          "execution": {
+            "schemaVersion": 1,
+            "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+            "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+            "requestId": "demo01_request",
+            "callerIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+            "payloadHash": "82a0b5c2f53757360229f1b1ea328ad10673cbb098821d11d0ba112b6394d053",
+            "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+            "grantId": "demo01_grant",
+            "approvalId": "demo01_approval",
+            "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+            "consumeTxId": "example_consume_tx",
+            "createTxId": "example_consume_tx"
+          },
+          "order": {
+            "schemaVersion": 1,
+            "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+            "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+            "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+            "supplierId": "supplier_01",
+            "planSnapshot": {
+              "schemaVersion": 1,
+              "taskId": "demo01_task",
+              "grantId": "demo01_grant",
+              "quoteId": "quote_C",
+              "quoteVersion": "v1",
+              "supplierId": "supplier_01",
+              "productId": "keyboard",
+              "quantity": 10,
+              "unitPrice": 19000,
+              "amount": 190000,
+              "deliveryDays": 2,
+              "warrantyMonths": 24
+            },
+            "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+            "amount": 190000,
+            "supplierConfirmation": {
+              "confirmationId": "c_48ba1150ee4f9479a2487f98e63f584a5cd792c5e0a566efa46cf4cc29249683",
+              "supplierIdentity": "x509::CN=orgs-supplier-01::CN=orgs-ca",
+              "confirmTxId": "example_confirm_tx"
+            },
+            "status": "Confirmed",
+            "createTxId": "example_consume_tx",
+            "lastTxId": "example_confirm_tx"
+          },
+          "history": [
+            {
+              "type": "Grant",
+              "id": "demo01_grant",
+              "items": [
+                {
+                  "txId": "example_grant_tx",
+                  "isDelete": false,
+                  "value": {
+                    "grantId": "demo01_grant",
+                    "taskId": "demo01_task",
+                    "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+                    "allowedSuppliers": [
+                      "supplier_01"
+                    ],
+                    "allowedActions": [
+                      "CREATE_ORDER"
+                    ],
+                    "budgetLimit": 200000,
+                    "policyVersion": "v1",
+                    "schemaVersion": 1,
+                    "principalId": "x509::CN=orgp-supervisor::CN=orgp-ca",
+                    "budgetUsed": 0,
+                    "status": "Active",
+                    "createTxId": "example_grant_tx"
+                  }
+                },
+                {
+                  "txId": "example_consume_tx",
+                  "isDelete": false,
+                  "value": {
+                    "grantId": "demo01_grant",
+                    "taskId": "demo01_task",
+                    "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+                    "allowedSuppliers": [
+                      "supplier_01"
+                    ],
+                    "allowedActions": [
+                      "CREATE_ORDER"
+                    ],
+                    "budgetLimit": 200000,
+                    "policyVersion": "v1",
+                    "schemaVersion": 1,
+                    "principalId": "x509::CN=orgp-supervisor::CN=orgp-ca",
+                    "budgetUsed": 190000,
+                    "status": "Active",
+                    "createTxId": "example_grant_tx",
+                    "lastTxId": "example_consume_tx"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "Approval",
+              "id": "demo01_approval",
+              "items": [
+                {
+                  "txId": "example_approval_tx",
+                  "isDelete": false,
+                  "value": {
+                    "schemaVersion": 1,
+                    "approvalId": "demo01_approval",
+                    "grantId": "demo01_grant",
+                    "planSnapshot": {
+                      "schemaVersion": 1,
+                      "taskId": "demo01_task",
+                      "grantId": "demo01_grant",
+                      "quoteId": "quote_C",
+                      "quoteVersion": "v1",
+                      "supplierId": "supplier_01",
+                      "productId": "keyboard",
+                      "quantity": 10,
+                      "unitPrice": 19000,
+                      "amount": 190000,
+                      "deliveryDays": 2,
+                      "warrantyMonths": 24
+                    },
+                    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+                    "supplierId": "supplier_01",
+                    "amount": 190000,
+                    "approverIdentity": "x509::CN=orgp-supervisor::CN=orgp-ca",
+                    "permitId": "",
+                    "status": "Approved",
+                    "createTxId": "example_approval_tx"
+                  }
+                },
+                {
+                  "txId": "example_permit_tx",
+                  "isDelete": false,
+                  "value": {
+                    "schemaVersion": 1,
+                    "approvalId": "demo01_approval",
+                    "grantId": "demo01_grant",
+                    "planSnapshot": {
+                      "schemaVersion": 1,
+                      "taskId": "demo01_task",
+                      "grantId": "demo01_grant",
+                      "quoteId": "quote_C",
+                      "quoteVersion": "v1",
+                      "supplierId": "supplier_01",
+                      "productId": "keyboard",
+                      "quantity": 10,
+                      "unitPrice": 19000,
+                      "amount": 190000,
+                      "deliveryDays": 2,
+                      "warrantyMonths": 24
+                    },
+                    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+                    "supplierId": "supplier_01",
+                    "amount": 190000,
+                    "approverIdentity": "x509::CN=orgp-supervisor::CN=orgp-ca",
+                    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+                    "status": "Approved",
+                    "createTxId": "example_approval_tx",
+                    "lastTxId": "example_permit_tx"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "Permit",
+              "id": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+              "items": [
+                {
+                  "txId": "example_permit_tx",
+                  "isDelete": false,
+                  "value": {
+                    "schemaVersion": 1,
+                    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+                    "approvalId": "demo01_approval",
+                    "grantId": "demo01_grant",
+                    "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+                    "supplierId": "supplier_01",
+                    "action": "CREATE_ORDER",
+                    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+                    "amount": 190000,
+                    "executionId": "",
+                    "status": "Active",
+                    "createTxId": "example_permit_tx"
+                  }
+                },
+                {
+                  "txId": "example_consume_tx",
+                  "isDelete": false,
+                  "value": {
+                    "schemaVersion": 1,
+                    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+                    "approvalId": "demo01_approval",
+                    "grantId": "demo01_grant",
+                    "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+                    "supplierId": "supplier_01",
+                    "action": "CREATE_ORDER",
+                    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+                    "amount": 190000,
+                    "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+                    "status": "Consumed",
+                    "createTxId": "example_permit_tx",
+                    "lastTxId": "example_consume_tx"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "Execution",
+              "id": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+              "items": [
+                {
+                  "txId": "example_consume_tx",
+                  "isDelete": false,
+                  "value": {
+                    "schemaVersion": 1,
+                    "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+                    "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+                    "requestId": "demo01_request",
+                    "callerIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+                    "payloadHash": "82a0b5c2f53757360229f1b1ea328ad10673cbb098821d11d0ba112b6394d053",
+                    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+                    "grantId": "demo01_grant",
+                    "approvalId": "demo01_approval",
+                    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+                    "consumeTxId": "example_consume_tx",
+                    "createTxId": "example_consume_tx"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "Order",
+              "id": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+              "items": [
+                {
+                  "txId": "example_consume_tx",
+                  "isDelete": false,
+                  "value": {
+                    "schemaVersion": 1,
+                    "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+                    "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+                    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+                    "supplierId": "supplier_01",
+                    "planSnapshot": {
+                      "schemaVersion": 1,
+                      "taskId": "demo01_task",
+                      "grantId": "demo01_grant",
+                      "quoteId": "quote_C",
+                      "quoteVersion": "v1",
+                      "supplierId": "supplier_01",
+                      "productId": "keyboard",
+                      "quantity": 10,
+                      "unitPrice": 19000,
+                      "amount": 190000,
+                      "deliveryDays": 2,
+                      "warrantyMonths": 24
+                    },
+                    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+                    "amount": 190000,
+                    "supplierConfirmation": null,
+                    "status": "PendingSupplier",
+                    "createTxId": "example_consume_tx"
+                  }
+                },
+                {
+                  "txId": "example_confirm_tx",
+                  "isDelete": false,
+                  "value": {
+                    "schemaVersion": 1,
+                    "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+                    "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+                    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+                    "supplierId": "supplier_01",
+                    "planSnapshot": {
+                      "schemaVersion": 1,
+                      "taskId": "demo01_task",
+                      "grantId": "demo01_grant",
+                      "quoteId": "quote_C",
+                      "quoteVersion": "v1",
+                      "supplierId": "supplier_01",
+                      "productId": "keyboard",
+                      "quantity": 10,
+                      "unitPrice": 19000,
+                      "amount": 190000,
+                      "deliveryDays": 2,
+                      "warrantyMonths": 24
+                    },
+                    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+                    "amount": 190000,
+                    "supplierConfirmation": {
+                      "confirmationId": "c_48ba1150ee4f9479a2487f98e63f584a5cd792c5e0a566efa46cf4cc29249683",
+                      "supplierIdentity": "x509::CN=orgs-supplier-01::CN=orgs-ca",
+                      "confirmTxId": "example_confirm_tx"
+                    },
+                    "status": "Confirmed",
+                    "createTxId": "example_consume_tx",
+                    "lastTxId": "example_confirm_tx"
+                  }
+                }
+              ]
+            }
+          ],
+          "missing": [],
+          "source": {
+            "org": "OrgA",
+            "peerAlias": "mock-orga",
+            "checkedAt": "2026-12-14T02:57:33.587Z"
+          }
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "registered",
+      "scenario": "normal",
+      "session": "auditor",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/audit/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4/evidence"
+      },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "data": {
+          "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+          "items": [
+            {
+              "kind": "QUOTE_SNAPSHOT",
+              "evidenceId": "demo01_quote_snapshot",
+              "expectedHash": "b1a6c370021ba1753d53f4a93532c787e2ae27d74e397d3234ccb615e4bf747a",
+              "registrantIdentity": "x509::CN=orgs-supplier-01::CN=orgs-ca",
+              "createTxId": "example_quote_tx",
+              "result": "REGISTERED"
+            },
+            {
+              "kind": "AGENT_TRACE",
+              "result": "MISSING",
+              "reason": "EVIDENCE_NOT_REGISTERED"
+            },
+            {
+              "kind": "EXECUTION_LOG",
+              "result": "MISSING",
+              "reason": "EVIDENCE_NOT_REGISTERED"
+            }
+          ],
+          "source": {
+            "org": "OrgA",
+            "peerAlias": "mock-orga",
+            "checkedAt": "2026-12-14T02:57:33.590Z"
+          }
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "T01",
+      "scenario": "normal",
+      "session": "auditor",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/audit/verify-evidence",
+        "body": {
+          "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+          "evidenceId": "demo01_quote_snapshot",
+          "contentBase64": "eyJxdW90ZUlkIjoicXVvdGVfQyIsInF1b3RlVmVyc2lvbiI6InYxIiwic3VwcGxpZXJJZCI6InN1cHBsaWVyXzAxIiwicHJvZHVjdElkIjoia2V5Ym9hcmQiLCJxdWFudGl0eSI6MTAsInVuaXRQcmljZSI6MTkwMDAsImFtb3VudCI6MTkwMDAwLCJkZWxpdmVyeURheXMiOjIsIndhcnJhbnR5TW9udGhzIjoyNCwiZGVzY3JpcHRpb24iOiLlkIjmoLzvvIzkvJjlhYjmjqjojZAifQ=="
+        }
+      },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "data": {
+          "evidenceId": "demo01_quote_snapshot",
+          "expectedHash": "b1a6c370021ba1753d53f4a93532c787e2ae27d74e397d3234ccb615e4bf747a",
+          "actualHash": "b1a6c370021ba1753d53f4a93532c787e2ae27d74e397d3234ccb615e4bf747a",
+          "result": "MATCH"
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "T02",
+      "scenario": "normal",
+      "session": "auditor",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/audit/verify-evidence",
+        "body": {
+          "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+          "evidenceId": "demo01_quote_snapshot",
+          "contentBase64": "eyJxdW90ZUlkIjoicXVvdGVfQyIsInF1b3RlVmVyc2lvbiI6InYxIiwic3VwcGxpZXJJZCI6InN1cHBsaWVyXzAxIiwicHJvZHVjdElkIjoia2V5Ym9hcmQiLCJxdWFudGl0eSI6MTAsInVuaXRQcmljZSI6MTkwMDAsImFtb3VudCI6MTk5OTAwLCJkZWxpdmVyeURheXMiOjIsIndhcnJhbnR5TW9udGhzIjoyNCwiZGVzY3JpcHRpb24iOiLlkIjmoLzvvIzkvJjlhYjmjqjojZAifQ=="
+        }
+      },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "data": {
+          "evidenceId": "demo01_quote_snapshot",
+          "expectedHash": "b1a6c370021ba1753d53f4a93532c787e2ae27d74e397d3234ccb615e4bf747a",
+          "actualHash": "d1c6a165d9b680145d80be96e5f882b01339f66137b2ffdfe3a57131ac3db02a",
+          "result": "MISMATCH"
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "T03",
+      "scenario": "normal",
+      "session": "auditor",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/audit/verify-evidence",
+        "body": {
+          "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+          "evidenceId": "demo01_quote_snapshot"
+        }
+      },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "data": {
+          "evidenceId": "demo01_quote_snapshot",
+          "expectedHash": "b1a6c370021ba1753d53f4a93532c787e2ae27d74e397d3234ccb615e4bf747a",
+          "result": "MISSING",
+          "reason": "CONTENT_NOT_PROVIDED"
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "T04",
+      "scenario": "normal",
+      "session": "auditor",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/audit/orders/EX999"
+      },
+      "status": 404,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "查无对应的模拟采购记录",
+          "retryable": false
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "repeat",
+      "scenario": "normal",
+      "session": "auditor",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/audit/verify-evidence",
+        "body": {
+          "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+          "evidenceId": "demo01_quote_snapshot",
+          "contentBase64": "eyJxdW90ZUlkIjoicXVvdGVfQyIsInF1b3RlVmVyc2lvbiI6InYxIiwic3VwcGxpZXJJZCI6InN1cHBsaWVyXzAxIiwicHJvZHVjdElkIjoia2V5Ym9hcmQiLCJxdWFudGl0eSI6MTAsInVuaXRQcmljZSI6MTkwMDAsImFtb3VudCI6MTkwMDAwLCJkZWxpdmVyeURheXMiOjIsIndhcnJhbnR5TW9udGhzIjoyNCwiZGVzY3JpcHRpb24iOiLlkIjmoLzvvIzkvJjlhYjmjqjojZAifQ=="
+        }
+      },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "data": {
+          "evidenceId": "demo01_quote_snapshot",
+          "expectedHash": "b1a6c370021ba1753d53f4a93532c787e2ae27d74e397d3234ccb615e4bf747a",
+          "actualHash": "b1a6c370021ba1753d53f4a93532c787e2ae27d74e397d3234ccb615e4bf747a",
+          "result": "MATCH"
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "no-registration",
+      "scenario": "normal",
+      "session": "auditor",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/audit/verify-evidence",
+        "body": {
+          "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+          "evidenceId": "no_record",
+          "contentBase64": "e30="
+        }
+      },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "data": {
+          "evidenceId": "no_record",
+          "result": "MISSING",
+          "reason": "EVIDENCE_NOT_REGISTERED",
+          "actualHash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "bad-base64",
+      "scenario": "normal",
+      "session": "auditor",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/audit/verify-evidence",
+        "body": {
+          "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+          "evidenceId": "demo01_quote_snapshot",
+          "contentBase64": "!!!!"
+        }
+      },
+      "status": 400,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "message": "INVALID_ARGUMENT",
+          "retryable": false
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "client-hash",
+      "scenario": "normal",
+      "session": "auditor",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/audit/verify-evidence",
+        "body": {
+          "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+          "evidenceId": "demo01_quote_snapshot",
+          "expectedHash": "b1a6c370021ba1753d53f4a93532c787e2ae27d74e397d3234ccb615e4bf747a"
+        }
+      },
+      "status": 400,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "message": "INVALID_ARGUMENT",
+          "retryable": false
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "no-token",
+      "scenario": "normal",
+      "session": "none",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/audit/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4"
+      },
+      "status": 401,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "UNAUTHENTICATED",
+          "message": "UNAUTHENTICATED",
+          "retryable": false
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "wrong-role",
+      "scenario": "normal",
+      "session": "supervisor",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/audit/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4"
+      },
+      "status": 403,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "FORBIDDEN",
+          "message": "FORBIDDEN",
+          "retryable": false
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "different-order",
+      "scenario": "normal",
+      "session": "auditor",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/audit/verify-evidence",
+        "body": {
+          "orderId": "o_other",
+          "evidenceId": "demo01_quote_snapshot"
+        }
+      },
+      "status": 404,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "NOT_FOUND",
+          "retryable": false
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "partial",
+      "scenario": "missing-approval",
+      "session": "auditor",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/audit/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4"
+      },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "data": {
+          "grant": {
+            "grantId": "demo01_grant",
+            "taskId": "demo01_task",
+            "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+            "allowedSuppliers": [
+              "supplier_01"
+            ],
+            "allowedActions": [
+              "CREATE_ORDER"
+            ],
+            "budgetLimit": 200000,
+            "policyVersion": "v1",
+            "schemaVersion": 1,
+            "principalId": "x509::CN=orgp-supervisor::CN=orgp-ca",
+            "budgetUsed": 190000,
+            "status": "Active",
+            "createTxId": "example_grant_tx",
+            "lastTxId": "example_consume_tx"
+          },
+          "approval": null,
+          "permit": {
+            "schemaVersion": 1,
+            "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+            "approvalId": "demo01_approval",
+            "grantId": "demo01_grant",
+            "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+            "supplierId": "supplier_01",
+            "action": "CREATE_ORDER",
+            "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+            "amount": 190000,
+            "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+            "status": "Consumed",
+            "createTxId": "example_permit_tx",
+            "lastTxId": "example_consume_tx"
+          },
+          "execution": {
+            "schemaVersion": 1,
+            "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+            "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+            "requestId": "demo01_request",
+            "callerIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+            "payloadHash": "82a0b5c2f53757360229f1b1ea328ad10673cbb098821d11d0ba112b6394d053",
+            "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+            "grantId": "demo01_grant",
+            "approvalId": "demo01_approval",
+            "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+            "consumeTxId": "example_consume_tx",
+            "createTxId": "example_consume_tx"
+          },
+          "order": {
+            "schemaVersion": 1,
+            "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+            "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+            "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+            "supplierId": "supplier_01",
+            "planSnapshot": {
+              "schemaVersion": 1,
+              "taskId": "demo01_task",
+              "grantId": "demo01_grant",
+              "quoteId": "quote_C",
+              "quoteVersion": "v1",
+              "supplierId": "supplier_01",
+              "productId": "keyboard",
+              "quantity": 10,
+              "unitPrice": 19000,
+              "amount": 190000,
+              "deliveryDays": 2,
+              "warrantyMonths": 24
+            },
+            "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+            "amount": 190000,
+            "supplierConfirmation": {
+              "confirmationId": "c_48ba1150ee4f9479a2487f98e63f584a5cd792c5e0a566efa46cf4cc29249683",
+              "supplierIdentity": "x509::CN=orgs-supplier-01::CN=orgs-ca",
+              "confirmTxId": "example_confirm_tx"
+            },
+            "status": "Confirmed",
+            "createTxId": "example_consume_tx",
+            "lastTxId": "example_confirm_tx"
+          },
+          "history": [
+            {
+              "type": "Grant",
+              "id": "demo01_grant",
+              "items": [
+                {
+                  "txId": "example_grant_tx",
+                  "isDelete": false,
+                  "value": {
+                    "grantId": "demo01_grant",
+                    "taskId": "demo01_task",
+                    "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+                    "allowedSuppliers": [
+                      "supplier_01"
+                    ],
+                    "allowedActions": [
+                      "CREATE_ORDER"
+                    ],
+                    "budgetLimit": 200000,
+                    "policyVersion": "v1",
+                    "schemaVersion": 1,
+                    "principalId": "x509::CN=orgp-supervisor::CN=orgp-ca",
+                    "budgetUsed": 0,
+                    "status": "Active",
+                    "createTxId": "example_grant_tx"
+                  }
+                },
+                {
+                  "txId": "example_consume_tx",
+                  "isDelete": false,
+                  "value": {
+                    "grantId": "demo01_grant",
+                    "taskId": "demo01_task",
+                    "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+                    "allowedSuppliers": [
+                      "supplier_01"
+                    ],
+                    "allowedActions": [
+                      "CREATE_ORDER"
+                    ],
+                    "budgetLimit": 200000,
+                    "policyVersion": "v1",
+                    "schemaVersion": 1,
+                    "principalId": "x509::CN=orgp-supervisor::CN=orgp-ca",
+                    "budgetUsed": 190000,
+                    "status": "Active",
+                    "createTxId": "example_grant_tx",
+                    "lastTxId": "example_consume_tx"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "Permit",
+              "id": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+              "items": [
+                {
+                  "txId": "example_permit_tx",
+                  "isDelete": false,
+                  "value": {
+                    "schemaVersion": 1,
+                    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+                    "approvalId": "demo01_approval",
+                    "grantId": "demo01_grant",
+                    "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+                    "supplierId": "supplier_01",
+                    "action": "CREATE_ORDER",
+                    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+                    "amount": 190000,
+                    "executionId": "",
+                    "status": "Active",
+                    "createTxId": "example_permit_tx"
+                  }
+                },
+                {
+                  "txId": "example_consume_tx",
+                  "isDelete": false,
+                  "value": {
+                    "schemaVersion": 1,
+                    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+                    "approvalId": "demo01_approval",
+                    "grantId": "demo01_grant",
+                    "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+                    "supplierId": "supplier_01",
+                    "action": "CREATE_ORDER",
+                    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+                    "amount": 190000,
+                    "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+                    "status": "Consumed",
+                    "createTxId": "example_permit_tx",
+                    "lastTxId": "example_consume_tx"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "Execution",
+              "id": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+              "items": [
+                {
+                  "txId": "example_consume_tx",
+                  "isDelete": false,
+                  "value": {
+                    "schemaVersion": 1,
+                    "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+                    "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+                    "requestId": "demo01_request",
+                    "callerIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+                    "payloadHash": "82a0b5c2f53757360229f1b1ea328ad10673cbb098821d11d0ba112b6394d053",
+                    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+                    "grantId": "demo01_grant",
+                    "approvalId": "demo01_approval",
+                    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+                    "consumeTxId": "example_consume_tx",
+                    "createTxId": "example_consume_tx"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "Order",
+              "id": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+              "items": [
+                {
+                  "txId": "example_consume_tx",
+                  "isDelete": false,
+                  "value": {
+                    "schemaVersion": 1,
+                    "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+                    "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+                    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+                    "supplierId": "supplier_01",
+                    "planSnapshot": {
+                      "schemaVersion": 1,
+                      "taskId": "demo01_task",
+                      "grantId": "demo01_grant",
+                      "quoteId": "quote_C",
+                      "quoteVersion": "v1",
+                      "supplierId": "supplier_01",
+                      "productId": "keyboard",
+                      "quantity": 10,
+                      "unitPrice": 19000,
+                      "amount": 190000,
+                      "deliveryDays": 2,
+                      "warrantyMonths": 24
+                    },
+                    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+                    "amount": 190000,
+                    "supplierConfirmation": null,
+                    "status": "PendingSupplier",
+                    "createTxId": "example_consume_tx"
+                  }
+                },
+                {
+                  "txId": "example_confirm_tx",
+                  "isDelete": false,
+                  "value": {
+                    "schemaVersion": 1,
+                    "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+                    "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+                    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+                    "supplierId": "supplier_01",
+                    "planSnapshot": {
+                      "schemaVersion": 1,
+                      "taskId": "demo01_task",
+                      "grantId": "demo01_grant",
+                      "quoteId": "quote_C",
+                      "quoteVersion": "v1",
+                      "supplierId": "supplier_01",
+                      "productId": "keyboard",
+                      "quantity": 10,
+                      "unitPrice": 19000,
+                      "amount": 190000,
+                      "deliveryDays": 2,
+                      "warrantyMonths": 24
+                    },
+                    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+                    "amount": 190000,
+                    "supplierConfirmation": {
+                      "confirmationId": "c_48ba1150ee4f9479a2487f98e63f584a5cd792c5e0a566efa46cf4cc29249683",
+                      "supplierIdentity": "x509::CN=orgs-supplier-01::CN=orgs-ca",
+                      "confirmTxId": "example_confirm_tx"
+                    },
+                    "status": "Confirmed",
+                    "createTxId": "example_consume_tx",
+                    "lastTxId": "example_confirm_tx"
+                  }
+                }
+              ]
+            }
+          ],
+          "missing": [
+            "Approval",
+            "history:Approval"
+          ],
+          "source": {
+            "org": "OrgA",
+            "peerAlias": "mock-orga",
+            "checkedAt": "2026-12-14T02:57:33.633Z"
+          }
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    },
+    {
+      "caseId": "down",
+      "scenario": "unavailable",
+      "session": "auditor",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/audit/verify-evidence",
+        "body": {
+          "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+          "evidenceId": "demo01_quote_snapshot"
+        }
+      },
+      "status": 503,
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "DEPENDENCY_UNAVAILABLE",
+          "retryable": true
+        },
+        "meta": {
+          "mode": "mock"
+        }
+      }
+    }
+  ]
+}

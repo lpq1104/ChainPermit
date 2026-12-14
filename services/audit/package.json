@@ -1,0 +1,23 @@
+{
+  "name": "@chainpermit/audit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node --import tsx src/main.ts",
+    "setup:dev": "node --import tsx src/setup-dev.ts",
+    "serve": "node --env-file-if-exists=.env --import tsx src/serve.ts",
+    "export": "node --import tsx src/export.ts",
+    "typecheck": "tsc --noEmit",
+    "pretest": "npm run typecheck",
+    "test": "node --import tsx --test test/day1.test.ts test/day2.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}

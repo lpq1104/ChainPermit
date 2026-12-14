@@ -1,0 +1,207 @@
+{
+  "meta": {
+    "mode": "mock"
+  },
+  "caseId": "EX001",
+  "grant": {
+    "grantId": "demo01_grant",
+    "taskId": "demo01_task",
+    "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+    "allowedSuppliers": [
+      "supplier_01"
+    ],
+    "allowedActions": [
+      "CREATE_ORDER"
+    ],
+    "budgetLimit": 200000,
+    "policyVersion": "v1",
+    "schemaVersion": 1,
+    "principalId": "x509::CN=orgp-supervisor::CN=orgp-ca",
+    "budgetUsed": 190000,
+    "status": "Active",
+    "createTxId": "example_grant_tx",
+    "lastTxId": "example_consume_tx"
+  },
+  "approval": {
+    "schemaVersion": 1,
+    "approvalId": "demo01_approval",
+    "grantId": "demo01_grant",
+    "planSnapshot": {
+      "schemaVersion": 1,
+      "taskId": "demo01_task",
+      "grantId": "demo01_grant",
+      "quoteId": "quote_C",
+      "quoteVersion": "v1",
+      "supplierId": "supplier_01",
+      "productId": "keyboard",
+      "quantity": 10,
+      "unitPrice": 19000,
+      "amount": 190000,
+      "deliveryDays": 2,
+      "warrantyMonths": 24
+    },
+    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+    "supplierId": "supplier_01",
+    "amount": 190000,
+    "approverIdentity": "x509::CN=orgp-supervisor::CN=orgp-ca",
+    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+    "status": "Approved",
+    "createTxId": "example_approval_tx",
+    "lastTxId": "example_permit_tx"
+  },
+  "permit": {
+    "schemaVersion": 1,
+    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+    "approvalId": "demo01_approval",
+    "grantId": "demo01_grant",
+    "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+    "supplierId": "supplier_01",
+    "action": "CREATE_ORDER",
+    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+    "amount": 190000,
+    "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+    "status": "Consumed",
+    "createTxId": "example_permit_tx",
+    "lastTxId": "example_consume_tx"
+  },
+  "execution": {
+    "schemaVersion": 1,
+    "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+    "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+    "requestId": "demo01_request",
+    "callerIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+    "payloadHash": "82a0b5c2f53757360229f1b1ea328ad10673cbb098821d11d0ba112b6394d053",
+    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+    "grantId": "demo01_grant",
+    "approvalId": "demo01_approval",
+    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+    "consumeTxId": "example_consume_tx",
+    "createTxId": "example_consume_tx"
+  },
+  "order": {
+    "schemaVersion": 1,
+    "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+    "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+    "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+    "supplierId": "supplier_01",
+    "planSnapshot": {
+      "schemaVersion": 1,
+      "taskId": "demo01_task",
+      "grantId": "demo01_grant",
+      "quoteId": "quote_C",
+      "quoteVersion": "v1",
+      "supplierId": "supplier_01",
+      "productId": "keyboard",
+      "quantity": 10,
+      "unitPrice": 19000,
+      "amount": 190000,
+      "deliveryDays": 2,
+      "warrantyMonths": 24
+    },
+    "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+    "amount": 190000,
+    "supplierConfirmation": {
+      "confirmationId": "c_48ba1150ee4f9479a2487f98e63f584a5cd792c5e0a566efa46cf4cc29249683",
+      "supplierIdentity": "x509::CN=orgs-supplier-01::CN=orgs-ca",
+      "confirmTxId": "example_confirm_tx"
+    },
+    "status": "Confirmed",
+    "createTxId": "example_consume_tx",
+    "lastTxId": "example_confirm_tx"
+  },
+  "evidence": {
+    "schemaVersion": 1,
+    "evidenceId": "demo01_quote_snapshot",
+    "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+    "kind": "QUOTE_SNAPSHOT",
+    "sha256": "b1a6c370021ba1753d53f4a93532c787e2ae27d74e397d3234ccb615e4bf747a",
+    "registrantIdentity": "x509::CN=orgs-supplier-01::CN=orgs-ca",
+    "createTxId": "example_quote_tx"
+  },
+  "previous": {
+    "grant": {
+      "grantId": "demo01_grant",
+      "taskId": "demo01_task",
+      "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+      "allowedSuppliers": [
+        "supplier_01"
+      ],
+      "allowedActions": [
+        "CREATE_ORDER"
+      ],
+      "budgetLimit": 200000,
+      "policyVersion": "v1",
+      "schemaVersion": 1,
+      "principalId": "x509::CN=orgp-supervisor::CN=orgp-ca",
+      "budgetUsed": 0,
+      "status": "Active",
+      "createTxId": "example_grant_tx"
+    },
+    "approval": {
+      "schemaVersion": 1,
+      "approvalId": "demo01_approval",
+      "grantId": "demo01_grant",
+      "planSnapshot": {
+        "schemaVersion": 1,
+        "taskId": "demo01_task",
+        "grantId": "demo01_grant",
+        "quoteId": "quote_C",
+        "quoteVersion": "v1",
+        "supplierId": "supplier_01",
+        "productId": "keyboard",
+        "quantity": 10,
+        "unitPrice": 19000,
+        "amount": 190000,
+        "deliveryDays": 2,
+        "warrantyMonths": 24
+      },
+      "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+      "supplierId": "supplier_01",
+      "amount": 190000,
+      "approverIdentity": "x509::CN=orgp-supervisor::CN=orgp-ca",
+      "permitId": "",
+      "status": "Approved",
+      "createTxId": "example_approval_tx"
+    },
+    "permit": {
+      "schemaVersion": 1,
+      "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+      "approvalId": "demo01_approval",
+      "grantId": "demo01_grant",
+      "agentIdentity": "x509::CN=orgp-agent-01::CN=orgp-ca",
+      "supplierId": "supplier_01",
+      "action": "CREATE_ORDER",
+      "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+      "amount": 190000,
+      "executionId": "",
+      "status": "Active",
+      "createTxId": "example_permit_tx"
+    },
+    "order": {
+      "schemaVersion": 1,
+      "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+      "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+      "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+      "supplierId": "supplier_01",
+      "planSnapshot": {
+        "schemaVersion": 1,
+        "taskId": "demo01_task",
+        "grantId": "demo01_grant",
+        "quoteId": "quote_C",
+        "quoteVersion": "v1",
+        "supplierId": "supplier_01",
+        "productId": "keyboard",
+        "quantity": 10,
+        "unitPrice": 19000,
+        "amount": 190000,
+        "deliveryDays": 2,
+        "warrantyMonths": 24
+      },
+      "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+      "amount": 190000,
+      "supplierConfirmation": null,
+      "status": "PendingSupplier",
+      "createTxId": "example_consume_tx"
+    }
+  }
+}
