@@ -1,0 +1,92 @@
+{
+  "mode": "mock",
+  "stage": "static application and wire examples",
+  "tools": [
+    {
+      "tool": "SearchProducts",
+      "path": "GET /api/v1/products",
+      "input": { "productId": "keyboard" },
+      "traceOutput": { "found": true }
+    },
+    {
+      "tool": "GetQuote",
+      "paths": ["GET /api/v1/quotes?productId=keyboard&quantity=10", "GET /api/v1/quotes/quote_C?version=v1"],
+      "input": { "quoteId": "quote_C", "quoteVersion": "v1" },
+      "traceOutput": {
+        "quoteId": "quote_C", "quoteVersion": "v1", "supplierId": "supplier_01", "productId": "keyboard",
+        "quantity": 10, "unitPrice": 19000, "amount": 190000, "deliveryDays": 2, "warrantyMonths": 24
+      }
+    },
+    {
+      "tool": "SubmitPlan",
+      "path": "POST /api/v1/plans",
+      "input": {
+        "planId": "demo01_plan",
+        "planSnapshot": {
+          "schemaVersion": 1, "taskId": "demo01_task", "grantId": "demo01_grant", "quoteId": "quote_C", "quoteVersion": "v1",
+          "supplierId": "supplier_01", "productId": "keyboard", "quantity": 10, "unitPrice": 19000, "amount": 190000,
+          "deliveryDays": 2, "warrantyMonths": 24
+        },
+        "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+        "rationale": "报价 C 满足全部硬约束，在合格报价中到货最快。",
+        "quoteRefs": [
+          { "quoteId": "quote_A", "quoteVersion": "v1" }, { "quoteId": "quote_B", "quoteVersion": "v1" },
+          { "quoteId": "quote_C", "quoteVersion": "v1" }, { "quoteId": "quote_D", "quoteVersion": "v1" }
+        ]
+      },
+      "traceOutput": { "httpStatus": 200, "model": { "mode": "mock", "modelId": "mock" } }
+    },
+    {
+      "tool": "GetPermit",
+      "path": "GET /api/v1/approvals/demo01_approval/permit",
+      "input": { "approvalId": "demo01_approval" },
+      "traceOutput": { "permitId": "example_permit", "status": "Active" }
+    },
+    {
+      "tool": "ConsumePermitAndCreateOrder",
+      "path": "POST /api/v1/executions",
+      "input": {
+        "requestId": "demo01_request", "permitId": "example_permit", "supplierId": "supplier_01", "amount": 190000,
+        "action": "CREATE_ORDER", "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+        "planSnapshot": {
+          "schemaVersion": 1, "taskId": "demo01_task", "grantId": "demo01_grant", "quoteId": "quote_C", "quoteVersion": "v1",
+          "supplierId": "supplier_01", "productId": "keyboard", "quantity": 10, "unitPrice": 19000, "amount": 190000,
+          "deliveryDays": 2, "warrantyMonths": 24
+        }
+      },
+      "traceOutput": { "httpStatus": 202, "status": "UNKNOWN", "code": "COMMIT_TIMEOUT" }
+    },
+    {
+      "tool": "QueryExecution",
+      "path": "GET /api/v1/executions/by-request/demo01_request",
+      "input": { "requestId": "demo01_request", "operationId": "example_operation" },
+      "traceOutput": { "httpStatus": 404, "found": false, "operationStatus": "UNKNOWN" }
+    }
+  ],
+  "gatewayEnvelopeExamples": [
+    {
+      "mode": "mock",
+      "status": 200,
+      "envelopeExcerpt": { "ok": true, "operationId": "example_operation", "transaction": { "status": "VALID", "validationCode": "VALID", "txId": "example_tx" } },
+      "requiredDataFields": ["execution", "order", "permit", "grant"],
+      "contractExample": "API contract C6"
+    },
+    {
+      "mode": "mock",
+      "status": 409,
+      "envelope": {
+        "ok": false, "error": { "code": "COMMIT_INVALID", "message": "交易提交已确认无效", "retryable": false },
+        "operationId": "example_operation", "transaction": { "status": "INVALID", "validationCode": "MVCC_READ_CONFLICT", "txId": "example_tx" }
+      }
+    },
+    {
+      "mode": "mock",
+      "status": 202,
+      "envelope": {
+        "ok": false, "error": { "code": "COMMIT_TIMEOUT", "message": "交易提交结果待查", "retryable": true },
+        "transaction": { "status": "UNKNOWN", "txId": "example_tx" },
+        "recovery": { "operationId": "example_operation", "requestId": "demo01_request" }
+      }
+    }
+  ]
+}
