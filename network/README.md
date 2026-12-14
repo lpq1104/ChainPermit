@@ -120,6 +120,8 @@ node gateway-smoke.mjs orgs supplier
 node gateway-smoke.mjs orga auditor
 ```
 
+`connections/*.json` 中的 `certPath`/`keyDir`/`tlsCACertPath` 均以**仓库根目录**为基准（字段 `pathBase: "repo-root"`）；服务读取后按自己的进程目录拼接即可，不要按 JSON 文件所在目录拼接。
+
 ## 7. 环境前提（Docker Desktop 开发机）
 
 Linux 主机可直接用 unix socket 跑标准流程；在 Docker Desktop（Windows/macOS）上需以下设置，均已在本机实测：

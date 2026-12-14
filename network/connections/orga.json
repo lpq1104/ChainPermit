@@ -1,8 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T14:09:31Z",
+  "generatedAt": "2026-12-14T05:40:49Z",
   "channel": "chainpermit",
   "chaincode": "chainpermit",
+  "pathBase": "repo-root",
   "mspId": "OrgAMSP",
   "peerEndpoint": "localhost:11051",
   "peerHostAlias": "peer0.orga.example.com",
@@ -18,5 +19,5 @@
       "keyDir": "network/organizations/peerOrganizations/orga.example.com/users/orga-auditor@orga.example.com/msp/keystore"
     }
   },
-  "note": "路径相对仓库根目录 ChainPermit/；私钥不入库，由本机 organizations/ 提供。"
+  "note": "certPath/keyDir/tlsCACertPath 均相对仓库根目录 ChainPermit/（见 pathBase）；私钥不入库。"
 }
