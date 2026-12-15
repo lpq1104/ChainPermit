@@ -5,7 +5,7 @@ import { USE_MOCK } from '../api/config'
 import { ApiError, BUSINESS_ID_RE, type ApiSuccess, type Run, type Trace } from '../api/types'
 import RunTraces from '../components/RunTraces.vue'
 import StatusBadge from '../components/StatusBadge.vue'
-import { clearSession, confirmRun, discardAttempt, discardAttemptIfRunId, isUnconfirmedAttempt, restoreIds, saveAttempt, session } from '../stores/session'
+import { clearSession, confirmRun, discardAttempt, isUnconfirmedAttempt, restoreIds, saveAttempt, session } from '../stores/session'
 
 const taskIdInput = ref('')
 const runIdInput = ref('')
@@ -28,12 +28,19 @@ function noteMode(res: ApiSuccess<unknown>) {
   if (mode === 'mock' || mode === 'real') lastMetaMode.value = mode
 }
 
-function applyRun(runId: string, data: Run) {
+function applyRun(runId: string, data: Run): boolean {
+  // 响应身份校验：响应的 runId 必须与请求一致才采纳（契约 A2：返回的就是请求的对象）。
+  // 不一致说明响应不可信，忽略该响应：不更新页面、不加载轨迹、不确认尝试。
+  if (data.runId !== runId) {
+    errorMsg.value = `响应的 runId（${data.runId}）与请求（${runId}）不一致，已忽略该响应，原 ID 已保留`
+    return false
+  }
   run.value = data
   // 成功取到该 Run（runId+taskId 匹配）即确认：清除未确认尝试、更新已确认记录，
   // 不依赖临时待查横幅（刷新后横幅会丢，恢复记录不会）。
   confirmRun(runId, data.taskId)
   if (pendingInfo.value?.runId === runId) pendingInfo.value = null
+  return true
 }
 
 function applyError(err: unknown, runId?: string) {
@@ -42,10 +49,9 @@ function applyError(err: unknown, runId?: string) {
     if (err.pending && runId) {
       // 结果待查：记录本次尝试的原 runId，只能按该 ID 查询，不查其他 Run
       pendingInfo.value = { runId, operationId: err.operationId ?? err.recovery?.operationId ?? '' }
-    } else if (err.httpStatus === 404 && runId) {
-      // 按原 ID 查询确认服务端无此 Run（启动未生效）：丢弃未确认尝试，保留已确认记录
-      discardAttemptIfRunId(runId)
     }
+    // 404 只表示“当前查询未查到”，不能证明启动未生效（可能尚未持久化或尚未生效），
+    // 因此不清除未确认尝试：可稍后继续按原 ID 查询或按原参数重试。
   } else {
     errorMsg.value = '请求失败：未知错误'
   }
@@ -84,8 +90,7 @@ async function refreshRun(runId: string) {
     const res = await agentApi.getRun(runId)
     if (seq !== querySeq) return
     noteMode(res)
-    applyRun(runId, res.data)
-    await loadTraces(runId, seq)
+    if (applyRun(runId, res.data)) await loadTraces(runId, seq)
   } catch (err) {
     if (seq !== querySeq) return
     applyError(err, runId)
@@ -115,8 +120,7 @@ async function pollRun(runId: string) {
     const res = await agentApi.getRun(runId)
     if (seq !== querySeq || busy.value || run.value?.runId !== runId) return
     noteMode(res)
-    applyRun(runId, res.data)
-    await loadTraces(runId, seq)
+    if (applyRun(runId, res.data)) await loadTraces(runId, seq)
     if (seq !== querySeq || busy.value || run.value?.runId !== runId) return
     pollFailures.value = 0
     pollError.value = ''
@@ -158,7 +162,10 @@ async function onStart() {
   runIdInput.value = runId // 写回输入框：后续重试不再换号
   // 发送前先持久化原编号与原参数：响应丢失或结果待查时可按原 ID 恢复（契约 A3）。
   if (pendingInfo.value && pendingInfo.value.runId !== runId) pendingInfo.value = null
+  const attemptBefore = session.attempt
   saveAttempt({ runId, taskId })
+  // 本次 POST 是否为对更早未知结果的同参数重试：重试得到 503 不能证明首次未生效。
+  const retryOfAttempt = !!attemptBefore && attemptBefore.runId === runId && attemptBefore.taskId === taskId
   cancelPoll()
   const seq = ++querySeq
   busy.value = true
@@ -166,19 +173,20 @@ async function onStart() {
     const res = await agentApi.startRun(runId, taskId)
     if (seq !== querySeq) return
     noteMode(res)
-    applyRun(runId, res.data)
-    await loadTraces(res.data.runId, seq)
-    schedulePoll(res.data.runId)
+    if (applyRun(runId, res.data)) {
+      await loadTraces(res.data.runId, seq)
+      schedulePoll(res.data.runId)
+    }
   } catch (err) {
     if (seq !== querySeq) return
     if (
       err instanceof ApiError
       && (err.httpStatus === 400
         || (err.httpStatus === 409 && err.code === 'IDEMPOTENCY_CONFLICT')
-        || (err.httpStatus === 503 && err.code === 'DEPENDENCY_UNAVAILABLE'))
+        || (err.httpStatus === 503 && err.code === 'DEPENDENCY_UNAVAILABLE' && !retryOfAttempt))
     ) {
-      // 明确拒绝或确定未发送（契约：503 = 未提交到链上），均未绑定成功结果：
-      // 丢弃本次尝试，已确认记录不受影响。结果未知（202 / 网络错误）仍保留尝试。
+      // 400 / 409：明确拒绝且未绑定成功结果。503 仅在本次请求就是该尝试的首次发送时
+      // 表示“确定未发送”；对更早的未知结果重试得到 503，不能证明首次未生效，保留尝试。
       discardAttempt()
     }
     applyError(err, runId)

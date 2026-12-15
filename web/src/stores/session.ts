@@ -57,17 +57,10 @@ export function confirmRun(runId: string, taskId: string) {
   persist()
 }
 
-/** 明确拒绝（400 / 409 IDEMPOTENCY_CONFLICT）或确定未发送（503，契约：未提交到链上）
- * 时调用：均未绑定成功结果，丢弃尝试、保留已确认记录。结果未知（202 / 网络错误）不清除。 */
+/** 明确拒绝时丢弃尝试，保留已确认记录。 */
 export function discardAttempt() {
   session.attempt = null
   persist()
-}
-
-/** 按原 ID GET 得到 404：服务端不存在该 Run（启动未生效），仅当该 runId 属于
- * 未确认尝试时丢弃尝试；已确认记录的 404 不清除历史。 */
-export function discardAttemptIfRunId(runId: string) {
-  if (session.attempt?.runId === runId) discardAttempt()
 }
 
 /** 恢复查询用的 ID：未确认的启动尝试优先（结果待查 / 响应丢失时按原 ID 查）。 */
