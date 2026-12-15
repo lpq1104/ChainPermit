@@ -5,12 +5,18 @@ import { CreateGrant, RevokeGrant, ApprovePlan, IssuePermit, RevokePermit } from
 import { QueryGrant, QueryApproval, QueryPermit, QueryHistory, ListRecords } from './queries';
 import { RegisterEvidence, QueryEvidence, ListEvidence } from './evidence';
 
-// Only explicitly registered transactions are callable. Add the consumption handlers here.
+import {
+  ConsumptionAPI, ConsumePermitAndCreateOrder, ConfirmOrder, QueryOrder, QueryExecution, QueryExecutionById,
+} from './consumption';
+
+type API = AuthorizationAPI & ConsumptionAPI;
+// Only explicitly registered transactions are callable.
 export const transactions = {
   CreateGrant, RevokeGrant, ApprovePlan, IssuePermit, RevokePermit,
   QueryGrant, QueryApproval, QueryPermit, QueryHistory, ListRecords,
   RegisterEvidence, QueryEvidence, ListEvidence,
-} satisfies { [K in keyof AuthorizationAPI]: (ctx: Context, input: unknown) => Promise<AuthorizationAPI[K][1]> };
+  ConsumePermitAndCreateOrder, ConfirmOrder, QueryOrder, QueryExecution, QueryExecutionById,
+} satisfies { [K in keyof API]: (ctx: Context, input: unknown) => Promise<API[K][1]> };
 
 export class ChainPermit implements shim.ChaincodeInterface {
   async Init() { return shim.success(Buffer.from('{}')); }

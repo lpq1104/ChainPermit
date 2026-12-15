@@ -2,23 +2,34 @@ import { Context, decode } from './context';
 import { singleId, checkPermit } from './authorization';
 import {
   Approval, Grant, Permit, Order, Execution, RecordType, Records, check, valid,
-  fields, id, integer, planHash,
+  fields, id, integer, planHash, executionId, orderId, payloadHash,
 } from './generated/chainpermit';
 
-export async function orderGrant(ctx: Context, order: Order): Promise<Grant> {
+export async function orderLinks(ctx: Context, order: Order) {
   const e = await ctx.require<Execution>(ctx.key.execution(order.executionId));
   const p = await ctx.require<Permit>(ctx.key.permit(order.permitId));
   const a = await ctx.require<Approval>(ctx.key.approval(p.approvalId));
   const g = await ctx.require<Grant>(ctx.key.grant(p.grantId));
   checkPermit(p, a, g);
-  check(p.status === 'Consumed' && p.executionId === e.executionId &&
+  check(e.executionId === executionId(e.callerIdentity, e.requestId) && order.orderId === orderId(e.executionId) &&
+    e.createTxId === e.consumeTxId && order.createTxId === e.consumeTxId && e.payloadHash === payloadHash(p) &&
+    p.status === 'Consumed' && p.executionId === e.executionId &&
     order.executionId === e.executionId && e.orderId === order.orderId && e.permitId === p.permitId &&
     order.permitId === p.permitId && e.grantId === g.grantId && e.approvalId === a.approvalId &&
     e.callerIdentity === g.agentIdentity && e.planHash === p.planHash &&
     order.supplierId === p.supplierId && order.amount === p.amount &&
     order.planHash === p.planHash && planHash(order.planSnapshot) === p.planHash,
     'INVALID_STATE', 'broken order references');
-  return g;
+  return { execution: e, permit: p, approval: a, grant: g };
+}
+
+export async function orderGrant(ctx: Context, order: Order): Promise<Grant> {
+  return (await orderLinks(ctx, order)).grant;
+}
+
+export function canReadOrder(ctx: Context, order: Order, grant: Grant) {
+  return ctx.owns(grant) || ctx.caller.role === 'auditor' ||
+    (ctx.caller.role === 'supplier' && ctx.caller.supplierId === order.supplierId);
 }
 
 // Supplier visibility begins with an actual order, never just the Grant allowlist.
@@ -43,12 +54,13 @@ async function supplierCanRead(ctx: Context, row: Grant | Approval | Permit): Pr
 }
 
 export async function canRead(ctx: Context, row: Records[RecordType]): Promise<boolean> {
-  if (ctx.caller.role === 'auditor') return true;
   if ('orderId' in row) {
     const order = 'supplierId' in row ? row : await ctx.require<Order>(ctx.key.order(row.orderId));
-    const grant = await orderGrant(ctx, order);
-    return ctx.owns(grant) || (ctx.caller.role === 'supplier' && ctx.caller.supplierId === order.supplierId);
+    check(order.orderId === row.orderId && order.executionId === row.executionId,
+      'INVALID_STATE', 'order and execution do not match');
+    return canReadOrder(ctx, order, await orderGrant(ctx, order));
   }
+  if (ctx.caller.role === 'auditor') return true;
   if (ctx.caller.role === 'supplier') return supplierCanRead(ctx, row);
   const grant = 'principalId' in row ? row : await ctx.require<Grant>(ctx.key.grant(row.grantId));
   return ctx.owns(grant);
