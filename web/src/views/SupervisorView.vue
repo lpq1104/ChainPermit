@@ -181,12 +181,13 @@ async function onStart() {
     if (seq !== querySeq) return
     if (
       err instanceof ApiError
-      && (err.httpStatus === 400
+      && ((err.httpStatus === 400 && !retryOfAttempt)
         || (err.httpStatus === 409 && err.code === 'IDEMPOTENCY_CONFLICT')
         || (err.httpStatus === 503 && err.code === 'DEPENDENCY_UNAVAILABLE' && !retryOfAttempt))
     ) {
-      // 400 / 409：明确拒绝且未绑定成功结果。503 仅在本次请求就是该尝试的首次发送时
-      // 表示“确定未发送”；对更早的未知结果重试得到 503，不能证明首次未生效，保留尝试。
+      // 仅当本次请求就是该尝试的首次发送时，400（明确拒绝）/ 503（确定未发送）才能证明
+      // 该尝试未绑定成功结果；对更早未知结果的同参数重试失败，不能证明首次未生效，保留原尝试。
+      // 409 IDEMPOTENCY_CONFLICT 表示该编号已绑定不同输入，无论第几次都丢弃本次尝试。
       discardAttempt()
     }
     applyError(err, runId)
@@ -242,6 +243,8 @@ const kvItems = computed(() => {
 
 const savedIds = computed(() => session.attempt ?? session.confirmed)
 const savedTag = computed(() => (isUnconfirmedAttempt() ? '（启动尝试，未确认）' : ''))
+// 存在未确认尝试时：主按钮为“按原参数重试”（重发 POST），恢复按钮突出为主操作（仅 GET）
+const hasAttempt = computed(() => isUnconfirmedAttempt())
 
 onMounted(() => {
   alive = true
@@ -281,8 +284,8 @@ onUnmounted(() => {
           <span>runId（留空自动生成）</span>
           <input v-model="runIdInput" name="runId" placeholder="如 demo01_run" autocomplete="off" />
         </label>
-        <button type="submit" class="btn btn-primary" :disabled="busy">启动 Run</button>
-        <button type="button" class="btn" :disabled="busy || !savedIds" @click="onRestore">按保存的 ID 恢复</button>
+        <button type="submit" class="btn btn-primary" :disabled="busy">{{ hasAttempt ? '按原参数重试' : '启动 Run' }}</button>
+        <button type="button" :class="hasAttempt ? 'btn btn-primary' : 'btn'" :disabled="busy || !savedIds" @click="onRestore">按保存的 ID 恢复</button>
       </form>
       <p v-if="savedIds" class="hint">
         已保存{{ savedTag }}：<span class="mono">runId={{ savedIds.runId }}</span>，<span class="mono">taskId={{ savedIds.taskId }}</span>
