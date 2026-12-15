@@ -1,0 +1,57 @@
+{
+  "caseId": "CP-API-003",
+  "runId": "p5-cp-api-003-001",
+  "batchId": "prerun-05",
+  "mode": "mock",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "N/A（mock，未连Fabric）",
+    "chaincodeVersion": "N/A（业务链码未交付）",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3103"
+      },
+      "agent": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3104"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "68f7ef9843b0d13ad5dee52757f7864c88838cbf1e243fbe5da54d9ba54cfabf",
+  "businessIds": {
+    "planId": "p5-cp-api-003-001_plan_v9"
+  },
+  "commit": {
+    "status": "NOT_SUBMITTED",
+    "local": false
+  },
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 33
+  },
+  "startedAt": "2026-12-14T12:12:43.609Z",
+  "finishedAt": "2026-12-14T12:12:43.642Z",
+  "passed": true,
+  "reason": "版本不存在返回 404/NOT_FOUND；篡改金额返回 400/INVALID_ARGUMENT；两者均未落库",
+  "notes": "预跑（formal=false，mock服务）；交易一律 NOT_SUBMITTED。断言 4 项，通过 4 项。",
+  "notApplicable": [
+    "链上拒绝"
+  ]
+}

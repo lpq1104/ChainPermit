@@ -1,0 +1,27 @@
+[
+  {
+    "name": "主管查不存在 Operation 404",
+    "ok": true,
+    "detail": "status=404"
+  },
+  {
+    "name": "agent 查不存在 Operation 404",
+    "ok": true,
+    "detail": "status=404"
+  },
+  {
+    "name": "不泄露对象字段",
+    "ok": true,
+    "detail": "keys=ok,error,meta"
+  },
+  {
+    "name": "跨任务读不存在的 Task 404",
+    "ok": true,
+    "detail": "status=404"
+  },
+  {
+    "name": "供应商令牌被拒（401/403）",
+    "ok": true,
+    "detail": "status=401"
+  }
+]

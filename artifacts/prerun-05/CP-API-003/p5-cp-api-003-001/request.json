@@ -1,0 +1,52 @@
+{
+  "versionBody": {
+    "planId": "p5-cp-api-003-001_plan_v9",
+    "planSnapshot": {
+      "schemaVersion": 1,
+      "taskId": "demo01_task",
+      "grantId": "demo01_grant",
+      "quoteId": "quote_C",
+      "quoteVersion": "v9",
+      "supplierId": "supplier_01",
+      "productId": "keyboard",
+      "quantity": 10,
+      "unitPrice": 19000,
+      "amount": 190000,
+      "deliveryDays": 2,
+      "warrantyMonths": 24
+    },
+    "planHash": "be462d97c8c6d18f40267212c74f85b54d58af5b8c2952e0d55d431f3b8286e2",
+    "rationale": "版本不存在",
+    "quoteRefs": [
+      {
+        "quoteId": "quote_C",
+        "quoteVersion": "v9"
+      }
+    ]
+  },
+  "tamperBody": {
+    "planId": "p5-cp-api-003-001_plan_tamper",
+    "planSnapshot": {
+      "schemaVersion": 1,
+      "taskId": "demo01_task",
+      "grantId": "demo01_grant",
+      "quoteId": "quote_C",
+      "quoteVersion": "v1",
+      "supplierId": "supplier_01",
+      "productId": "keyboard",
+      "quantity": 10,
+      "unitPrice": 19000,
+      "amount": 140000,
+      "deliveryDays": 2,
+      "warrantyMonths": 24
+    },
+    "planHash": "a887edf425b0f6deda1fb2defd3fa483543a043e64757594a7f62cb21b5e4d5d",
+    "rationale": "金额被替换",
+    "quoteRefs": [
+      {
+        "quoteId": "quote_C",
+        "quoteVersion": "v1"
+      }
+    ]
+  }
+}

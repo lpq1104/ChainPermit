@@ -1,0 +1,64 @@
+{
+  "caseId": "CP-DB-001",
+  "runId": "p1-cp-db-001-001",
+  "batchId": "prerun-01",
+  "mode": "db-baseline",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "N/A（A组不连Fabric）",
+    "chaincodeVersion": "N/A（本地SQLite等价物）",
+    "nodeVersion": "v26.7.0",
+    "services": {}
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "b1e98de60e26a880e6b784369a0f0ca91060ed2e61077cc8ee483b83a95d4dc7",
+  "businessIds": {
+    "taskId": "p1-cp-db-001-001_task",
+    "grantId": "p1-cp-db-001-001_grant",
+    "planId": "p1-cp-db-001-001_plan",
+    "approvalId": "p1-cp-db-001-001_approval",
+    "requestId": "p1-cp-db-001-001_request",
+    "permitId": "p_7db3934d93ef23f2fe26c7f32b607d5fc09248ab8dd86999d714c05419dc7331",
+    "executionId": "e_05c074d689b7ed3e0c2458c701d37842995c3deac29916fb851579ed6fe016ea",
+    "orderId": "o_a2faf343b313e192a5396ae718299240767c3523af5dd1f5f19e3512f4d1009a",
+    "evidenceId": "p1-cp-db-001-001_evidence"
+  },
+  "txIds": {
+    "createTask": "local-1-d875c0c0",
+    "createGrant": "local-2-29c4d976",
+    "submitPlan": "local-3-a492dec1",
+    "approvePlan": "local-4-33dfffc6",
+    "issuePermit": "local-5-d63b7b6b",
+    "consume": "local-7-fd62409e",
+    "confirmOrder": "local-9-f14f33a6",
+    "registerEvidence": "local-11-b6c2b368"
+  },
+  "commit": {
+    "status": "VALID",
+    "txId": "local-7-fd62409e",
+    "local": true
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 1,
+  "timing": {
+    "commitMs": 34.316,
+    "e2eMs": 39
+  },
+  "startedAt": "2026-12-14T11:50:11.053Z",
+  "finishedAt": "2026-12-14T11:50:11.092Z",
+  "passed": true,
+  "reason": "T1—T7闭环通过：budgetUsed=190000，订单1，接单1，重放同executionId，6项负向探针均按预期拒绝",
+  "notes": "预跑（formal=false）；A组不连Fabric，不参与正式样本。探针：同requestId改金额=IDEMPOTENCY_CONFLICT；同凭证换requestId再消费=PERMIT_CONSUMED；同grantId改预算=IDEMPOTENCY_CONFLICT；agent调用发证=FORBIDDEN；同方案换approvalId=IDEMPOTENCY_CONFLICT；非供应商身份确认订单=FORBIDDEN",
+  "notApplicable": [
+    "三组织独立账本",
+    "共同背书",
+    "排序服务",
+    "链上提交延迟"
+  ]
+}

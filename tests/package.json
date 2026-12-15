@@ -1,0 +1,16 @@
+{
+  "name": "chainpermit-tests",
+  "version": "0.1.0",
+  "private": true,
+  "description": "9号 zzy：跨模块验收脚本、实验记录与数据库A组最小对照",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node scripts/selfcheck.js",
+    "selfcheck": "node scripts/selfcheck.js",
+    "db:run": "node scripts/run-db-baseline.js",
+    "mock:run": "node scripts/run-mock.js"
+  }
+}

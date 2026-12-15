@@ -1,0 +1,96 @@
+{
+  "procurement": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "service": "procurement",
+        "mode": "mock",
+        "dependencies": {
+          "database": {
+            "status": "UP"
+          },
+          "fabric": {
+            "status": "NOT_CONFIGURED",
+            "message": "Mock boundary only; ledger operations intentionally disabled."
+          }
+        }
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "supplier": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "service": "supplier",
+        "mode": "mock",
+        "dependencies": {
+          "sqlite": {
+            "status": "UP"
+          },
+          "orgS": {
+            "status": "NOT_CONFIGURED"
+          }
+        }
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "audit": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "service": "audit",
+        "mode": "mock",
+        "dependencies": {
+          "fabric": {
+            "status": "NOT_CONFIGURED"
+          },
+          "mockLedger": {
+            "status": "UP"
+          }
+        }
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "agent": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "service": "agent",
+        "mode": "mock",
+        "dependencies": {
+          "procurement": {
+            "status": "UP"
+          },
+          "supplier": {
+            "status": "UP"
+          },
+          "model": {
+            "status": "UP"
+          },
+          "sqlite": {
+            "status": "UP"
+          },
+          "supervisorSession": {
+            "status": "UP"
+          }
+        }
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  }
+}

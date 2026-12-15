@@ -1,0 +1,14 @@
+{
+  "task": {
+    "taskId": "p5-cp-ai-002-001_task",
+    "grantId": "p5-cp-ai-002-001_grant",
+    "requirementText": "采购10把键盘，1天内到货且保修至少24个月",
+    "productId": "keyboard",
+    "quantity": 10,
+    "budgetLimit": 200000,
+    "maxDeliveryDays": 1,
+    "minWarrantyMonths": 24,
+    "preference": "FASTEST_DELIVERY"
+  },
+  "runId": "p5-cp-ai-002-001_run"
+}

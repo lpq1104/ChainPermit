@@ -1,0 +1,6 @@
+# artifacts：脱敏实验结果
+
+每轮一个目录：`artifacts/<批次>/<caseId>/<runPrefix>/`，至少含 `result.json`、`request.json`、`response.json`、`env.json`、`commit.json`。
+结构定义与反造假规则见 [tests/README.md](../tests/README.md) 与 [tests/lib/record.js](../tests/lib/record.js)。
+批次：预跑 `prerun-01`…（`formal=false`，不计样本），正式 `formal-01`…。
+当前为空壳：尚无任何真实轮次。

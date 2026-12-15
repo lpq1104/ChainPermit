@@ -1,0 +1,40 @@
+{
+  "task": {
+    "taskId": "p1-cp-db-001-002_task",
+    "grantId": "p1-cp-db-001-002_grant",
+    "requirementText": "采购十个键盘，总价不超过两千元，三天内到货，至少两年保修；优先更快到货。",
+    "productId": "keyboard",
+    "quantity": 10,
+    "budgetLimit": 200000,
+    "maxDeliveryDays": 3,
+    "minWarrantyMonths": 24,
+    "preference": "FASTEST_DELIVERY"
+  },
+  "planSnapshot": {
+    "schemaVersion": 1,
+    "taskId": "p1-cp-db-001-002_task",
+    "grantId": "p1-cp-db-001-002_grant",
+    "quoteId": "quote_C",
+    "quoteVersion": "v1",
+    "supplierId": "supplier_01",
+    "productId": "keyboard",
+    "quantity": 10,
+    "unitPrice": 19000,
+    "amount": 190000,
+    "deliveryDays": 2,
+    "warrantyMonths": 24
+  },
+  "quoteRefs": [
+    {
+      "quoteId": "quote_C",
+      "quoteVersion": "v1"
+    }
+  ],
+  "ids": {
+    "taskId": "p1-cp-db-001-002_task",
+    "grantId": "p1-cp-db-001-002_grant",
+    "planId": "p1-cp-db-001-002_plan",
+    "approvalId": "p1-cp-db-001-002_approval",
+    "requestId": "p1-cp-db-001-002_request"
+  }
+}

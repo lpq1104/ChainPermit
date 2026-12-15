@@ -1,0 +1,55 @@
+{
+  "caseId": "CP-API-006",
+  "runId": "p5-cp-api-006-001",
+  "batchId": "prerun-05",
+  "mode": "mock",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "N/A（mock，未连Fabric）",
+    "chaincodeVersion": "N/A（业务链码未交付）",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3103"
+      },
+      "agent": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3104"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "bc895ac045a31ac9b66dae3e3dece842a091d0ab9914fbef4d4c7e8641660fdf",
+  "businessIds": {},
+  "commit": {
+    "status": "NOT_SUBMITTED",
+    "local": false
+  },
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 34
+  },
+  "startedAt": "2026-12-14T12:12:43.646Z",
+  "finishedAt": "2026-12-14T12:12:43.680Z",
+  "passed": true,
+  "reason": "不存在的 Operation/Task 均返回 404 且不返回对象体；供应商令牌被拒",
+  "notes": "预跑（formal=false，mock服务）；交易一律 NOT_SUBMITTED。断言 5 项，通过 5 项。",
+  "notApplicable": [
+    "第二个主管会话的跨任务隔离（当前只配置一个主管）"
+  ]
+}
