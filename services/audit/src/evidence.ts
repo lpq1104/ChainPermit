@@ -1,31 +1,23 @@
 import { createHash } from "node:crypto";
-import ledger from "../fixtures/ledger.json" with { type: "json" };
+import { kinds, type Evidence } from "./contract.ts";
 
-const evidenceKinds = ["QUOTE_SNAPSHOT", "AGENT_TRACE", "EXECUTION_LOG"];
-const registrations = [ledger.evidence];
-
-export function listEvidence(orderId: string) {
-  const records = registrations.filter((record) => record.orderId === orderId);
+export function listEvidence(records: Evidence[]) {
   const registered = records.map((record) => ({
     kind: record.kind,
     evidenceId: record.evidenceId,
     expectedHash: record.sha256,
     registrantIdentity: record.registrantIdentity,
     createTxId: record.createTxId,
-    result: "REGISTERED",
+    result: "REGISTERED" as const,
   }));
-  const missing = evidenceKinds
+  const missing = kinds
     .filter((kind) => !records.some((record) => record.kind === kind))
-    .map((kind) => ({ kind, result: "MISSING", reason: "EVIDENCE_NOT_REGISTERED" }));
+    .map((kind) => ({ kind, result: "MISSING" as const, reason: "EVIDENCE_NOT_REGISTERED" }));
   return [...registered, ...missing];
 }
 
 // 参考值只取自登记记录。空文件也有摘要，只有省略文件时才缺少实算值。
-export function verifyEvidence(orderId: string, evidenceId: string, content?: Uint8Array) {
-  const record = registrations.find((entry) => entry.evidenceId === evidenceId);
-  if (orderId !== ledger.order.orderId || (record && record.orderId !== orderId)) {
-    return null;
-  }
+export function verifyEvidence(evidenceId: string, record: Evidence | null, content?: Uint8Array) {
   const actualHash = content === undefined
     ? undefined
     : createHash("sha256").update(content).digest("hex");

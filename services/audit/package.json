@@ -7,17 +7,35 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "start": "node --import tsx src/main.ts",
+    "start": "node --env-file-if-exists=.env --import tsx src/main.ts",
     "setup:dev": "node --import tsx src/setup-dev.ts",
     "serve": "node --env-file-if-exists=.env --import tsx src/serve.ts",
-    "export": "node --import tsx src/export.ts",
+    "export": "node --env-file-if-exists=.env --import tsx src/export.ts",
+    "check:profile": "node --env-file-if-exists=.env --import tsx src/check.ts profile",
+    "check:orga": "node --env-file-if-exists=.env --import tsx src/check.ts identity",
+    "check:ledger": "node --env-file-if-exists=.env --import tsx src/check.ts ledger",
+    "check:grant": "node --env-file-if-exists=.env --import tsx src/check.ts grant",
+    "check:authorization": "node --import tsx test/authorization.integration.ts",
+    "snapshot": "node --env-file-if-exists=.env --import tsx src/snapshot.ts",
+    "compare": "node --import tsx src/compare.ts",
+    "build": "npm run typecheck",
+    "check:examples": "node --import tsx --test --test-name-pattern=16 test/day2.test.ts",
     "typecheck": "tsc --noEmit",
     "pretest": "npm run typecheck",
-    "test": "node --import tsx --test test/day1.test.ts test/day2.test.ts"
+    "test": "node --import tsx --test test/day1.test.ts test/day2.test.ts test/reader.test.ts test/orga.test.ts test/cli.test.ts"
   },
   "devDependencies": {
+    "@hyperledger/fabric-protos": "0.3.7",
+    "@peculiar/x509": "1.14.3",
+    "@types/google-protobuf": "3.15.12",
     "@types/node": "22.20.8",
+    "reflect-metadata": "0.2.2",
     "tsx": "4.23.16",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "1.14.7",
+    "@hyperledger/fabric-gateway": "1.13.0",
+    "zod": "4.6.7"
   }
 }

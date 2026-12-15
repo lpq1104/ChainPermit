@@ -1,4 +1,34 @@
 import ledger from "../fixtures/ledger.json" with { type: "json" };
+import { AuditError, type AuditPeer } from "./contract.ts";
+
+// 使用与真实查询相同的 B5/B6 返回结构，样例快捷编号仍只供命令行使用。
+export function mockPeer(missingApproval = false): AuditPeer {
+  const { order, execution, permit, approval, grant, evidence } = ledger;
+  const result = queryAudit(order.orderId, missingApproval);
+  if (!result.ok) throw new Error("审计样例缺少订单");
+  return {
+    peerAlias: "mock-orga",
+    close() {},
+    async evaluate(method, args) {
+      switch (method) {
+        case "ListRecords": return { items: [order], bookmark: "" };
+        case "QueryOrder": if (args.orderId === order.orderId) return order; break;
+        case "QueryExecutionById": if (args.executionId === execution.executionId) return { execution, order }; break;
+        case "QueryPermit": if (args.permitId === permit.permitId) return permit; break;
+        case "QueryApproval": if (!missingApproval && args.approvalId === approval.approvalId) return approval; break;
+        case "QueryGrant": if (args.grantId === grant.grantId) return grant; break;
+        case "QueryHistory": {
+          const group = result.data.history.find(v => v.type === args.type && v.id === args.id);
+          if (group) return { items: group.items };
+          break;
+        }
+        case "ListEvidence": return { items: args.orderId === evidence.orderId ? [evidence] : [] };
+        case "QueryEvidence": if (args.evidenceId === evidence.evidenceId) return evidence; break;
+      }
+      throw new AuditError("NOT_FOUND");
+    },
+  };
+}
 
 type Revision = { createTxId: string; lastTxId?: string };
 

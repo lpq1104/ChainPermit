@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ledger from "../fixtures/ledger.json" with { type: "json" };
+import { evidenceSchema } from "./contract.ts";
 import { verifyEvidence } from "./evidence.ts";
 import { mockAuditOrder } from "./mock.ts";
 
@@ -27,8 +28,7 @@ function exportSamples(reference: string) {
   const { order } = audit.data;
   const { evidenceId, kind, registrantIdentity, createTxId } = ledger.evidence;
   const reports = ["original", "changed", "missing"].map((scenario) => {
-    const verification = verifyEvidence(order.orderId, evidenceId, readQuote(scenario));
-    if (!verification) throw new Error("证据与当前订单的关联无效");
+    const verification = verifyEvidence(evidenceId, evidenceSchema.parse(ledger.evidence), readQuote(scenario));
     return {
       ...audit,
       caseId: ledger.caseId,
@@ -61,4 +61,9 @@ function exportSamples(reference: string) {
   }
 }
 
-exportSamples(process.argv[2] ?? ledger.caseId);
+if (process.env.SERVICE_MODE && process.env.SERVICE_MODE !== "mock") {
+  console.error("仅供 mock 样例。真实导出请使用 npm run snapshot -- 订单号");
+  process.exitCode = 1;
+} else {
+  exportSamples(process.argv[2] ?? ledger.caseId);
+}

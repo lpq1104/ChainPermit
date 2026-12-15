@@ -1,24 +1,9 @@
 import { createServer, type IncomingMessage } from "node:http";
-import { listEvidence, verifyEvidence } from "./evidence.ts";
-import { mockSource, queryAudit } from "./mock.ts";
+import { AuditError as RequestError, statuses } from "./contract.ts";
+import { openSession } from "./session.ts";
 
 const MiB = 1024 * 1024;
 const verifyPath = "/api/v1/audit/verify-evidence";
-const statuses = {
-  INVALID_ARGUMENT: 400,
-  UNAUTHENTICATED: 401,
-  FORBIDDEN: 403,
-  NOT_FOUND: 404,
-  PAYLOAD_TOO_LARGE: 413,
-  INTERNAL_ERROR: 500,
-  DEPENDENCY_UNAVAILABLE: 503,
-};
-
-class RequestError extends Error {
-  constructor(readonly code: keyof typeof statuses) {
-    super(code);
-  }
-}
 
 function businessId(value: unknown): string {
   if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,96}$/.test(value)) {
@@ -63,25 +48,15 @@ async function readUpload(req: IncomingMessage) {
 }
 
 export function createAuditServer(env: NodeJS.ProcessEnv) {
-  const mode = env.SERVICE_MODE ?? "mock";
-  const scenario = env.MOCK_SCENARIO ?? "normal";
-  if (mode !== "mock" && mode !== "real") throw new Error("SERVICE_MODE 配置错误");
-  if (!["normal", "missing-approval", "unavailable"].includes(scenario)) {
-    throw new Error("MOCK_SCENARIO 配置错误");
-  }
+  const session = openSession(env);
+  const { mode } = session;
   const auditor = env.AUDITOR_TOKEN?.trim();
   const supervisor = env.MOCK_SUPERVISOR_TOKEN?.trim();
   if (!auditor || auditor === supervisor) throw new Error("请配置独立的 AUDITOR_TOKEN");
   const origins = (env.CORS_ALLOWED_ORIGINS ?? "http://localhost:5173")
     .split(",").map((origin) => origin.trim());
-  // D2 仅提供模拟账本。真实适配器就绪前，real 模式必须明确返回依赖不可用。
-  const available = mode === "mock" && scenario !== "unavailable";
-  const dependencies = {
-    fabric: { status: "NOT_CONFIGURED" },
-    ...(mode === "mock" && { mockLedger: { status: available ? "UP" : "DOWN" } }),
-  };
 
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     const origin = req.headers.origin;
     res.setHeader("Vary", "Origin");
     if (origin && origins.includes(origin)) {
@@ -125,30 +100,26 @@ export function createAuditServer(env: NodeJS.ProcessEnv) {
         throw new RequestError("INVALID_ARGUMENT");
       }
       if (health) {
-        const data = { service: "audit", mode, dependencies };
-        if (!available) return fail("DEPENDENCY_UNAVAILABLE", data);
+        const { up, data } = await session.health();
+        if (!up) return fail("DEPENDENCY_UNAVAILABLE", data);
         return reply(200, { ok: true, data });
       }
-      if (!available) throw new RequestError("DEPENDENCY_UNAVAILABLE");
       if (verify) {
         const { orderId, evidenceId, content } = await readUpload(req);
-        const data = verifyEvidence(orderId, evidenceId, content);
-        if (!data) throw new RequestError("NOT_FOUND");
+        const data = await (await session.reader()).verify(orderId, evidenceId, content);
         return reply(200, { ok: true, data });
       }
       const route = /^\/api\/v1\/audit\/orders\/([^/]+)(\/evidence)?$/.exec(path);
       if (req.method !== "GET" || !route) throw new RequestError("NOT_FOUND");
       const orderId = businessId(route[1]);
-      const result = queryAudit(orderId, scenario === "missing-approval");
-      if (!result.ok) return reply(404, result);
-      if (route[2]) {
-        const data = { orderId, items: listEvidence(orderId), source: mockSource() };
-        return reply(200, { ok: true, data });
-      }
-      reply(200, result);
+      const reader = await session.reader();
+      const data = route[2] ? await reader.list(orderId) : await reader.audit(orderId);
+      reply(200, { ok: true, data });
     } catch (error) {
       req.resume();
       fail(error instanceof RequestError ? error.code : "INTERNAL_ERROR");
     }
   });
+  server.once("close", () => { void session.close(); });
+  return server;
 }

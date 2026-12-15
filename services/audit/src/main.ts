@@ -11,6 +11,11 @@ const { positionals, values } = parseArgs({
 });
 
 function main() {
+  if (process.env.SERVICE_MODE && process.env.SERVICE_MODE !== "mock") {
+    console.error("仅供 mock 样例。真实查询请使用 npm run snapshot -- 订单号");
+    process.exitCode = 1;
+    return;
+  }
   if (positionals.length > 1) {
     console.error("仅接受一个样例号、订单编号或执行编号");
     process.exitCode = 1;
