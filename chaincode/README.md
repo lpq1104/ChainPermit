@@ -1,6 +1,6 @@
-# ChainPermit 业务链码 · 3 号授权侧
+# ChainPermit 业务链码 · 授权与消费
 
-同一个 TypeScript 包由 3、4 号维护。这里交付 3 号的 13 个方法。4 号的消费、确认及订单与执行单查尚待接入。接口以 [契约 B2—B7](../docs/api-contract.md#L181-L331) 为准。
+同一个 TypeScript 包由 3、4 号维护。18 个方法覆盖授权审批、发证、消费、订单确认、证据和关联查询。接口以 [契约 B2—B7](../docs/api-contract.md#L181-L331) 为准。
 
 ## 本地复验
 
@@ -30,7 +30,7 @@ DEPLOY_HOST_PATH=$(cd "$STAGE" && pwd)
 export DEPLOY_HOST_PATH
 export DEPLOY_PATH="/work/artifacts/$(basename "$STAGE")"
 cd ../network
-DEPLOY_NAME=chainpermit DEPLOY_VERSION=1.0 DEPLOY_SEQUENCE=1 DEPLOY_BUILD=1 bash scripts/71-deploy-chaincode.sh
+DEPLOY_NAME=chainpermit DEPLOY_VERSION=1.1 DEPLOY_SEQUENCE=1 DEPLOY_BUILD=1 bash scripts/71-deploy-chaincode.sh
 ```
 
 构建脚本会清理部署副本的 node_modules，不要把工作目录直接作为部署副本。包中只需要 package.json、锁文件、tsconfig、src、构建脚本和 staged.json。部署前检查源文件中未放入凭据。
@@ -49,9 +49,22 @@ node scripts/smoke.cjs
 
 可另跑 `node scripts/smoke.cjs --observe-timeout`。该模式仅把 RevokeGrant 的事件等待缩短到 1 秒，故意观察超时。若出现预期的等待超时，脚本按原授权编号在 OrgA 检查状态和两条历史，不重新提交。若排序较快也可能正常取得有效提交。执行环境和结果见 [3 号记录](../docs/report/3号_lzh.md)。
 
-## 给 1、4、7、9 号的接口说明
+### 消费、并发与确认
 
-每次交易只传一个 JSON 字符串，返回对象的 JSON 字符串。异常消息为 `CP_ERROR:<code>:<reason>`。调用入口和方法白名单在 [index.ts](src/index.ts)，请求与返回类型在 [AuthorizationAPI](../shared/chainpermit.ts)。
+在仓库根目录执行以下步骤。脚本**会在开发网络写入真实授权、凭证、订单、确认和证据**。使用 5 号的订单校验函数时先构建供应商模块，无需启动 HTTP 服务。
+
+```bash
+npm --prefix services/supplier ci
+npm --prefix services/supplier run build
+npm --prefix chaincode run build
+node chaincode/scripts/consume-smoke.cjs --supplier --observe-timeout
+```
+
+去掉 `--supplier` 可独立验证链码。去掉 `--observe-timeout` 使用正常的 45 秒事件等待。开启时仅首笔消费等待 1 秒，超时后先用原 requestId 查询，再从 OrgA 对照订单创建历史。原交易未查清时脚本会中止。还会检查撤销后重放、并发消费、预算争用、确认幂等和证据登记。详见 [4 号验证报告](../docs/report/4号_pyz.md)。
+
+## 接口与对接说明
+
+每次交易只传一个 JSON 字符串，返回对象的 JSON 字符串。异常消息为 `CP_ERROR:<code>:<reason>`。调用入口和方法白名单在 [index.ts](src/index.ts)，请求与返回类型在 [AuthorizationAPI](../shared/chainpermit.ts) 和 [ConsumptionAPI](src/consumption.ts)。
 
 | 方法 | 输入 | 返回 |
 |---|---|---|
@@ -61,6 +74,11 @@ node scripts/smoke.cjs
 | IssuePermit | approvalId | Permit |
 | QueryApproval | approvalId | Approval |
 | RevokePermit、QueryPermit | permitId | Permit |
+| ConsumePermitAndCreateOrder | requestId、permitId、planSnapshot、planHash、supplierId、amount、action | execution、order、permit、grant |
+| ConfirmOrder | orderId、confirmationId | Order |
+| QueryOrder | orderId | Order |
+| QueryExecution | requestId，仅签名 agent 的作用域 | execution、order |
+| QueryExecutionById | executionId，按关联权限校验 | execution、order |
 | ListRecords | type、limit，可选 bookmark | items、bookmark |
 | QueryHistory | type、id | items，按 peer 返回顺序 |
 | RegisterEvidence | evidenceId、orderId、kind、sha256 | Evidence |
@@ -70,6 +88,7 @@ node scripts/smoke.cjs
 例如 `IssuePermit` 的单个参数是 `{"approvalId":"demo01_approval"}`。未改编号的样例可在 [共享 fixture](../shared/fixtures/procurement-v1.json) 获取。更换编号必须重新计算 planHash。链上写入前后完整调用见 [真实网络脚本](scripts/smoke.cjs)，证据请求响应示例见 [模块测试](test/authorization.test.cjs)。
 
 - 1 号负责链下 Task/Plan 约束和 planId 唯一映射。链码负责 Grant 范围、身份、金额、审批绑定及唯一发证。重复调用只返回已有对象当前状态。提案响应不能证明交易已提交，网关必须按原 txId 处理 VALID、INVALID 和 UNKNOWN。
-- 4 号从 `./generated/chainpermit` 导入键、类型、校验和摘要，在同一入口显式注册消费方法。复用 Context 的真实身份与同一 grant、permit 键。请求索引使用 `ctx.key.request(ctx.identity, requestId)`。授权侧已提供五类对象共用的分页与历史查询，Execution、Order 用例需用真实消费结果复核。
+- 4 号使用 `ctx.key.request(ctx.identity, requestId)` 定位原请求。相同摘要返回原执行和当前订单、凭证、授权，不增加预算。摘要冲突报 IDEMPOTENCY_CONFLICT。MVCC 失效后先查原请求和最新对象。等待超时时不得换号重购。
+- 5 号用本组织身份查询订单，按 orderId 原文派生固定 confirmationId。只有该订单对应的供应商可确认。重试返回原确认，链下接单唯一性由供应商服务负责。
 - 7 号使用 OrgA 审计身份。证据文件留在链下，登记的 sha256 对应原始字节。证据关联检查要求 Order、Execution、Consumed Permit、Approval、Grant 完整。供应商只按已有关联订单读取授权材料。按供应商查询 Grant 目前扫描订单，仅适用于课程规模。
 - 9 号可从 `chaincode/` 运行 `npm test`。分页按权限过滤后可能不足 limit，传回非空 bookmark 继续，不能以本页条数判断结束。历史和列表只用于查询。
