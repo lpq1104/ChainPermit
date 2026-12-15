@@ -1,0 +1,32 @@
+[19:15:21] 打包 chainpermit 1.0（label=chainpermit_1.0）
+
+[19:15:23] 安装到 peer0.orgp.example.com
+[34m2026-12-15 11:15:53.871 UTC 0001 INFO[0m [cli.lifecycle.chaincode] [34;1msubmitInstallProposal[0m -> Installed remotely: response:<status:200 payload:"\nPchainpermit_1.0:ae59b542789b56c3ce60e137b1f764be78e9867063ae276f1f8a8f46ea12cb2b\022\017chainpermit_1.0" >
+[34m2026-12-15 11:15:53.877 UTC 0002 INFO[0m [cli.lifecycle.chaincode] [34;1msubmitInstallProposal[0m -> Chaincode code package identifier: chainpermit_1.0:ae59b542789b56c3ce60e137b1f764be78e9867063ae276f1f8a8f46ea12cb2b
+
+[19:15:54] 安装到 peer0.orgs.example.com
+[34m2026-12-15 11:16:12.925 UTC 0001 INFO[0m [cli.lifecycle.chaincode] [34;1msubmitInstallProposal[0m -> Installed remotely: response:<status:200 payload:"\nPchainpermit_1.0:ae59b542789b56c3ce60e137b1f764be78e9867063ae276f1f8a8f46ea12cb2b\022\017chainpermit_1.0" >
+[34m2026-12-15 11:16:12.928 UTC 0002 INFO[0m [cli.lifecycle.chaincode] [34;1msubmitInstallProposal[0m -> Chaincode code package identifier: chainpermit_1.0:ae59b542789b56c3ce60e137b1f764be78e9867063ae276f1f8a8f46ea12cb2b
+
+[19:16:13] 安装到 peer0.orga.example.com
+[34m2026-12-15 11:16:34.335 UTC 0001 INFO[0m [cli.lifecycle.chaincode] [34;1msubmitInstallProposal[0m -> Installed remotely: response:<status:200 payload:"\nPchainpermit_1.0:ae59b542789b56c3ce60e137b1f764be78e9867063ae276f1f8a8f46ea12cb2b\022\017chainpermit_1.0" >
+[34m2026-12-15 11:16:34.336 UTC 0002 INFO[0m [cli.lifecycle.chaincode] [34;1msubmitInstallProposal[0m -> Chaincode code package identifier: chainpermit_1.0:ae59b542789b56c3ce60e137b1f764be78e9867063ae276f1f8a8f46ea12cb2b
+
+[19:16:35] package id: chainpermit_1.0:ae59b542789b56c3ce60e137b1f764be78e9867063ae276f1f8a8f46ea12cb2b
+
+[19:16:35] 批准 chainpermit 1.0（orgp）
+[34m2026-12-15 11:16:38.286 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [c9206721c8378dd58e95cbe58bf47e0e1fba646290ff2affdbaa85b7db52802a] committed with status (VALID) at peer0.orgp.example.com:7051
+
+[19:16:38] 批准 chainpermit 1.0（orgs）
+[34m2026-12-15 11:16:41.194 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [2540e9e1a079cc29db6c0c5ed8cd8eb52e5f259f993469fed1b16844fa62193b] committed with status (VALID) at peer0.orgs.example.com:9051
+
+[19:16:41] 批准 chainpermit 1.0（orga）
+[34m2026-12-15 11:16:43.978 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [f80d17180b59d16f8fec09997f6e018cac9f4bc6b94bac719504d7fcfb9f20c4] committed with status (VALID) at peer0.orga.example.com:11051
+
+[19:16:44] 提交定义（OrgP + OrgS 双背书）
+[34m2026-12-15 11:16:47.583 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [e6f69a4949cb92726316e0df008912914fb6a75dba1f666a6854dede703795ec] committed with status (VALID) at peer0.orgs.example.com:9051
+[34m2026-12-15 11:16:47.583 UTC 0002 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [e6f69a4949cb92726316e0df008912914fb6a75dba1f666a6854dede703795ec] committed with status (VALID) at peer0.orgp.example.com:7051
+
+[19:16:47] 已提交定义
+Committed chaincode definition for chaincode 'chainpermit' on channel 'chainpermit':
+Version: 1.0, Sequence: 1, Endorsement Plugin: escc, Validation Plugin: vscc, Approvals: [OrgAMSP: true, OrgPMSP: true, OrgSMSP: true]
