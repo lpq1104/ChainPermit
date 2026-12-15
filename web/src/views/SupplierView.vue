@@ -10,10 +10,14 @@ const checking = ref(false)
 async function onCheckHealth() {
   checking.value = true
   healthError.value = ''
+  health.value = null
   try {
     const res = await fetchHealth('supplier')
-    health.value = res.data
-    if (!res.ok) healthError.value = res.message ?? '健康检查失败'
+    if (res.ok && res.data) {
+      health.value = res.data
+    } else {
+      healthError.value = res.message ?? '健康检查失败'
+    }
   } finally {
     checking.value = false
   }

@@ -31,11 +31,13 @@ npm.cmd run preview  # 预览构建产物
 ## mock 模式行为
 
 - 所有响应标注 `meta:{mode:"mock"}`，顶栏显示“mock 模式”徽标；不伪造链上 `VALID`。
-- 启动 Run：`Running` → 约 1.2 秒后推进为 `WaitingApproval`，页面在 `Running` 期间每 2 秒自动轮询状态与轨迹（与 6 号服务的轮询节奏一致）。
+- 启动 Run：`Running` → 约 1.2 秒后推进为 `WaitingApproval`。状态推进按 `createdAt` 在查询时补算（不依赖页面定时器），`Running` 中刷新或恢复查询也能自动补上推进；页面在 `Running` 期间每 2 秒自动轮询状态与轨迹，轮询连续失败会提示“显示的可能是上次成功查询的结果”。
+- 发送启动请求前即保存原 `runId` / `taskId`：响应丢失或结果待查时可按原 ID 恢复；被拒绝（400）的请求不覆盖已有的恢复记录。待查横幅只对本次尝试的 `runId` 查询。
 - `demo02_task`（任意 runId）触发 503 / `DEPENDENCY_UNAVAILABLE` 样例，页面显示错误横幅并保留原 ID。
 - 同 `runId` 再次启动返回原 Run（`replayed`）；同 `runId` 不同 `taskId` 报 409 / `IDEMPOTENCY_CONFLICT`。
 - `WaitingApproval` 时出现“模拟审批通过（mock）”按钮，点击后推进到 `Completed` 并补全审批、发证、消费轨迹（仅 mock，真实审批由主管在采购服务操作）。
 - Run 状态保存在浏览器 `localStorage`（`chainpermit.mock.runs.v1`），刷新后按原 `runId` 恢复查询。清除演示数据可删除该键与 `chainpermit.supervisor.session.v1`。
+- real 模式下，若 AI 服务响应带 `meta.mode=mock`，主管页会提示“后端运行在 mock 模式”；`/health` 不携带令牌（契约 A1），服务不可达时明确显示不可达，不用本地样例冒充服务结果。
 
 ## 复验步骤（mock）
 
@@ -51,7 +53,8 @@ npm.cmd run preview  # 预览构建产物
 ## 本轮验证记录（2026-12-15，mock）
 
 - `npm.cmd run build`：vue-tsc 类型检查与 vite 构建通过。
-- Edge headless + CDP 实测 16 项断言全部通过：页面骨架与 mock 徽标、空输入字段错误、启动 Run 至等待审批、轨迹内容、刷新后按原 runId 恢复、模拟审批至已完成、503 依赖故障、幂等冲突、供应商/审计骨架与健康检查、浏览器控制台无错误。
+- Edge headless + CDP 实测 16 项断言全部通过：页面骨架与 mock 徽标、空输入字段错误、启动 Run（含“`Running` 中立即刷新后按原 `runId` 恢复并补算推进”回归）、轨迹内容、等待审批中再次刷新恢复、模拟审批至已完成、503 依赖故障、幂等冲突、供应商/审计骨架与健康检查、浏览器控制台无错误。
+- 复审修复项：启动请求发送前持久化原 ID；待查横幅只查询本次尝试的 `runId`；mock 状态推进改为查询时按 `createdAt` 补算；`/health` 去除令牌且失败时不再用本地样例冒充；轮询加过期响应丢弃与连续失败提示。
 
 ## 页面结构
 

@@ -56,20 +56,21 @@ function trace(
   }
 }
 
-/** 启动后由定时器推进：Running → WaitingApproval（含询价、提交方案轨迹）。 */
-function advanceToWaitingApproval(runId: string) {
-  const store = load()
-  const run = store[runId]
-  if (!run || run.status !== 'Running') return
+/** 启动 1.2 秒后应推进到 WaitingApproval。按 createdAt 补算：刷新或恢复查询时也能推进，不依赖页面内定时器。 */
+const ADVANCE_DELAY_MS = 1200
+
+function ensureAdvanced(run: MockRun): boolean {
+  if (run.status !== 'Running') return false
+  if (Date.now() - Date.parse(run.createdAt) < ADVANCE_DELAY_MS) return false
   const t = nowIso()
   run.status = 'WaitingApproval'
-  run.planId = `${runId}_plan`
+  run.planId = `${run.runId}_plan`
   run.updatedAt = t
   run.traces.push(
-    trace(2, 'GetQuote', t, 18, { productId: 'keyboard', quantity: 2 }, { quoteId: 'C', quoteVersion: 'v1', amount: 2998 }, { runId, taskId: run.taskId, quoteId: 'C' }),
-    trace(3, 'SubmitPlan', t, 25, { planId: `${runId}_plan`, quoteId: 'C' }, { planId: `${runId}_plan`, status: 'PendingApproval' }, { runId, taskId: run.taskId, planId: `${runId}_plan` }),
+    trace(2, 'GetQuote', t, 18, { productId: 'keyboard', quantity: 2 }, { quoteId: 'C', quoteVersion: 'v1', amount: 2998 }, { runId: run.runId, taskId: run.taskId, quoteId: 'C' }),
+    trace(3, 'SubmitPlan', t, 25, { planId: `${run.runId}_plan`, quoteId: 'C' }, { planId: `${run.runId}_plan`, status: 'PendingApproval' }, { runId: run.runId, taskId: run.taskId, planId: `${run.runId}_plan` }),
   )
-  persist(store)
+  return true
 }
 
 function snapshot(run: MockRun): Run {
@@ -114,27 +115,30 @@ export const mockAgentApi = {
     }
     store[runId] = run
     persist(store)
-    setTimeout(() => advanceToWaitingApproval(runId), 1200)
     return { ok: true, data: snapshot(run), meta: { mode: 'mock' } }
   },
 
-  /** GET /api/v1/runs/:runId。 */
+  /** GET /api/v1/runs/:runId。查询时按 createdAt 补算状态推进，Running 中刷新也能恢复。 */
   async getRun(runId: string): Promise<ApiSuccess<Run>> {
     await sleep(250)
-    const run = load()[runId]
+    const store = load()
+    const run = store[runId]
     if (!run) {
       fail(404, 'NOT_FOUND', '未查到该 Run 或不属于当前会话', false)
     }
+    if (ensureAdvanced(run)) persist(store)
     return { ok: true, data: snapshot(run), meta: { mode: 'mock' } }
   },
 
-  /** GET /api/v1/runs/:runId/traces。 */
+  /** GET /api/v1/runs/:runId/traces。与 getRun 同步补算，保证轨迹与状态一致。 */
   async getTraces(runId: string): Promise<ApiSuccess<RunTracePage>> {
     await sleep(250)
-    const run = load()[runId]
+    const store = load()
+    const run = store[runId]
     if (!run) {
       fail(404, 'NOT_FOUND', '未查到该 Run 或不属于当前会话', false)
     }
+    if (ensureAdvanced(run)) persist(store)
     const items = [...run.traces].sort((a, b) => a.sequence - b.sequence)
     return { ok: true, data: { runId, items }, meta: { mode: 'mock' } }
   },

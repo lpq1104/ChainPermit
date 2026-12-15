@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { agentApi, simulateApproval } from '../api/client'
 import { USE_MOCK } from '../api/config'
-import { ApiError, BUSINESS_ID_RE, type Run, type Trace } from '../api/types'
+import { ApiError, BUSINESS_ID_RE, type ApiSuccess, type Run, type Trace } from '../api/types'
 import RunTraces from '../components/RunTraces.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { clearSession, saveSession, session } from '../stores/session'
@@ -14,75 +14,107 @@ const traces = ref<Trace[]>([])
 const busy = ref(false)
 const tracesLoading = ref(false)
 const errorMsg = ref('')
-const pendingOpId = ref('')
+const pendingInfo = ref<{ runId: string; operationId: string } | null>(null)
+const pollError = ref('')
+const lastMetaMode = ref<'' | 'mock' | 'real'>('')
+const pollFailures = ref(0)
 
 function newRunId() {
   return `run_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`
 }
 
-function applyError(err: unknown) {
+function noteMode(res: ApiSuccess<unknown>) {
+  const mode = res.meta?.mode
+  if (mode === 'mock' || mode === 'real') lastMetaMode.value = mode
+}
+
+function applyRun(runId: string, data: Run) {
+  run.value = data
+  // 按原 runId 查询成功后解除待查提示
+  if (pendingInfo.value?.runId === runId) pendingInfo.value = null
+}
+
+function applyError(err: unknown, runId?: string) {
   if (err instanceof ApiError) {
     errorMsg.value = `${err.code}（HTTP ${err.httpStatus}）：${err.message}`
-    if (err.pending) {
-      pendingOpId.value = err.operationId ?? err.recovery?.operationId ?? ''
+    if (err.pending && runId) {
+      // 结果待查：记录本次尝试的原 runId，只能按该 ID 查询，不查其他 Run
+      pendingInfo.value = { runId, operationId: err.operationId ?? err.recovery?.operationId ?? '' }
     }
   } else {
     errorMsg.value = '请求失败：未知错误'
   }
 }
 
-async function loadTraces(runId: string) {
+let querySeq = 0
+let pollTimer: number | undefined
+let alive = true
+
+async function loadTraces(runId: string, seq: number) {
   tracesLoading.value = true
   try {
-    const res = await agentApi.getTraces(runId)
-    traces.value = res.data.items
+    const tr = await agentApi.getTraces(runId)
+    if (seq !== querySeq) return
+    noteMode(tr)
+    traces.value = tr.data.items
   } catch (err) {
+    if (seq !== querySeq) return
     if (err instanceof ApiError && err.httpStatus === 404) {
       traces.value = []
     } else {
-      applyError(err)
+      throw err
     }
   } finally {
-    tracesLoading.value = false
+    if (seq === querySeq) tracesLoading.value = false
   }
 }
 
 async function refreshRun(runId: string) {
+  const seq = ++querySeq
   busy.value = true
   errorMsg.value = ''
-  pendingOpId.value = ''
+  pollError.value = ''
   try {
     const res = await agentApi.getRun(runId)
-    run.value = res.data
-    await loadTraces(runId)
+    if (seq !== querySeq) return
+    noteMode(res)
+    applyRun(runId, res.data)
+    await loadTraces(runId, seq)
   } catch (err) {
-    applyError(err)
+    if (seq !== querySeq) return
+    applyError(err, runId)
   } finally {
-    busy.value = false
+    if (seq === querySeq) busy.value = false
   }
   schedulePoll(runId)
 }
 
 // Run 异步执行：Running 期间按 agent 服务同款 2 秒节奏静默轮询，
 // 离开 Running（等待审批 / 终态 / 待查）即停止，不产生额外启动请求。
-let pollTimer: number | undefined
-
 function schedulePoll(runId: string) {
+  if (!alive) return
   window.clearTimeout(pollTimer)
   if (run.value?.runId !== runId || run.value.status !== 'Running') return
   pollTimer = window.setTimeout(() => void pollRun(runId), 2000)
 }
 
 async function pollRun(runId: string) {
+  const seq = ++querySeq
   try {
     const res = await agentApi.getRun(runId)
-    if (run.value?.runId === runId) {
-      run.value = res.data
-      const tr = await agentApi.getTraces(runId)
-      if (run.value?.runId === runId) traces.value = tr.data.items
-    }
+    if (seq !== querySeq || run.value?.runId !== runId) return
+    noteMode(res)
+    applyRun(runId, res.data)
+    await loadTraces(runId, seq)
+    pollFailures.value = 0
+    pollError.value = ''
   } catch {
-    // 轮询失败静默处理：保留当前状态与原 runId，待查时按原 ID 恢复。
+    // 轮询失败静默重试：连续失败后提示数据可能过期，保留原 runId。
+    if (seq !== querySeq) return
+    pollFailures.value++
+    if (pollFailures.value >= 3) {
+      pollError.value = '自动轮询已连续失败 3 次，当前显示的可能是上次成功查询的结果，可点击“刷新”重试。'
+    }
   }
   schedulePoll(runId)
 }
@@ -90,7 +122,7 @@ async function pollRun(runId: string) {
 async function onStart() {
   const taskId = taskIdInput.value.trim()
   errorMsg.value = ''
-  pendingOpId.value = ''
+  pendingInfo.value = null
   if (!taskId || !BUSINESS_ID_RE.test(taskId)) {
     errorMsg.value = 'INVALID_ARGUMENT：taskId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
     return
@@ -100,21 +132,28 @@ async function onStart() {
     errorMsg.value = 'INVALID_ARGUMENT：runId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
     return
   }
+  const prev = session.saved ? { ...session.saved } : null
+  // 发送前先持久化原编号与原参数：响应丢失或结果待查时可按原 ID 恢复（契约 A3）。
+  saveSession({ runId, taskId })
+  const seq = ++querySeq
   busy.value = true
   try {
     const res = await agentApi.startRun(runId, taskId)
-    run.value = res.data
-    saveSession({ runId: res.data.runId, taskId: res.data.taskId })
-    await loadTraces(res.data.runId)
+    if (seq !== querySeq) return
+    noteMode(res)
+    applyRun(runId, res.data)
+    await loadTraces(res.data.runId, seq)
     schedulePoll(res.data.runId)
   } catch (err) {
-    // 请求已发出即保存原 runId 与原 taskId：结果待查时沿用原编号恢复，不重复启动（契约 A3）。
-    if (err instanceof ApiError && err.httpStatus !== 400) {
-      saveSession({ runId, taskId })
+    if (seq !== querySeq) return
+    if (err instanceof ApiError && err.httpStatus === 400) {
+      // 请求被拒绝、未绑定任何编号：恢复之前的恢复记录，不覆盖。
+      if (prev) saveSession(prev)
+      else clearSession()
     }
-    applyError(err)
+    applyError(err, runId)
   } finally {
-    busy.value = false
+    if (seq === querySeq) busy.value = false
   }
 }
 
@@ -131,8 +170,9 @@ async function onSimulateApproval() {
   errorMsg.value = ''
   try {
     const res = await simulateApproval(run.value.runId)
+    noteMode(res)
     run.value = res.data
-    await loadTraces(run.value.runId)
+    await loadTraces(run.value.runId, ++querySeq)
   } catch (err) {
     applyError(err)
   } finally {
@@ -162,6 +202,7 @@ const kvItems = computed(() => {
 })
 
 onMounted(() => {
+  alive = true
   if (session.saved) {
     runIdInput.value = session.saved.runId
     taskIdInput.value = session.saved.taskId
@@ -170,6 +211,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  alive = false
   window.clearTimeout(pollTimer)
 })
 </script>
@@ -205,16 +247,24 @@ onUnmounted(() => {
       <p v-else class="hint">尚无保存的 Run。启动或恢复查询成功后会记录 runId，页面刷新后可按原 ID 恢复。</p>
     </div>
 
+    <p v-if="!USE_MOCK && lastMetaMode === 'mock'" class="hint">
+      后端响应 meta.mode=mock：AI 服务当前运行在 mock 模式，显示的不是真实链上结果。
+    </p>
+
     <p v-if="errorMsg" class="banner banner-error" role="alert">
       <span>{{ errorMsg }}</span>
       <span v-if="errorMsg.includes('INVALID_ARGUMENT')">请修正输入后重试。</span>
       <span v-else-if="errorMsg.includes('DEPENDENCY_UNAVAILABLE') || errorMsg.includes('NETWORK_ERROR')">可稍后按原 ID 重试，不产生新编号。</span>
     </p>
 
-    <div v-if="pendingOpId" class="banner banner-pending" role="status">
-      <span>结果待查：请求已提交或可能已提交，请按原 runId 查询，不要重新启动。operationId：<span class="pending-op">{{ pendingOpId }}</span></span>
+    <p v-if="pollError" class="banner banner-error" role="alert">
+      <span>{{ pollError }}</span>
+    </p>
+
+    <div v-if="pendingInfo" class="banner banner-pending" role="status">
+      <span>结果待查：请求已提交或可能已提交，请按原 runId 查询，不要重新启动。runId：<span class="pending-op">{{ pendingInfo.runId }}</span>，operationId：<span class="pending-op">{{ pendingInfo.operationId }}</span></span>
       <span class="spacer"></span>
-      <button type="button" class="btn" :disabled="busy" @click="run && refreshRun(run.runId)">按原 ID 查询</button>
+      <button type="button" class="btn" :disabled="busy" @click="refreshRun(pendingInfo.runId)">按原 ID 查询</button>
     </div>
 
     <div v-if="run" class="card">

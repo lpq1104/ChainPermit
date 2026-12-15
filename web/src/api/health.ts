@@ -1,6 +1,7 @@
 // GET /health（契约 A8）：mock 模式返回标注 mock 的本地健康样例；real 模式直连各服务。
+// /health 无需令牌（契约 A1），不携带 Authorization；连不上时明确报不可达，不用本地样例冒充服务结果。
 
-import { BASE_URLS, SESSION_TOKENS, USE_MOCK } from './config'
+import { BASE_URLS, USE_MOCK } from './config'
 
 export interface HealthDependency {
   status: 'UP' | 'DOWN' | 'NOT_CONFIGURED'
@@ -23,23 +24,20 @@ function mockHealth(service: HealthResult['service']): HealthResult {
   }
 }
 
-export async function fetchHealth(service: 'supplier' | 'audit'): Promise<{ ok: boolean; data: HealthResult; message?: string }> {
+export async function fetchHealth(service: 'supplier' | 'audit'): Promise<{ ok: boolean; data: HealthResult | null; message?: string }> {
   if (USE_MOCK) {
     await new Promise((resolve) => setTimeout(resolve, 200))
     return { ok: true, data: mockHealth(service) }
   }
+  const base = service === 'supplier' ? BASE_URLS.supplier : BASE_URLS.audit
   try {
-    const token = service === 'supplier' ? SESSION_TOKENS.supplier : SESSION_TOKENS.auditor
-    const res = await fetch(`${service === 'supplier' ? BASE_URLS.supplier : BASE_URLS.audit}/health`, {
-      method: 'GET',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
+    const res = await fetch(`${base}/health`, { method: 'GET' })
     const body = (await res.json().catch(() => null)) as { ok?: boolean; data?: HealthResult } | null
     if (res.ok && body?.ok && body.data) {
       return { ok: true, data: body.data }
     }
-    return { ok: false, data: mockHealth(service), message: `HTTP ${res.status}` }
+    return { ok: false, data: null, message: `服务返回 HTTP ${res.status}，未采用该结果` }
   } catch {
-    return { ok: false, data: mockHealth(service), message: '无法连接服务，请检查 BASE_URL' }
+    return { ok: false, data: null, message: '无法连接服务，请检查 BASE_URL 与服务状态' }
   }
 }
