@@ -5,7 +5,7 @@ import { USE_MOCK } from '../api/config'
 import { ApiError, BUSINESS_ID_RE, type ApiSuccess, type Run, type Trace } from '../api/types'
 import RunTraces from '../components/RunTraces.vue'
 import StatusBadge from '../components/StatusBadge.vue'
-import { clearSession, saveSession, session } from '../stores/session'
+import { clearSession, confirmAttempt, discardAttempt, isUnconfirmedAttempt, restoreIds, saveAttempt, session } from '../stores/session'
 
 const taskIdInput = ref('')
 const runIdInput = ref('')
@@ -30,8 +30,11 @@ function noteMode(res: ApiSuccess<unknown>) {
 
 function applyRun(runId: string, data: Run) {
   run.value = data
-  // 按原 runId 查询成功后解除待查提示
-  if (pendingInfo.value?.runId === runId) pendingInfo.value = null
+  // 按原 runId 查询成功后解除待查提示，并把对应启动尝试转为已确认记录
+  if (pendingInfo.value?.runId === runId) {
+    pendingInfo.value = null
+    if (session.attempt?.runId === runId) confirmAttempt()
+  }
 }
 
 function applyError(err: unknown, runId?: string) {
@@ -70,6 +73,7 @@ async function loadTraces(runId: string, seq: number) {
 }
 
 async function refreshRun(runId: string) {
+  cancelPoll()
   const seq = ++querySeq
   busy.value = true
   errorMsg.value = ''
@@ -98,19 +102,25 @@ function schedulePoll(runId: string) {
   pollTimer = window.setTimeout(() => void pollRun(runId), 2000)
 }
 
+function cancelPoll() {
+  window.clearTimeout(pollTimer)
+}
+
 async function pollRun(runId: string) {
-  const seq = ++querySeq
+  // 后台轮询不递增 querySeq：前台操作使轮询结果过期，轮询不得抢占前台请求。
+  const seq = querySeq
   try {
     const res = await agentApi.getRun(runId)
-    if (seq !== querySeq || run.value?.runId !== runId) return
+    if (seq !== querySeq || busy.value || run.value?.runId !== runId) return
     noteMode(res)
     applyRun(runId, res.data)
     await loadTraces(runId, seq)
+    if (seq !== querySeq || busy.value || run.value?.runId !== runId) return
     pollFailures.value = 0
     pollError.value = ''
   } catch {
     // 轮询失败静默重试：连续失败后提示数据可能过期，保留原 runId。
-    if (seq !== querySeq) return
+    if (seq !== querySeq || busy.value) return
     pollFailures.value++
     if (pollFailures.value >= 3) {
       pollError.value = '自动轮询已连续失败 3 次，当前显示的可能是上次成功查询的结果，可点击“刷新”重试。'
@@ -127,29 +137,36 @@ async function onStart() {
     errorMsg.value = 'INVALID_ARGUMENT：taskId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
     return
   }
-  const runId = runIdInput.value.trim() || newRunId()
+  // 未确认尝试重试时复用原 runId（同 runId 同 taskId 是恢复，不产生新编号）；
+  // 用户显式填写 runId 时以输入为准。
+  let runId = runIdInput.value.trim()
+  if (!runId) {
+    const attempt = session.attempt
+    runId = attempt && attempt.taskId === taskId && isUnconfirmedAttempt() ? attempt.runId : newRunId()
+  }
   if (!BUSINESS_ID_RE.test(runId)) {
     errorMsg.value = 'INVALID_ARGUMENT：runId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
     return
   }
-  const prev = session.saved ? { ...session.saved } : null
+  runIdInput.value = runId // 写回输入框：后续重试不再换号
   // 发送前先持久化原编号与原参数：响应丢失或结果待查时可按原 ID 恢复（契约 A3）。
-  saveSession({ runId, taskId })
+  saveAttempt({ runId, taskId })
+  cancelPoll()
   const seq = ++querySeq
   busy.value = true
   try {
     const res = await agentApi.startRun(runId, taskId)
     if (seq !== querySeq) return
     noteMode(res)
+    confirmAttempt()
     applyRun(runId, res.data)
     await loadTraces(res.data.runId, seq)
     schedulePoll(res.data.runId)
   } catch (err) {
     if (seq !== querySeq) return
     if (err instanceof ApiError && err.httpStatus === 400) {
-      // 请求被拒绝、未绑定任何编号：恢复之前的恢复记录，不覆盖。
-      if (prev) saveSession(prev)
-      else clearSession()
+      // 请求被拒绝、未绑定任何编号：丢弃尝试，已确认记录不受影响。
+      discardAttempt()
     }
     applyError(err, runId)
   } finally {
@@ -158,10 +175,11 @@ async function onStart() {
 }
 
 async function onRestore() {
-  if (!session.saved) return
-  runIdInput.value = session.saved.runId
-  taskIdInput.value = session.saved.taskId
-  await refreshRun(session.saved.runId)
+  const ids = restoreIds()
+  if (!ids) return
+  runIdInput.value = ids.runId
+  taskIdInput.value = ids.taskId
+  await refreshRun(ids.runId)
 }
 
 async function onSimulateApproval() {
@@ -201,17 +219,22 @@ const kvItems = computed(() => {
     .map(([k, v]) => ({ k, v: v as string }))
 })
 
+const savedIds = computed(() => session.attempt ?? session.confirmed)
+const savedTag = computed(() => (isUnconfirmedAttempt() ? '（启动尝试，未确认）' : ''))
+
 onMounted(() => {
   alive = true
-  if (session.saved) {
-    runIdInput.value = session.saved.runId
-    taskIdInput.value = session.saved.taskId
-    void refreshRun(session.saved.runId)
+  const ids = restoreIds()
+  if (ids) {
+    runIdInput.value = ids.runId
+    taskIdInput.value = ids.taskId
+    void refreshRun(ids.runId)
   }
 })
 
 onUnmounted(() => {
   alive = false
+  querySeq++ // 使在途响应过期，离页后不再更新页面
   window.clearTimeout(pollTimer)
 })
 </script>
@@ -238,10 +261,10 @@ onUnmounted(() => {
           <input v-model="runIdInput" name="runId" placeholder="如 demo01_run" autocomplete="off" />
         </label>
         <button type="submit" class="btn btn-primary" :disabled="busy">启动 Run</button>
-        <button type="button" class="btn" :disabled="busy || !session.saved" @click="onRestore">按保存的 ID 恢复</button>
+        <button type="button" class="btn" :disabled="busy || !savedIds" @click="onRestore">按保存的 ID 恢复</button>
       </form>
-      <p v-if="session.saved" class="hint">
-        已保存：<span class="mono">runId={{ session.saved.runId }}</span>，<span class="mono">taskId={{ session.saved.taskId }}</span>
+      <p v-if="savedIds" class="hint">
+        已保存{{ savedTag }}：<span class="mono">runId={{ savedIds.runId }}</span>，<span class="mono">taskId={{ savedIds.taskId }}</span>
         <button type="button" class="btn-link" @click="clearSession">清除</button>
       </p>
       <p v-else class="hint">尚无保存的 Run。启动或恢复查询成功后会记录 runId，页面刷新后可按原 ID 恢复。</p>

@@ -32,9 +32,13 @@ export async function fetchHealth(service: 'supplier' | 'audit'): Promise<{ ok: 
   const base = service === 'supplier' ? BASE_URLS.supplier : BASE_URLS.audit
   try {
     const res = await fetch(`${base}/health`, { method: 'GET' })
-    const body = (await res.json().catch(() => null)) as { ok?: boolean; data?: HealthResult } | null
+    const body = (await res.json().catch(() => null)) as { ok?: boolean; data?: HealthResult; error?: { message?: string } } | null
     if (res.ok && body?.ok && body.data) {
       return { ok: true, data: body.data }
+    }
+    // A8：503 关键依赖故障可携带 data，保留服务给出的依赖明细供页面展示
+    if (res.status === 503 && body?.data) {
+      return { ok: false, data: body.data, message: body.error?.message ?? '关键依赖故障' }
     }
     return { ok: false, data: null, message: `服务返回 HTTP ${res.status}，未采用该结果` }
   } catch {

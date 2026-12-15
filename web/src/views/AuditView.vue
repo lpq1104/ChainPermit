@@ -15,7 +15,13 @@ async function onCheckHealth() {
     const res = await fetchHealth('audit')
     if (res.ok && res.data) {
       health.value = res.data
+      healthError.value = ''
+    } else if (res.data) {
+      // 服务可达但关键依赖故障（A8 503）：展示服务返回的依赖明细，同时提示错误
+      health.value = res.data
+      healthError.value = res.message ?? '服务依赖故障'
     } else {
+      health.value = null
       healthError.value = res.message ?? '健康检查失败'
     }
   } finally {
