@@ -5,7 +5,7 @@ import { USE_MOCK } from '../api/config'
 import { ApiError, BUSINESS_ID_RE, type ApiSuccess, type Run, type Trace } from '../api/types'
 import RunTraces from '../components/RunTraces.vue'
 import StatusBadge from '../components/StatusBadge.vue'
-import { clearSession, confirmAttempt, discardAttempt, isUnconfirmedAttempt, restoreIds, saveAttempt, session } from '../stores/session'
+import { clearSession, confirmRun, discardAttempt, discardAttemptIfRunId, isUnconfirmedAttempt, restoreIds, saveAttempt, session } from '../stores/session'
 
 const taskIdInput = ref('')
 const runIdInput = ref('')
@@ -30,11 +30,10 @@ function noteMode(res: ApiSuccess<unknown>) {
 
 function applyRun(runId: string, data: Run) {
   run.value = data
-  // 按原 runId 查询成功后解除待查提示，并把对应启动尝试转为已确认记录
-  if (pendingInfo.value?.runId === runId) {
-    pendingInfo.value = null
-    if (session.attempt?.runId === runId) confirmAttempt()
-  }
+  // 成功取到该 Run（runId+taskId 匹配）即确认：清除未确认尝试、更新已确认记录，
+  // 不依赖临时待查横幅（刷新后横幅会丢，恢复记录不会）。
+  confirmRun(runId, data.taskId)
+  if (pendingInfo.value?.runId === runId) pendingInfo.value = null
 }
 
 function applyError(err: unknown, runId?: string) {
@@ -43,6 +42,9 @@ function applyError(err: unknown, runId?: string) {
     if (err.pending && runId) {
       // 结果待查：记录本次尝试的原 runId，只能按该 ID 查询，不查其他 Run
       pendingInfo.value = { runId, operationId: err.operationId ?? err.recovery?.operationId ?? '' }
+    } else if (err.httpStatus === 404 && runId) {
+      // 按原 ID 查询确认服务端无此 Run（启动未生效）：丢弃未确认尝试，保留已确认记录
+      discardAttemptIfRunId(runId)
     }
   } else {
     errorMsg.value = '请求失败：未知错误'
@@ -132,24 +134,30 @@ async function pollRun(runId: string) {
 async function onStart() {
   const taskId = taskIdInput.value.trim()
   errorMsg.value = ''
-  pendingInfo.value = null
   if (!taskId || !BUSINESS_ID_RE.test(taskId)) {
     errorMsg.value = 'INVALID_ARGUMENT：taskId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
     return
   }
-  // 未确认尝试重试时复用原 runId（同 runId 同 taskId 是恢复，不产生新编号）；
-  // 用户显式填写 runId 时以输入为准。
-  let runId = runIdInput.value.trim()
-  if (!runId) {
-    const attempt = session.attempt
-    runId = attempt && attempt.taskId === taskId && isUnconfirmedAttempt() ? attempt.runId : newRunId()
-  }
-  if (!BUSINESS_ID_RE.test(runId)) {
-    errorMsg.value = 'INVALID_ARGUMENT：runId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
-    return
+  // 存在未确认尝试时不得换号重试：先点“按保存的 ID 恢复”用 GET 确认结果；
+  // 确要重试 POST 也只能复用原 runId / taskId（契约 A3：结果未知沿用原编号原参数）。
+  const attempt = session.attempt
+  let runId: string
+  if (attempt && isUnconfirmedAttempt()) {
+    if (attempt.taskId !== taskId) {
+      errorMsg.value = `存在未确认的启动尝试（runId=${attempt.runId}，taskId=${attempt.taskId}），请先点击“按保存的 ID 恢复”按原 ID 查询确认结果，再启动其他任务`
+      return
+    }
+    runId = attempt.runId
+  } else {
+    runId = runIdInput.value.trim() || newRunId()
+    if (!BUSINESS_ID_RE.test(runId)) {
+      errorMsg.value = 'INVALID_ARGUMENT：runId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
+      return
+    }
   }
   runIdInput.value = runId // 写回输入框：后续重试不再换号
   // 发送前先持久化原编号与原参数：响应丢失或结果待查时可按原 ID 恢复（契约 A3）。
+  if (pendingInfo.value && pendingInfo.value.runId !== runId) pendingInfo.value = null
   saveAttempt({ runId, taskId })
   cancelPoll()
   const seq = ++querySeq
@@ -158,14 +166,19 @@ async function onStart() {
     const res = await agentApi.startRun(runId, taskId)
     if (seq !== querySeq) return
     noteMode(res)
-    confirmAttempt()
     applyRun(runId, res.data)
     await loadTraces(res.data.runId, seq)
     schedulePoll(res.data.runId)
   } catch (err) {
     if (seq !== querySeq) return
-    if (err instanceof ApiError && err.httpStatus === 400) {
-      // 请求被拒绝、未绑定任何编号：丢弃尝试，已确认记录不受影响。
+    if (
+      err instanceof ApiError
+      && (err.httpStatus === 400
+        || (err.httpStatus === 409 && err.code === 'IDEMPOTENCY_CONFLICT')
+        || (err.httpStatus === 503 && err.code === 'DEPENDENCY_UNAVAILABLE'))
+    ) {
+      // 明确拒绝或确定未发送（契约：503 = 未提交到链上），均未绑定成功结果：
+      // 丢弃本次尝试，已确认记录不受影响。结果未知（202 / 网络错误）仍保留尝试。
       discardAttempt()
     }
     applyError(err, runId)

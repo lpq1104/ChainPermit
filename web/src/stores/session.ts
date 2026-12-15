@@ -46,16 +46,28 @@ export function saveAttempt(ids: SavedIds) {
   persist()
 }
 
-/** 启动成功或按原 ID 查询到该 Run 后调用：尝试转为已确认记录。 */
-export function confirmAttempt() {
-  if (session.attempt) session.confirmed = { ...session.attempt }
+/** 启动成功、或按原 ID GET 到该 Run 后调用：runId+taskId 同时匹配才算确认。
+ * 匹配则更新已确认记录并清除未确认尝试；runId 相同但 taskId 不同说明该编号
+ * 已被其他输入占用，丢弃尝试、不动已确认记录。不依赖临时待查横幅。 */
+export function confirmRun(runId: string, taskId: string) {
+  const a = session.attempt
+  if (!a || a.runId !== runId) return
+  if (a.taskId === taskId) session.confirmed = { runId, taskId }
+  session.attempt = null
   persist()
 }
 
-/** 启动被拒绝（400，未绑定任何编号）时调用：丢弃尝试，保留已确认记录。 */
+/** 明确拒绝（400 / 409 IDEMPOTENCY_CONFLICT）或确定未发送（503，契约：未提交到链上）
+ * 时调用：均未绑定成功结果，丢弃尝试、保留已确认记录。结果未知（202 / 网络错误）不清除。 */
 export function discardAttempt() {
   session.attempt = null
   persist()
+}
+
+/** 按原 ID GET 得到 404：服务端不存在该 Run（启动未生效），仅当该 runId 属于
+ * 未确认尝试时丢弃尝试；已确认记录的 404 不清除历史。 */
+export function discardAttemptIfRunId(runId: string) {
+  if (session.attempt?.runId === runId) discardAttempt()
 }
 
 /** 恢复查询用的 ID：未确认的启动尝试优先（结果待查 / 响应丢失时按原 ID 查）。 */
@@ -63,11 +75,9 @@ export function restoreIds(): SavedIds | null {
   return session.attempt ?? session.confirmed
 }
 
-/** 未确认尝试：重试时须复用原 runId，不得生成新编号。 */
+/** 未确认尝试：重试时须复用原 runId / taskId，不得生成新编号或更换参数。 */
 export function isUnconfirmedAttempt(): boolean {
-  const a = session.attempt
-  const c = session.confirmed
-  return !!a && (!c || a.runId !== c.runId || a.taskId !== c.taskId)
+  return !!session.attempt
 }
 
 export function clearSession() {
