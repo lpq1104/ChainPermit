@@ -1,0 +1,37 @@
+[
+  {
+    "name": "创建任务 200",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "启动 Run 200",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "进入 WaitingApproval（mock 上限）",
+    "ok": true,
+    "detail": "status=WaitingApproval"
+  },
+  {
+    "name": "给出 planId 且无订单",
+    "ok": true,
+    "detail": "planId=plan_ebb0b8381ab19415b46d8062a9338bbd387f545f0863ea0f3ee8885b76c96941 orderId="
+  },
+  {
+    "name": "未产生伪 VALID 交易",
+    "ok": true,
+    "detail": "Run 响应不含 VALID"
+  },
+  {
+    "name": "轨迹含询价与提交方案",
+    "ok": true,
+    "detail": "SearchProducts,GetQuote,GetQuote,SubmitPlan"
+  },
+  {
+    "name": "同 runId 重放 replayed=true",
+    "ok": true,
+    "detail": "status=200 replayed=true"
+  }
+]

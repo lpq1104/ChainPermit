@@ -1,0 +1,57 @@
+{
+  "caseId": "CP-AI-002",
+  "runId": "p2-cp-ai-002-001",
+  "batchId": "prerun-02",
+  "mode": "mock",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "N/A（mock，未连Fabric）",
+    "chaincodeVersion": "N/A（业务链码未交付）",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3103"
+      },
+      "agent": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3104"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "7af69e4e07cc1662d01f0705e09a3b34479afcb7f18a10eaf3afd3a3ccc6fb71",
+  "businessIds": {
+    "taskId": "p2-cp-ai-002-001_task"
+  },
+  "commit": {
+    "status": "NOT_SUBMITTED",
+    "local": false
+  },
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 2995
+  },
+  "startedAt": "2026-12-14T12:10:39.118Z",
+  "finishedAt": "2026-12-14T12:10:42.113Z",
+  "passed": true,
+  "reason": "无解任务返回 NoSolution 且列出 unmetConstraints=[\"maxDeliveryDays\",\"minWarrantyMonths\"]，未产生订单",
+  "notes": "预跑（formal=false，mock服务）；交易一律 NOT_SUBMITTED。断言 5 项，通过 5 项。",
+  "notApplicable": [
+    "链上提交"
+  ]
+}

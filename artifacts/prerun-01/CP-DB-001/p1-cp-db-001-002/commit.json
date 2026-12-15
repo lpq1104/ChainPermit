@@ -1,0 +1,113 @@
+{
+  "txIds": {
+    "createTask": "local-1-b7f03140",
+    "createGrant": "local-2-17dc7430",
+    "submitPlan": "local-3-130acfc6",
+    "approvePlan": "local-4-c3f1b519",
+    "issuePermit": "local-5-30e8a045",
+    "consume": "local-7-979094b3",
+    "confirmOrder": "local-9-96dac884",
+    "registerEvidence": "local-11-51025e11"
+  },
+  "steps": [
+    {
+      "name": "T1.createTask",
+      "ms": 4.116,
+      "ok": true
+    },
+    {
+      "name": "T1.createGrant",
+      "ms": 4.13,
+      "ok": true
+    },
+    {
+      "name": "T2.submitPlan",
+      "ms": 5.462,
+      "ok": true
+    },
+    {
+      "name": "T3.approvePlan",
+      "ms": 3.907,
+      "ok": true
+    },
+    {
+      "name": "T4.issuePermit",
+      "ms": 3.869,
+      "ok": true
+    },
+    {
+      "name": "T4.issuePermit.retry",
+      "ms": 0.444,
+      "ok": true
+    },
+    {
+      "name": "T5.consume",
+      "ms": 3.985,
+      "ok": true
+    },
+    {
+      "name": "T5.consume.retry",
+      "ms": 0.625,
+      "ok": true
+    },
+    {
+      "name": "T6.confirmOrder",
+      "ms": 3.538,
+      "ok": true
+    },
+    {
+      "name": "T6.confirmOrder.retry",
+      "ms": 0.566,
+      "ok": true
+    },
+    {
+      "name": "T7.registerEvidence",
+      "ms": 3.721,
+      "ok": true
+    }
+  ],
+  "probes": [
+    {
+      "label": "同requestId改金额",
+      "expected": "IDEMPOTENCY_CONFLICT",
+      "actual": "IDEMPOTENCY_CONFLICT",
+      "ok": true
+    },
+    {
+      "label": "同凭证换requestId再消费",
+      "expected": "PERMIT_CONSUMED",
+      "actual": "PERMIT_CONSUMED",
+      "ok": true
+    },
+    {
+      "label": "同grantId改预算",
+      "expected": "IDEMPOTENCY_CONFLICT",
+      "actual": "IDEMPOTENCY_CONFLICT",
+      "ok": true
+    },
+    {
+      "label": "agent调用发证",
+      "expected": "FORBIDDEN",
+      "actual": "FORBIDDEN",
+      "ok": true
+    },
+    {
+      "label": "同方案换approvalId",
+      "expected": "IDEMPOTENCY_CONFLICT",
+      "actual": "IDEMPOTENCY_CONFLICT",
+      "ok": true
+    },
+    {
+      "label": "非供应商身份确认订单",
+      "expected": "FORBIDDEN",
+      "actual": "FORBIDDEN",
+      "ok": true
+    }
+  ],
+  "counts": {
+    "orders": 1,
+    "executions": 1,
+    "receipts": 1,
+    "evidence": 1
+  }
+}

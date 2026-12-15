@@ -1,0 +1,8 @@
+{
+  "services": [
+    "procurement",
+    "supplier",
+    "audit",
+    "agent"
+  ]
+}

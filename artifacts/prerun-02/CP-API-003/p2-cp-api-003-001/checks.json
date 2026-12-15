@@ -1,0 +1,22 @@
+[
+  {
+    "name": "版本不存在被拒（4xx）",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  },
+  {
+    "name": "未保存该方案（404）",
+    "ok": true,
+    "detail": "status=404"
+  },
+  {
+    "name": "金额与报价不符被拒（409 PLAN_MISMATCH 或 400）",
+    "ok": true,
+    "detail": "status=400 code=INVALID_ARGUMENT"
+  },
+  {
+    "name": "篡改方案未被保存（404）",
+    "ok": true,
+    "detail": "status=404"
+  }
+]

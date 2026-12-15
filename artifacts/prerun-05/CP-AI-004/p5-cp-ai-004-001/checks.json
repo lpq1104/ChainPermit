@@ -1,0 +1,17 @@
+[
+  {
+    "name": "复用 demo01_task 创建任务 200",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "同 taskId 已有活跃 Run 时被拒",
+    "ok": true,
+    "detail": "status=409 code=INVALID_STATE"
+  },
+  {
+    "name": "同 taskId 第二个 Run 被拒 409/INVALID_STATE",
+    "ok": true,
+    "detail": "status=409 code=INVALID_STATE"
+  }
+]

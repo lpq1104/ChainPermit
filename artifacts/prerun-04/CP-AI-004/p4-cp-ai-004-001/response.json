@@ -1,0 +1,53 @@
+{
+  "created": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "taskId": "demo01_task",
+        "grantId": "demo01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 2,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-14T12:09:13.353Z"
+      },
+      "replayed": true,
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "first": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "INVALID_STATE",
+        "message": "该任务已有活动运行或当前状态不允许操作",
+        "retryable": false
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "second": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "INVALID_STATE",
+        "message": "该任务已有活动运行或当前状态不允许操作",
+        "retryable": false
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  }
+}

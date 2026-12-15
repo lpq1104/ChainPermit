@@ -1,0 +1,27 @@
+[
+  {
+    "name": "创建无解任务 200",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "启动 Run 200",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "Run=NoSolution",
+    "ok": true,
+    "detail": "status=NoSolution"
+  },
+  {
+    "name": "给出 reason 与 unmetConstraints",
+    "ok": true,
+    "detail": "reason=所有报价均未满足全部采购约束 unmet=[\"maxDeliveryDays\",\"minWarrantyMonths\"]"
+  },
+  {
+    "name": "不产生订单/方案",
+    "ok": true,
+    "detail": "orderId= planId="
+  }
+]

@@ -1,0 +1,57 @@
+{
+  "caseId": "CP-AI-004",
+  "runId": "p4-cp-ai-004-001",
+  "batchId": "prerun-04",
+  "mode": "mock",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "N/A（mock，未连Fabric）",
+    "chaincodeVersion": "N/A（业务链码未交付）",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3103"
+      },
+      "agent": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3104"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "1c635bf9a966de5ffc1465c9005dcc71e16395243a26cd4ae15af529d8310dc3",
+  "businessIds": {
+    "taskId": "demo01_task"
+  },
+  "commit": {
+    "status": "NOT_SUBMITTED",
+    "local": false
+  },
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 26
+  },
+  "startedAt": "2026-12-14T12:12:00.765Z",
+  "finishedAt": "2026-12-14T12:12:00.791Z",
+  "passed": true,
+  "reason": "同 taskId 第二个 Run 返回 409/INVALID_STATE，未启动第二循环；同 runId 重放由 CP-AI-001 覆盖",
+  "notes": "预跑（formal=false，mock服务）；交易一律 NOT_SUBMITTED。断言 3 项，通过 3 项。",
+  "notApplicable": [
+    "同 runId 重放（本批次已有活跃 Run，由 CP-AI-001 覆盖）"
+  ]
+}

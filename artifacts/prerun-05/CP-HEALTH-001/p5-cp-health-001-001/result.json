@@ -1,0 +1,56 @@
+{
+  "caseId": "CP-HEALTH-001",
+  "runId": "p5-cp-health-001-001",
+  "batchId": "prerun-05",
+  "mode": "mock",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "N/A（mock，未连Fabric）",
+    "chaincodeVersion": "N/A（业务链码未交付）",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3103"
+      },
+      "agent": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3104"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "df5f7d5643ac1d54bf9a12db2b4527c3374aa5f0d94a6bf08be358d3c5b4c1b8",
+  "businessIds": {},
+  "commit": {
+    "status": "NOT_SUBMITTED",
+    "local": false
+  },
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 73
+  },
+  "startedAt": "2026-12-14T12:12:34.361Z",
+  "finishedAt": "2026-12-14T12:12:34.434Z",
+  "passed": true,
+  "reason": "四服务健康可用，mock 标记与 NOT_CONFIGURED 正常展示，无伪 VALID",
+  "notes": "预跑（formal=false，mock服务）；交易一律 NOT_SUBMITTED。断言 19 项，通过 19 项。",
+  "notApplicable": [
+    "账本可用性",
+    "提交延迟"
+  ]
+}

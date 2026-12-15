@@ -1,0 +1,59 @@
+{
+  "caseId": "CP-AI-001",
+  "runId": "p2-cp-ai-001-001",
+  "batchId": "prerun-02",
+  "mode": "mock",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "N/A（mock，未连Fabric）",
+    "chaincodeVersion": "N/A（业务链码未交付）",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3103"
+      },
+      "agent": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3104"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "0493b11e54b900047c51d21f3529bcd08567a7bd2f57c58faf1ae4de01be6103",
+  "businessIds": {
+    "taskId": "demo01_task"
+  },
+  "commit": {
+    "status": "NOT_SUBMITTED",
+    "local": false
+  },
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "modelMs": 0,
+    "e2eMs": 63220
+  },
+  "startedAt": "2026-12-14T12:09:35.871Z",
+  "finishedAt": "2026-12-14T12:10:39.091Z",
+  "passed": false,
+  "reason": "失败断言：启动 Run 200(status=409)；进入 WaitingApproval（mock 上限）(status=undefined)；给出 planId 且无订单(planId=undefined orderId=)；轨迹含询价与提交方案()",
+  "notes": "预跑（formal=false，mock服务）；交易一律 NOT_SUBMITTED。断言 6 项，通过 2 项。",
+  "notApplicable": [
+    "有效订单与预算占用",
+    "链上提交延迟"
+  ]
+}
