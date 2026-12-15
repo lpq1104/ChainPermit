@@ -204,6 +204,13 @@ async function onRestore() {
   await refreshRun(ids.runId)
 }
 
+// 表单提交（回车 / 提交按钮）：存在未确认尝试时只按原 ID 查询（GET），不重发 POST；
+// 重试须显式点击“按原参数重试”，避免把查询误当成重发。
+function onSubmit() {
+  if (hasAttempt.value) void onRestore()
+  else void onStart()
+}
+
 async function onSimulateApproval() {
   if (!run.value) return
   busy.value = true
@@ -275,7 +282,7 @@ onUnmounted(() => {
 
     <div class="card">
       <h2>启动 / 恢复 Run</h2>
-      <form class="form-row" @submit.prevent="onStart">
+      <form class="form-row" @submit.prevent="onSubmit">
         <label class="field">
           <span>taskId（必填）</span>
           <input v-model="taskIdInput" name="taskId" placeholder="如 demo01_task" autocomplete="off" />
@@ -284,8 +291,14 @@ onUnmounted(() => {
           <span>runId（留空自动生成）</span>
           <input v-model="runIdInput" name="runId" placeholder="如 demo01_run" autocomplete="off" />
         </label>
-        <button type="submit" class="btn btn-primary" :disabled="busy">{{ hasAttempt ? '按原参数重试' : '启动 Run' }}</button>
-        <button type="button" :class="hasAttempt ? 'btn btn-primary' : 'btn'" :disabled="busy || !savedIds" @click="onRestore">按保存的 ID 恢复</button>
+        <template v-if="hasAttempt">
+          <button type="button" class="btn btn-primary" :disabled="busy || !savedIds" @click="onRestore">按保存的 ID 恢复</button>
+          <button type="button" class="btn" :disabled="busy" @click="onStart">按原参数重试</button>
+        </template>
+        <template v-else>
+          <button type="submit" class="btn btn-primary" :disabled="busy">启动 Run</button>
+          <button type="button" class="btn" :disabled="busy || !savedIds" @click="onRestore">按保存的 ID 恢复</button>
+        </template>
       </form>
       <p v-if="savedIds" class="hint">
         已保存{{ savedTag }}：<span class="mono">runId={{ savedIds.runId }}</span>，<span class="mono">taskId={{ savedIds.taskId }}</span>
