@@ -1,0 +1,68 @@
+# 链证 ChainPermit 前端操作台（web/）
+
+8 号 qz · Vue 3 + Vite + TypeScript 三角色操作台。当前为**首轮 mock 交付**：主管 AI Run 全流程可用，供应商与审计为页面骨架。接口行为以[统一接口契约](../docs/api-contract.md) A1–A3、A7 为准，不自行改字段。
+
+## 安装与运行
+
+在 `web/` 目录使用 Node.js 22 与 npm（Windows PowerShell 用 `npm.cmd`）：
+
+```powershell
+npm.cmd install
+npm.cmd run dev      # 开发服务器，固定端口 5173，浏览器打开 http://localhost:5173
+npm.cmd run build    # 类型检查（vue-tsc）+ 生产构建
+npm.cmd run preview  # 预览构建产物
+```
+
+## 配置
+
+复制 `.env.example` 为 `.env` 后按本机环境填写。`.env` 不提交 Git。
+
+| 变量 | 说明 |
+|---|---|
+| `VITE_USE_MOCK` | `true`（默认）使用前端 mock，不调用任何后端；`false` 直连真实服务 |
+| `VITE_PROCUREMENT_BASE_URL` | 采购服务（1号），默认 `http://localhost:3101` |
+| `VITE_SUPPLIER_BASE_URL` | 供应商服务（5号），默认 `http://localhost:3102` |
+| `VITE_AUDIT_BASE_URL` | 审计服务（7号），默认 `http://localhost:3103` |
+| `VITE_AGENT_BASE_URL` | AI 服务（6号），默认 `http://localhost:3104` |
+| `VITE_SUPERVISOR_TOKEN` 等 | 浏览器会话令牌占位，实际值来自本地配置 |
+
+`.env.example` 只含占位值。**agent / 模型凭据只留在后端（6号服务），前端不配置、不展示密钥**。跨机器部署时 BASE_URL 不要写死 `localhost`（契约 A1）。
+
+## mock 模式行为
+
+- 所有响应标注 `meta:{mode:"mock"}`，顶栏显示“mock 模式”徽标；不伪造链上 `VALID`。
+- 启动 Run：`Running` → 约 1.2 秒后推进为 `WaitingApproval`，页面在 `Running` 期间每 2 秒自动轮询状态与轨迹（与 6 号服务的轮询节奏一致）。
+- `demo02_task`（任意 runId）触发 503 / `DEPENDENCY_UNAVAILABLE` 样例，页面显示错误横幅并保留原 ID。
+- 同 `runId` 再次启动返回原 Run（`replayed`）；同 `runId` 不同 `taskId` 报 409 / `IDEMPOTENCY_CONFLICT`。
+- `WaitingApproval` 时出现“模拟审批通过（mock）”按钮，点击后推进到 `Completed` 并补全审批、发证、消费轨迹（仅 mock，真实审批由主管在采购服务操作）。
+- Run 状态保存在浏览器 `localStorage`（`chainpermit.mock.runs.v1`），刷新后按原 `runId` 恢复查询。清除演示数据可删除该键与 `chainpermit.supervisor.session.v1`。
+
+## 复验步骤（mock）
+
+1. `npm.cmd run dev` 后打开 `http://localhost:5173/supervisor`，确认顶栏“mock 模式”。
+2. 空 `taskId` 点“启动 Run”，应显示 `INVALID_ARGUMENT` 字段错误。
+3. 输入 `taskId=demo01_task`（`runId` 可留空自动生成），点“启动 Run”：状态从“运行中”自动轮询到“等待审批”，轨迹出现 SearchProducts / GetQuote / SubmitPlan。
+4. 按 F5 刷新：页面按保存的原 `runId` 恢复“等待审批”状态；也可点“按保存的 ID 恢复”。
+5. 点“模拟审批通过（mock）”：状态到“已完成”，`approvalId` / `permitId` / `requestId` / `executionId` 补全，轨迹共 5 条。
+6. 输入 `taskId=demo02_task`、新 `runId` 启动：显示 `DEPENDENCY_UNAVAILABLE` 错误，原 ID 保留。
+7. 用已有 `runId` + 不同 `taskId` 启动：显示 `IDEMPOTENCY_CONFLICT`。
+8. 切到“供应商”“审计”：骨架页 + 健康检查（mock 返回 `NOT_CONFIGURED` 依赖，不代表账本可用）。
+
+## 本轮验证记录（2026-12-15，mock）
+
+- `npm.cmd run build`：vue-tsc 类型检查与 vite 构建通过。
+- Edge headless + CDP 实测 16 项断言全部通过：页面骨架与 mock 徽标、空输入字段错误、启动 Run 至等待审批、轨迹内容、刷新后按原 runId 恢复、模拟审批至已完成、503 依赖故障、幂等冲突、供应商/审计骨架与健康检查、浏览器控制台无错误。
+
+## 页面结构
+
+- `src/views/SupervisorView.vue`：主管 AI Run（启动 / 恢复 / 状态 / 轨迹 / mock 审批）。
+- `src/views/SupplierView.vue`、`src/views/AuditView.vue`：本轮骨架，含服务配置、健康检查与待联调清单。
+- `src/api/`：契约类型（`types.ts`）、mock 适配器（`mockAgent.ts`）、真实 HTTP 客户端（`client.ts`）、健康检查（`health.ts`）。
+- `src/components/`：状态徽标、轨迹时间线；`src/styles/main.css`：三角色统一样式令牌。
+
+## 待联调与已知限制
+
+- 真实服务联调（D6—8）：`VITE_USE_MOCK=false` + 各服务 BASE_URL 与会话令牌就绪后，验证 Task / Grant / Plan 接入、审批发证与 `202` 待查轮询按原 `operationId` 恢复。
+- 供应商、审计业务页面为骨架，待 5 号、7 号接口样例就绪后按契约 A5 / A6 填充。
+- 主管页的 Task 列表、Grant 与 Plan 查询、人工审批入口按节点要求在后续轮次接入，本轮仅覆盖 AI Run。
+- mock 的“模拟审批通过”仅用于演示闭环，真实流程中审批与发证由主管在采购服务触发。
