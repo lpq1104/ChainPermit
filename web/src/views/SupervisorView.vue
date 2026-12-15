@@ -207,6 +207,7 @@ async function onRestore() {
 // 表单提交（回车 / 提交按钮）：存在未确认尝试时只按原 ID 查询（GET），不重发 POST；
 // 重试须显式点击“按原参数重试”，避免把查询误当成重发。
 function onSubmit() {
+  if (busy.value) return
   if (hasAttempt.value) void onRestore()
   else void onStart()
 }
@@ -292,7 +293,7 @@ onUnmounted(() => {
           <input v-model="runIdInput" name="runId" placeholder="如 demo01_run" autocomplete="off" />
         </label>
         <template v-if="hasAttempt">
-          <button type="button" class="btn btn-primary" :disabled="busy || !savedIds" @click="onRestore">按保存的 ID 恢复</button>
+          <button type="submit" class="btn btn-primary" :disabled="busy || !savedIds">按保存的 ID 恢复</button>
           <button type="button" class="btn" :disabled="busy" @click="onStart">按原参数重试</button>
         </template>
         <template v-else>
