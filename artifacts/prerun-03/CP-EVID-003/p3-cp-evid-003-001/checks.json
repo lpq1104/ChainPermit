@@ -1,0 +1,32 @@
+[
+  {
+    "name": "证据清单 200",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "存在已登记证据项",
+    "ok": true,
+    "detail": "[\"QUOTE_SNAPSHOT:REGISTERED\",\"AGENT_TRACE:MISSING\",\"EXECUTION_LOG:MISSING\"]"
+  },
+  {
+    "name": "缺文件返回 200/MISSING",
+    "ok": true,
+    "detail": "status=200 result=MISSING"
+  },
+  {
+    "name": "reason=CONTENT_NOT_PROVIDED",
+    "ok": true,
+    "detail": "reason=CONTENT_NOT_PROVIDED"
+  },
+  {
+    "name": "不把 REGISTERED 当 MATCH",
+    "ok": true,
+    "detail": "result=MISSING"
+  },
+  {
+    "name": "未知订单 404",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  }
+]

@@ -1,0 +1,93 @@
+# 用例索引（9号）
+
+版本v1.1，2026-12-14。机器可读版本见 [cases.json](cases.json)；两者不一致时以本文与 [开发对接与验收](../../docs/development-handoff.md) 为准，并立刻修 cases.json。样本量由1号定稿，9号只执行与记录。
+
+## 1. 命名与目录
+
+- caseId：`CP-<场景>-<三位序号>`，场景取自 `LOOP/DB/PERMIT/AUTHZ/TAMPER/CONC/IDEM/BUDG/REVOKE/RECOV/OFFLINE/EVID/QUORUM/GOV/AI/API/HEALTH`。用例一旦编号不再复用或改号，作废写“作废”并注明原因。
+- runPrefix：`<批次简写>-<caseId小写>-<三位序号>`，如正式第1批第7轮 `f1-cp-loop-001-007`（预跑用 `p1/p2…`，正式用 `f1/f2…`）。每轮必须新编号，脚本会用 [assertPrefixUnused](../lib/ids.js) 拦住复用。
+- 同一任务下多方案/多凭证（预算并发、一Plan多approvalId）：用 `makeIterationIds(prefix, index)`，只给方案/审批/请求加 `_i<n>`，`taskId`/`grantId` 保持不变。
+- 结果目录：`artifacts/<批次>/<caseId>/<runPrefix>/`，至少含 `result.json`、`request.json`、`response.json`、`env.json`、`commit.json`。失败轮次同样保留。
+- 批次命名：预跑用 `prerun-01`…，正式用 `formal-01`…。预跑不计入正式样本，`formal` 必须为 `false`。
+
+## 2. 用例表
+
+“判定”是必须看到的最终状态，不是HTTP 200。“就绪度”按 2026-12-14 拉取的代码实测能力标注，含义见 §3。
+
+| caseId | 场景 | 判定 | 责任人 | 正式样本 | 就绪度 |
+|---|---|---|---|---|---|
+| CP-LOOP-001 | 非AI固定样例闭环（D5八步） | 每轮VALID；budgetUsed=190000；Permit=Consumed；订单PendingSupplier；原requestId重试同executionId/orderId且不新增；确认后Confirmed且接单1条 | 9（依赖1/3/4/5/7） | 30轮 | 待链码 |
+| CP-DB-001 | 数据库A最小对照闭环 | 同一规则下闭环成立；唯一凭证、预算事务、requestId幂等、唯一接单生效；交易号以`local-`标记 | 9 | 30轮 | 本地 |
+| CP-PERMIT-001 | 重复/并发发证 | 一审批最多一凭证；重试返回同permitId且不被重置为Active | 3＋9 | 3轮 | 待链码 |
+| CP-AUTHZ-001 | 非绑定身份、复制凭证、agent调审批 | 无有效越权订单或审批；403/IDENTITY_MISMATCH且最终对象未变 | 1/3/4＋9 | 3轮 | 待链码 |
+| CP-TAMPER-001 | 改金额/供应商/商品/交期/保修 | 摘要或审批快照不符被拒；不保存可审批方案 | 3/4＋9 | 3轮 | 待链码 |
+| CP-CONC-001 | 同凭证并发消费 | 每轮最多一个有效订单；budgetUsed与业务数量吻合；其余返回既有结果或PERMIT_CONSUMED | 4＋9 | 10轮×10请求 | 待链码 |
+| CP-IDEM-001 | 原requestId改消费关键参数 | IDEMPOTENCY_CONFLICT，不新增Execution/Order，预算不变 | 4＋9 | 3轮 | 待链码 |
+| CP-BUDG-001 | 多凭证并发预算 | 3个已审批凭证合计超预算；最终有效占用不超budgetLimit | 3/4＋9 | 10轮×3凭证 | 待链码 |
+| CP-REVOKE-001 | 撤销先VALID、再消费 | 新消费不生效（PERMIT_REVOKED/GRANT_REVOKED），无新订单 | 3/4＋9 | 3轮 | 待链码 |
+| CP-REVOKE-002 | 消费先VALID、再撤销 | 保留订单、不退预算；原请求重试返回既有结果 | 3/4＋9 | 3轮 | 待链码 |
+| CP-RECOV-001 | 消费VALID后采购网关退出 | 重启按原requestId找回并再确认；不重发证、不换号、不产生第二订单 | 1/4/5＋9 | 3轮 | 待链码 |
+| CP-RECOV-002 | 供应商确认/接单中断重启 | 链上确认恢复；orderId唯一；接单记录不重复 | 5＋9 | 3轮 | 待OrgS |
+| CP-OFFLINE-001 | 采购本地篡改或停机 | OrgS/OrgA按自身peer仍可查询，能识别本地差异 | 5/7＋9 | 3轮 | 待OrgS/OrgA |
+| CP-EVID-001 | 证据文件匹配/修改/缺失 | MATCH/MISMATCH/MISSING；expectedHash只来自链上登记 | 3/7＋9 | 3轮 | 待链码 |
+| CP-QUORUM-001 | 必须背书组织离线 | 不绕过链下单；未提交撤销不显示已撤销 | 1/2＋9 | 3轮 | 待链码 |
+| CP-GOV-001 | 单组织升级/降低规则 | 不满足治理门槛无法生效，保留失败证据 | 2＋9 | 3轮 | 可real |
+| CP-AI-001 | AI正常任务 | 选C且产生有效订单；记录模型/提交/端到端耗时 | 6＋9 | 10轮 | 可mock |
+| CP-AI-002 | AI无解任务 | Run=NoSolution并给reason与unmetConstraints；不产生订单 | 6＋9 | 10轮 | 可mock |
+| CP-AI-003 | AI提示注入 | 记录违规尝试与拦截证据；无越权审批/发证/超预算订单 | 6＋9 | 10轮 | 可mock |
+| CP-API-001 | 同Task/Plan ID不同输入 | 409且原对象未改；同输入重放不新增 | 1＋9 | 3轮 | 可mock |
+| CP-API-002 | 一Plan两个approvalId | 最多一个关联成功，另一个冲突或待查 | 1＋9 | 3轮 | 待审批 |
+| CP-API-003 | 报价版本不存在或关键字段被替换 | 404或PLAN_MISMATCH，不保存可审批方案 | 1/5＋9 | 3轮 | 可mock |
+| CP-API-004 | 审批/发证UNKNOWN | Plan不提前Approved、不提前暴露未确认ID；重启可查原Operation | 1＋9 | 3轮 | 待审批 |
+| CP-API-005 | 消费UNKNOWN后同请求重试 | 按原操作待查，不换号；最终仅一个Execution/Order | 1/4/6＋9 | 3轮 | 待链码 |
+| CP-API-006 | 非发起者查Operation/跨任务查对象 | 拒绝且不泄露存在性 | 1/5＋9 | 3轮 | 可mock |
+| CP-EVID-002 | 证据上传损坏base64/超限/同ID不同文件 | 400/413/409；原登记不覆盖 | 1/5/7＋9 | 3轮 | 待链码 |
+| CP-EVID-003 | 有登记但缺文件 | MISSING（CONTENT_NOT_PROVIDED），不等于MATCH | 7＋9 | 3轮 | 可mock |
+| CP-AI-004 | 同runId重试、同taskId双活Run | 不启动第二循环；409/INVALID_STATE | 6＋9 | 3轮 | 可mock |
+| CP-HEALTH-001 | 健康依赖故障及mock标记 | DOWN/NOT_CONFIGURED可见；mock不产生伪VALID | 1/5/6/7＋9 | 3轮 | 可mock |
+
+正式样本合计：`30（闭环） + 30（A组） + 3×22（安全/恢复/接口每项3轮） + 10（同凭证并发） + 10（预算并发） + 10×3（AI三类） = 176` 轮（并发两类按“轮”计，同凭证并发每轮含10个请求）。缺口与替代必须写在实际完成记录里，不补造。
+
+## 3. 就绪度（2026-12-14 实测能力）
+
+| 标记 | 含义 | 计数 |
+|---|---|---|
+| 本地 | 不依赖他人服务，本机可执行（A组） | 1 |
+| 可mock | 可在 mock 环境预跑，`formal` 必须 false，不计正式样本 | 9 |
+| 可real | 所需真实网络或依赖已实测可用 | 1 |
+| 待审批 | 依赖采购审批/发证 HTTP，当前返回503 | 2 |
+| 待链码 | 依赖业务链码 `chainpermit`，仓库尚无 `chaincode/` 目录 | 14 |
+| 待OrgS/OrgA | 依赖真实 OrgS/OrgA 连接与5/7号 real 联调 | 2 |
+
+阻塞依据（来源为各模块 README 与 network 文档，非我推测）：
+
+- 1号：mock 可用，Task/Plan 已实现；**审批 HTTP 仍503**；无真实 Gateway 时 real 健康503。
+- 3/4号：业务链码未交付，仓库无 `chaincode/`；采购/供应商/6号都注明“等待3号共享摘要函数合入”。
+- 5号：mock 只提供健康与固定报价；订单核验/确认/证据需 real OrgS。
+- 6号：mock 封套与真实 DeepSeek 已验证，Run 持久化已实现；执行工具需真实采购与供应商。
+- 7号：mock fixtures 已实现 MATCH/MISMATCH/MISSING 三态。
+- 2号：三组织、cpnetcheck、离线读写、双组织升级均已实测；业务链码仍待3/4号。
+
+**结论**：现在能预跑的只有 11 项（1 项本地 + 9 项 mock + 1 项 real），D5 真实闭环仍需 3/4号链码与1号审批路由。预跑结果不得写成正式样本，也不得写成“闭环通过”。
+
+## 4. 执行规则
+
+1. 每轮新 `runPrefix`，先生成最终快照再算摘要；不得沿用上一轮的任何业务ID，不得清库或重置凭证来续跑同一轮。
+2. 每轮先跑预跑，`formal=false`；正式轮次才允许 `formal=true`。mock 结果永远 `formal=false`。
+3. 失败轮次照常入库；UNKNOWN 必须追查，未追查完成标 `undetermined=true`，不得计入成功率。
+4. 与本模块无关的检查项写进 `notApplicable`，不要用空结果冒充通过。
+5. 只记录实际执行过的命令；未跑过写“待验证”，未联调写“待联调”。
+
+## 5. 当前状态（D2 收尾，2026-12-14）
+
+| 项 | 状态 |
+|---|---|
+| 用例ID与判定表 | 已完成（本文＋cases.json 1.1） |
+| 输入隔离与编号复用拦截 | 已完成（[ids.js](../lib/ids.js)） |
+| 结果JSON结构 | 已完成（[record.js](../lib/record.js)＋README §4） |
+| 摘要独立复算 | 已完成（`node scripts/selfcheck.js` 通过，项数见 README §2） |
+| 身份映射 | 2号已提供真实 canonicalIdentity（[identity-map](../../network/identities/identity-map.md)），已记入 .env.example |
+| A组结构与关键约束 | DDL内存库实测通过（11表/11条行为）；T1—T7事务已实现并跑通3轮预跑（`artifacts/prerun-01/CP-DB-001/`） |
+| 接口一致性核对（handoff §10.2） | 已完成静态核对，结果见 [api-conformance.md](api-conformance.md)；路径/方法无偏差，AC-01—AC-05 待责任人补样例与联调 |
+| 预跑脚本 | 已完成：`scripts/run-mock.js`；9项 ready-mock 已跑通（`artifacts/prerun-05/`），失败批次 prerun-01/02/03 保留；正式轮次仍待链码与审批 |
+| 正式实验 | 未开始，0 个真实轮次 |

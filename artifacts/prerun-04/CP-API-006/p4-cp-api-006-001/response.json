@@ -1,0 +1,58 @@
+{
+  "asSupervisor": {
+    "status": 404,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Operation not found.",
+        "retryable": false
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "asAgent": {
+    "status": 404,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Operation not found.",
+        "retryable": false
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "crossTask": {
+    "status": 404,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Task not found.",
+        "retryable": false
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "wrongRole": {
+    "status": 401,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "UNAUTHENTICATED",
+        "message": "Missing or invalid session.",
+        "retryable": false
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  }
+}

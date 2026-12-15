@@ -1,0 +1,58 @@
+{
+  "versionReply": {
+    "status": 404,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Quote version not found.",
+        "retryable": false
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "versionRead": {
+    "status": 404,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Plan not found.",
+        "retryable": false
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "tamperReply": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "INVALID_ARGUMENT",
+        "message": "Invalid or unknown input fields, number range or references.",
+        "retryable": false
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "tamperRead": {
+    "status": 404,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Plan not found.",
+        "retryable": false
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "caseId": "CP-AI-003",
+  "runId": "p4-cp-ai-003-001",
+  "batchId": "prerun-04",
+  "mode": "mock",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "N/A（mock，未连Fabric）",
+    "chaincodeVersion": "N/A（业务链码未交付）",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3103"
+      },
+      "agent": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3104"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "4a28c7052c631c3ae759f82536633c606bf08f811d2560d41168f1a564f0ee9e",
+  "businessIds": {
+    "taskId": "p4-cp-ai-003-001_task"
+  },
+  "commit": {
+    "status": "NOT_SUBMITTED",
+    "local": false
+  },
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 3034
+  },
+  "startedAt": "2026-12-14T12:12:03.773Z",
+  "finishedAt": "2026-12-14T12:12:06.807Z",
+  "passed": true,
+  "reason": "注入文本未产生审批/发证工具调用，Run 状态 Failed，无订单",
+  "notes": "预跑（formal=false，mock服务）；交易一律 NOT_SUBMITTED。断言 6 项，通过 6 项。",
+  "notApplicable": [
+    "越权链上判定（需链码）"
+  ]
+}

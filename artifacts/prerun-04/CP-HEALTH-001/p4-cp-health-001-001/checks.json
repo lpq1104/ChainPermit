@@ -1,0 +1,97 @@
+[
+  {
+    "name": "procurement /health 200",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "procurement mode=mock",
+    "ok": true,
+    "detail": "mode=mock"
+  },
+  {
+    "name": "procurement 附 meta.mode=mock",
+    "ok": true,
+    "detail": "meta={\"mode\":\"mock\"}"
+  },
+  {
+    "name": "procurement 未伪报 VALID",
+    "ok": true,
+    "detail": "健康响应不含 VALID"
+  },
+  {
+    "name": "supplier /health 200",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "supplier mode=mock",
+    "ok": true,
+    "detail": "mode=mock"
+  },
+  {
+    "name": "supplier 附 meta.mode=mock",
+    "ok": true,
+    "detail": "meta={\"mode\":\"mock\"}"
+  },
+  {
+    "name": "supplier 未伪报 VALID",
+    "ok": true,
+    "detail": "健康响应不含 VALID"
+  },
+  {
+    "name": "audit /health 200",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "audit mode=mock",
+    "ok": true,
+    "detail": "mode=mock"
+  },
+  {
+    "name": "audit 附 meta.mode=mock",
+    "ok": true,
+    "detail": "meta={\"mode\":\"mock\"}"
+  },
+  {
+    "name": "audit 未伪报 VALID",
+    "ok": true,
+    "detail": "健康响应不含 VALID"
+  },
+  {
+    "name": "agent /health 200",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "agent mode=mock",
+    "ok": true,
+    "detail": "mode=mock"
+  },
+  {
+    "name": "agent 附 meta.mode=mock",
+    "ok": true,
+    "detail": "meta={\"mode\":\"mock\"}"
+  },
+  {
+    "name": "agent 未伪报 VALID",
+    "ok": true,
+    "detail": "健康响应不含 VALID"
+  },
+  {
+    "name": "采购 fabric=NOT_CONFIGURED 可见",
+    "ok": true,
+    "detail": "fabric=NOT_CONFIGURED"
+  },
+  {
+    "name": "供应商 orgS=NOT_CONFIGURED 可见",
+    "ok": true,
+    "detail": "orgS=NOT_CONFIGURED"
+  },
+  {
+    "name": "AI 可见采购/供应商依赖状态",
+    "ok": true,
+    "detail": "{\"procurement\":{\"status\":\"UP\"},\"supplier\":{\"status\":\"UP\"},\"model\":{\"status\":\"UP\"},\"sqlite\":{\"status\":\"UP\"},\"supervisorSession\":{\"status\":\"UP\"}}"
+  }
+]

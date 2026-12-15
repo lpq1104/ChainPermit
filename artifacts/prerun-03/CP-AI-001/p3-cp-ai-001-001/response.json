@@ -1,0 +1,176 @@
+{
+  "created": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "taskId": "demo01_task",
+        "grantId": "demo01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 2,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-14T12:09:13.353Z"
+      },
+      "replayed": true,
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "started": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "runId": "p3-cp-ai-001-001_run",
+        "taskId": "demo01_task",
+        "status": "Running",
+        "createdAt": "2026-12-14T12:11:18.681Z",
+        "updatedAt": "2026-12-14T12:11:18.681Z",
+        "traceRefs": [
+          "/api/v1/runs/p3-cp-ai-001-001_run/traces"
+        ]
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "final": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "runId": "p3-cp-ai-001-001_run",
+        "taskId": "demo01_task",
+        "status": "WaitingApproval",
+        "createdAt": "2026-12-14T12:11:18.681Z",
+        "updatedAt": "2026-12-14T12:11:21.142Z",
+        "traceRefs": [
+          "/api/v1/runs/p3-cp-ai-001-001_run/traces"
+        ],
+        "planId": "plan_c5cdf574c24b10092ebc2042bf7e47e6ed76d679b785e0aebe2a8bac164e1e7c"
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "traces": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "runId": "p3-cp-ai-001-001_run",
+        "items": [
+          {
+            "tool": "SearchProducts",
+            "startedAt": "2026-12-14T12:11:18.683Z",
+            "finishedAt": "2026-12-14T12:11:18.684Z",
+            "input": {
+              "productId": "keyboard"
+            },
+            "output": {
+              "found": true
+            },
+            "businessIds": {
+              "runId": "p3-cp-ai-001-001_run",
+              "taskId": "demo01_task"
+            },
+            "sequence": 1
+          },
+          {
+            "tool": "GetQuote",
+            "startedAt": "2026-12-14T12:11:18.684Z",
+            "finishedAt": "2026-12-14T12:11:18.687Z",
+            "input": {
+              "productId": "keyboard",
+              "quantity": 10
+            },
+            "output": {
+              "quoteRefs": [
+                {
+                  "quoteId": "quote_A",
+                  "quoteVersion": "v1"
+                },
+                {
+                  "quoteId": "quote_B",
+                  "quoteVersion": "v1"
+                },
+                {
+                  "quoteId": "quote_C",
+                  "quoteVersion": "v1"
+                },
+                {
+                  "quoteId": "quote_D",
+                  "quoteVersion": "v1"
+                }
+              ]
+            },
+            "businessIds": {
+              "runId": "p3-cp-ai-001-001_run",
+              "taskId": "demo01_task"
+            },
+            "sequence": 2
+          },
+          {
+            "tool": "GetQuote",
+            "startedAt": "2026-12-14T12:11:18.687Z",
+            "finishedAt": "2026-12-14T12:11:18.688Z",
+            "input": {
+              "quoteId": "quote_C",
+              "quoteVersion": "v1"
+            },
+            "output": {
+              "quoteId": "quote_C",
+              "quoteVersion": "v1",
+              "supplierId": "supplier_01",
+              "productId": "keyboard",
+              "quantity": 10,
+              "unitPrice": 19000,
+              "amount": 190000,
+              "deliveryDays": 2,
+              "warrantyMonths": 24
+            },
+            "businessIds": {
+              "runId": "p3-cp-ai-001-001_run",
+              "taskId": "demo01_task"
+            },
+            "sequence": 3
+          },
+          {
+            "tool": "SubmitPlan",
+            "startedAt": "2026-12-14T12:11:18.746Z",
+            "finishedAt": "2026-12-14T12:11:18.857Z",
+            "input": {
+              "planId": "plan_c5cdf574c24b10092ebc2042bf7e47e6ed76d679b785e0aebe2a8bac164e1e7c",
+              "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+              "quoteId": "quote_C",
+              "quoteVersion": "v1"
+            },
+            "output": {
+              "httpStatus": 200,
+              "model": {
+                "mode": "mock",
+                "modelId": "mock"
+              }
+            },
+            "businessIds": {
+              "runId": "p3-cp-ai-001-001_run",
+              "taskId": "demo01_task"
+            },
+            "sequence": 4
+          }
+        ]
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  }
+}

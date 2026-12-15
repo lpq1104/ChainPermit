@@ -1,0 +1,67 @@
+{
+  "created": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "taskId": "p3-cp-ai-002-001_task",
+        "grantId": "p3-cp-ai-002-001_grant",
+        "requirementText": "采购10把键盘，1天内到货且保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 1,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-14T12:11:21.694Z"
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "started": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "runId": "p3-cp-ai-002-001_run",
+        "taskId": "p3-cp-ai-002-001_task",
+        "status": "Running",
+        "createdAt": "2026-12-14T12:11:21.697Z",
+        "updatedAt": "2026-12-14T12:11:21.697Z",
+        "traceRefs": [
+          "/api/v1/runs/p3-cp-ai-002-001_run/traces"
+        ]
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "final": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "runId": "p3-cp-ai-002-001_run",
+        "taskId": "p3-cp-ai-002-001_task",
+        "status": "NoSolution",
+        "createdAt": "2026-12-14T12:11:21.697Z",
+        "updatedAt": "2026-12-14T12:11:21.702Z",
+        "traceRefs": [
+          "/api/v1/runs/p3-cp-ai-002-001_run/traces"
+        ],
+        "reason": "所有报价均未满足全部采购约束",
+        "unmetConstraints": [
+          "maxDeliveryDays",
+          "minWarrantyMonths"
+        ]
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  }
+}

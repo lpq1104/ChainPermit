@@ -1,0 +1,14 @@
+{
+  "task": {
+    "taskId": "demo01_task",
+    "grantId": "demo01_grant",
+    "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+    "productId": "keyboard",
+    "quantity": 10,
+    "budgetLimit": 200000,
+    "maxDeliveryDays": 2,
+    "minWarrantyMonths": 24,
+    "preference": "FASTEST_DELIVERY"
+  },
+  "runId": "p3-cp-ai-001-001_run"
+}

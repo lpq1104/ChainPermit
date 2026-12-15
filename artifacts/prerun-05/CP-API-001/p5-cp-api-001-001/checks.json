@@ -1,0 +1,32 @@
+[
+  {
+    "name": "创建任务 200",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "同 taskId 同输入 replayed=true",
+    "ok": true,
+    "detail": "status=200 replayed=true"
+  },
+  {
+    "name": "同 taskId 改预算 409/IDEMPOTENCY_CONFLICT",
+    "ok": true,
+    "detail": "status=409 code=IDEMPOTENCY_CONFLICT"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 body={\"ok\":true,\"data\":{\"planId\":\"p5-cp-api-001-001_plan\",\"planSnapshot\":{\"schemaVersion\":1,\"taskId\":\"demo01_task\",\"grantId\":\"demo01_grant\",\"quoteId\":\"quote_C\",\"quot"
+  },
+  {
+    "name": "同 planId 同输入 replayed=true",
+    "ok": true,
+    "detail": "status=200 replayed=true"
+  },
+  {
+    "name": "同 planId 改输入 409/IDEMPOTENCY_CONFLICT",
+    "ok": true,
+    "detail": "status=409 code=IDEMPOTENCY_CONFLICT"
+  }
+]

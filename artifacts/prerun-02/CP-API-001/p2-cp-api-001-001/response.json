@@ -1,0 +1,151 @@
+{
+  "first": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "taskId": "demo01_task",
+        "grantId": "demo01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 2,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-14T12:09:13.353Z"
+      },
+      "replayed": true,
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "replay": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "taskId": "demo01_task",
+        "grantId": "demo01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 2,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-14T12:09:13.353Z"
+      },
+      "replayed": true,
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "conflict": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "IDEMPOTENCY_CONFLICT",
+        "message": "Task input differs from the original.",
+        "retryable": false
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "planFirst": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "planId": "p2-cp-api-001-001_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "demo01_task",
+          "grantId": "demo01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+        "rationale": "C满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ],
+        "schemaVersion": 1,
+        "status": "PendingApproval",
+        "createdAt": "2026-12-14T12:10:45.165Z"
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "planReplay": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "planId": "p2-cp-api-001-001_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "demo01_task",
+          "grantId": "demo01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+        "rationale": "C满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ],
+        "schemaVersion": 1,
+        "status": "PendingApproval",
+        "createdAt": "2026-12-14T12:10:45.165Z"
+      },
+      "replayed": true,
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "planConflict": {
+    "status": 409,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "IDEMPOTENCY_CONFLICT",
+        "message": "Plan input differs from the original.",
+        "retryable": false
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  }
+}

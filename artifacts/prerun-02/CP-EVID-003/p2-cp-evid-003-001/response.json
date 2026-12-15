@@ -1,0 +1,68 @@
+{
+  "list": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+        "items": [
+          {
+            "kind": "QUOTE_SNAPSHOT",
+            "evidenceId": "demo01_quote_snapshot",
+            "expectedHash": "b1a6c370021ba1753d53f4a93532c787e2ae27d74e397d3234ccb615e4bf747a",
+            "registrantIdentity": "x509::CN=orgs-supplier-01::CN=orgs-ca",
+            "createTxId": "example_quote_tx",
+            "result": "REGISTERED"
+          },
+          {
+            "kind": "AGENT_TRACE",
+            "result": "MISSING",
+            "reason": "EVIDENCE_NOT_REGISTERED"
+          },
+          {
+            "kind": "EXECUTION_LOG",
+            "result": "MISSING",
+            "reason": "EVIDENCE_NOT_REGISTERED"
+          }
+        ],
+        "source": {
+          "org": "OrgA",
+          "peerAlias": "mock-orga",
+          "checkedAt": "2026-12-14T12:10:45.222Z"
+        }
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "verify": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "evidenceId": "demo01_quote_snapshot",
+        "expectedHash": "b1a6c370021ba1753d53f4a93532c787e2ae27d74e397d3234ccb615e4bf747a",
+        "result": "MISSING",
+        "reason": "CONTENT_NOT_PROVIDED"
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  },
+  "missingOrder": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "INVALID_ARGUMENT",
+        "message": "INVALID_ARGUMENT",
+        "retryable": false
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  }
+}

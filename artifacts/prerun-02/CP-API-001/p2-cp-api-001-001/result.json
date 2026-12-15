@@ -1,0 +1,58 @@
+{
+  "caseId": "CP-API-001",
+  "runId": "p2-cp-api-001-001",
+  "batchId": "prerun-02",
+  "mode": "mock",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "N/A（mock，未连Fabric）",
+    "chaincodeVersion": "N/A（业务链码未交付）",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3103"
+      },
+      "agent": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3104"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "83d7b74579209a0840325e94e5c83fe55ce22a801b2613d66351bf60dafe6252",
+  "businessIds": {
+    "taskId": "demo01_task",
+    "planId": "p2-cp-api-001-001_plan"
+  },
+  "commit": {
+    "status": "NOT_SUBMITTED",
+    "local": false
+  },
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 18
+  },
+  "startedAt": "2026-12-14T12:10:45.150Z",
+  "finishedAt": "2026-12-14T12:10:45.168Z",
+  "passed": true,
+  "reason": "Task/Plan 同输入重放 replayed=true，改输入均 409 IDEMPOTENCY_CONFLICT，未新增对象",
+  "notes": "预跑（formal=false，mock服务）；交易一律 NOT_SUBMITTED。断言 6 项，通过 6 项。",
+  "notApplicable": [
+    "链上写入"
+  ]
+}
