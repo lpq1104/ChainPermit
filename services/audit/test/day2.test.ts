@@ -223,7 +223,10 @@ test("前端预检免令牌，只有配置的来源可以跨域读取", async (t
 });
 
 test("模拟依赖故障和未连接的 real 模式均返回 503，禁止回退模拟成功", async (t) => {
-  for (const options of [{ MOCK_SCENARIO: "unavailable" }, { SERVICE_MODE: "real" }]) {
+  // 即使开发机已接通生产配置，默认自测也不读取真实身份。
+  for (const options of [{ MOCK_SCENARIO: "unavailable" }, {
+    SERVICE_MODE: "real", ORGA_CONNECTION_PROFILE: "fixtures/nonexistent/orga.json",
+  }]) {
     const { request, verify } = await start(t, options);
     const health = await request("/health", 503, {}, "");
     assert.equal(health.error.code, "DEPENDENCY_UNAVAILABLE");
@@ -237,5 +240,40 @@ test("模拟依赖故障和未连接的 real 模式均返回 503，禁止回退�
       assert.equal(response.error.code, "DEPENDENCY_UNAVAILABLE");
       assert.ok(!("data" in response));
     }
+  }
+});
+
+test("重放交给 8、9 号的 16 组 HTTP 样例，逐项比对状态、业务字段和错误码", async t => {
+  type Sample = {
+    scenario: "normal" | "unavailable" | "missing-approval";
+    session: "none" | "auditor" | "supervisor";
+    request: { path: string; method: string; body?: object };
+    status: number;
+    response: { data?: { source?: { checkedAt: string } }; error?: { message: string } };
+  };
+  const samples: Sample[] = JSON.parse(readFileSync(new URL("./day2-examples.json", import.meta.url), "utf8")).cases;
+  assert.equal(samples.length, 16);
+  const clients = {
+    normal: await start(t),
+    "missing-approval": await start(t, { MOCK_SCENARIO: "missing-approval" }),
+    unavailable: await start(t, { MOCK_SCENARIO: "unavailable" }),
+  };
+  const tokens = { none: "", auditor, supervisor };
+  for (const sample of samples) {
+    const { method, body, path } = sample.request;
+    const actual = await clients[sample.scenario].request(path, sample.status, {
+      method, ...(body && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),
+    }, tokens[sample.session]);
+    const expected = sample.response;
+    if (expected.data?.source) {
+      assert.equal(new Date(actual.data.source.checkedAt).toISOString(), actual.data.source.checkedAt);
+      expected.data.source.checkedAt = actual.data.source.checkedAt;
+    }
+    if (expected.error) {
+      // 文案可以更新，错误码和可重试性必须保持不变。
+      assert.ok(typeof actual.error.message === "string" && actual.error.message.trim());
+      expected.error.message = actual.error.message;
+    }
+    assert.deepEqual(actual, expected);
   }
 });

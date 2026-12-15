@@ -1,8 +1,25 @@
 # ChainPermit · 7 号审计模块
 
-第二天已提供本地 HTTP 服务、原始字节核验和三份可重建的 JSON 清单。数据来自 `fixtures/ledger.json`，响应标记为 `meta.mode = "mock"`，来源为 `mock-orga`。真实 OrgA 连接和采购停服实验待联调。
+审计服务提供只读订单追溯、五类历史、证据清单、原始字节核验和快照对比。默认使用 `mock`，通过 `SERVICE_MODE=real` 选择 OrgA Gateway。两种模式走同一套关联与核验逻辑。已在测试端点验证 TLS 和签名调用，团队网络与真实采购停服实验待联调。
 
-## 第二天手动严格验收
+**首次验收从[严格验收与联调手册](ACCEPTANCE.md)开始。** 旧版 24 项回归已纳入当前 50 项测试。接口样例和双终端复核见下文，机制说明与证据索引见[7 号报告素材](../../docs/report/7号_wzm.md)。
+
+| 命令 | 用途 |
+|---|---|
+| `npm run setup:dev`、`npm run serve` | 首次生成本机令牌，随后启动 3103 HTTP 服务。已有 .env 会保留 |
+| `npm run check:profile` | 读取两份公开 JSON，不访问证书或节点 |
+| `npm run check:orga` | 加载本机审计身份，用自检链码核对 OrgA、身份和角色 |
+| `npm run check:ledger` | 在身份核对通过后只读探测业务链码 |
+| `npm run check:grant -- <grantId>` | 在真实网络核对 3 号已有授权及其历史，无须先有订单 |
+| `npm run check:authorization -- <副本根目录>` | 独立可选测试，使用已编译的 3 号链码与内存账本。见手册第 7 节 |
+| `npm run snapshot -- <orderId>` | 按当前模式独立查询并生成新快照，输出文件路径 |
+| `npm run compare -- <before> <after>` | 对比同一订单两次独立采集的五类对象、历史、证据与核验结果 |
+| `npm run compare -- <snapshot> <purchase.json> --purchase` | 将外部采购响应与审计订单离线比对 |
+| `npm run check:examples` | 在临时端口重放 16 组 HTTP 样例 |
+| `npm start -- EX001`、`npm run export -- EX001` | 仅演示本地样例，运行后退出。真实模式下拒绝运行 |
+
+<a id="第二天手动严格验收"></a>
+## 本地 Mock 手动严格验收
 
 以下命令在 PowerShell 里执行，两个终端都从仓库的 `services/audit` 目录开始。新检出先运行 `npm.cmd ci --ignore-scripts --no-fund --no-audit`。已安装过依赖可直接从第 1 步开始。
 
@@ -13,7 +30,7 @@ npm.cmd test
 npm.cmd run export -- EX001
 ```
 
-通过标准为严格类型检查成功，`pass 24`、`fail 0`、`skipped 0`。第二条命令会更新本地 `output/` 下的三份清单，可单独运行。清单的 `data` 保留五类记录、历史和查询来源，`evidence` 包含登记人、材料编号、版本、登记交易、算法与核验结果。
+通过标准为严格类型检查成功，`pass 50`、`fail 0`、`skipped 0`。第二条命令会更新本地 `output/` 下的三份清单，可单独运行。清单的 `data` 保留五类记录、历史和查询来源，`evidence` 包含登记人、材料编号、版本、登记交易、算法与核验结果。
 
 | 验收 | 输入与文件 | 实测结果 |
 |---|---|---|
@@ -215,7 +232,7 @@ $again.data.history.Count
 npm.cmd test
 ```
 
-预期为 `True`、`True`、`5`，全套测试统计 `pass 24`、`fail 0`、`skipped 0`。重查时 `checkedAt` 随本次查询更新。
+预期为 `True`、`True`、`5`，全套测试统计 `pass 50`、`fail 0`、`skipped 0`。重查时 `checkedAt` 随本次查询更新。
 
 ## 第一天实测记录
 
@@ -230,7 +247,7 @@ npm.cmd test
 
 ## 后续联调
 
-下一步将模拟数据源接到 OrgA 的真实查询与证据登记，按实际节点来源复测。[统一接口契约 A6](../../docs/api-contract.md) · [7 号工作要求](../../docs/成员工作要求/7号_wzm_工作要求.md)
+下一步在团队环境验证 OrgA 只读查询与材料比对。登记由主管或供应商执行。[统一接口契约 A6](../../docs/api-contract.md) · [7 号工作要求](../../docs/成员工作要求/7号_wzm_工作要求.md)
 
 | 需要对接 | 已确定的输入 | 实际联调时要验证的事 |
 |---|---|---|
