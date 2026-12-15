@@ -1,0 +1,43 @@
+supervisor CreateGrant {"grantId":"auth_4b6927a2c222_grant","taskId":"auth_4b6927a2c222_task","agentIdentity":"<orgp-agent-01>","allowedSuppliers":["supplier_01"],"allowedActions":["CREATE_ORDER"],"policyVersion":"v1","budgetLimit":200000}
+[34m2026-12-15 11:17:34.502 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [0a03347d2ef41eec81b7563ea5891419f44828cca750623646d511541655d30a] committed with status (VALID) at peer0.orgs.example.com:9051
+[34m2026-12-15 11:17:34.507 UTC 0002 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [0a03347d2ef41eec81b7563ea5891419f44828cca750623646d511541655d30a] committed with status (VALID) at peer0.orgp.example.com:7051
+agent QueryGrant {"grantId":"auth_4b6927a2c222_grant"}
+{"schemaVersion":1,"createTxId":"0a03347d2ef41eec81b7563ea5891419f44828cca750623646d511541655d30a","grantId":"auth_4b6927a2c222_grant","taskId":"auth_4b6927a2c222_task","agentIdentity":"<orgp-agent-01>","allowedSuppliers":["supplier_01"],"allowedActions":["CREATE_ORDER"],"budgetLimit":200000,"policyVersion":"v1","principalId":"<orgp-supervisor>","budgetUsed":0,"status":"Active"}
+supervisor ApprovePlan {"approvalId":"auth_4b6927a2c222_approval","grantId":"auth_4b6927a2c222_grant","planSnapshot":{"schemaVersion":1,"taskId":"auth_4b6927a2c222_task","grantId":"auth_4b6927a2c222_grant","quoteId":"quote_C","quoteVersion":"v1","supplierId":"supplier_01","productId":"keyboard","quantity":10,"unitPrice":19000,"amount":190000,"deliveryDays":2,"warrantyMonths":24},"planHash":"c3cb821ada45eb9de5e24f38d4e689ef3df1fc4ac7ed8abbae7692947b159731"}
+[34m2026-12-15 11:17:37.394 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [c2d79ca96388ea287d666875f35cc7438a2fa1f62e901013afb84ec82e7e50b2] committed with status (VALID) at peer0.orgs.example.com:9051
+[34m2026-12-15 11:17:37.394 UTC 0002 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [c2d79ca96388ea287d666875f35cc7438a2fa1f62e901013afb84ec82e7e50b2] committed with status (VALID) at peer0.orgp.example.com:7051
+agent IssuePermit {"approvalId":"auth_4b6927a2c222_approval"}
+agent IssuePermit rejected with FORBIDDEN
+supervisor IssuePermit {"approvalId":"auth_4b6927a2c222_approval"}
+supervisor IssuePermit {"approvalId":"auth_4b6927a2c222_approval"}
+[34m2026-12-15 11:17:40.499 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [1d90e7a58b22d5d9e580e1985c953df1722face35b20a195affe5e1a632097e8] committed with status (VALID) at peer0.orgp.example.com:7051
+[34m2026-12-15 11:17:40.501 UTC 0002 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [1d90e7a58b22d5d9e580e1985c953df1722face35b20a195affe5e1a632097e8] committed with status (VALID) at peer0.orgs.example.com:9051
+supervisor QueryApproval {"approvalId":"auth_4b6927a2c222_approval"}
+2026-12-15 11:17:40.499 UTC 0001 INFO [chaincodeCmd] ClientWait -> txid [1654647004ec6ffcd8834af19e6d83e6e24ce97a0c2132f58f38b5db803ed2da] committed with status (MVCC_READ_CONFLICT) at peer0.orgp.example.com:7051
+2026-12-15 11:17:40.501 UTC 0002 INFO [chaincodeCmd] ClientWait -> txid [1654647004ec6ffcd8834af19e6d83e6e24ce97a0c2132f58f38b5db803ed2da] committed with status (MVCC_READ_CONFLICT) at peer0.orgs.example.com:9051
+Error: transaction invalidated with status (MVCC_READ_CONFLICT) - proposal response: <nil>
+
+{"schemaVersion":1,"createTxId":"c2d79ca96388ea287d666875f35cc7438a2fa1f62e901013afb84ec82e7e50b2","approvalId":"auth_4b6927a2c222_approval","grantId":"auth_4b6927a2c222_grant","planSnapshot":{"schemaVersion":1,"taskId":"auth_4b6927a2c222_task","grantId":"auth_4b6927a2c222_grant","quoteId":"quote_C","quoteVersion":"v1","supplierId":"supplier_01","productId":"keyboard","quantity":10,"unitPrice":19000,"amount":190000,"deliveryDays":2,"warrantyMonths":24},"planHash":"c3cb821ada45eb9de5e24f38d4e689ef3df1fc4ac7ed8abbae7692947b159731","supplierId":"supplier_01","amount":190000,"approverIdentity":"<orgp-supervisor>","permitId":"p_303d9f95e5f02b76994b7cd2b2ad4ee35950baf3a57a31b8143e1dc3dd894a35","status":"Approved","lastTxId":"1d90e7a58b22d5d9e580e1985c953df1722face35b20a195affe5e1a632097e8"}
+supervisor IssuePermit {"approvalId":"auth_4b6927a2c222_approval"}
+[34m2026-12-15 11:17:43.512 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [d81d68414471910e3be3b5cb68831c5de30d351baf7eeced2fce28a5f27f78dc] committed with status (VALID) at peer0.orgp.example.com:7051
+[34m2026-12-15 11:17:43.513 UTC 0002 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [d81d68414471910e3be3b5cb68831c5de30d351baf7eeced2fce28a5f27f78dc] committed with status (VALID) at peer0.orgs.example.com:9051
+agent QueryPermit {"permitId":"p_303d9f95e5f02b76994b7cd2b2ad4ee35950baf3a57a31b8143e1dc3dd894a35"}
+{"schemaVersion":1,"createTxId":"1d90e7a58b22d5d9e580e1985c953df1722face35b20a195affe5e1a632097e8","permitId":"p_303d9f95e5f02b76994b7cd2b2ad4ee35950baf3a57a31b8143e1dc3dd894a35","approvalId":"auth_4b6927a2c222_approval","grantId":"auth_4b6927a2c222_grant","agentIdentity":"<orgp-agent-01>","supplierId":"supplier_01","action":"CREATE_ORDER","planHash":"c3cb821ada45eb9de5e24f38d4e689ef3df1fc4ac7ed8abbae7692947b159731","amount":190000,"executionId":"","status":"Active"}
+auditor QueryHistory {"type":"Permit","id":"p_303d9f95e5f02b76994b7cd2b2ad4ee35950baf3a57a31b8143e1dc3dd894a35"}
+{"items":[{"txId":"1d90e7a58b22d5d9e580e1985c953df1722face35b20a195affe5e1a632097e8","isDelete":false,"value":{"schemaVersion":1,"createTxId":"1d90e7a58b22d5d9e580e1985c953df1722face35b20a195affe5e1a632097e8","permitId":"p_303d9f95e5f02b76994b7cd2b2ad4ee35950baf3a57a31b8143e1dc3dd894a35","approvalId":"auth_4b6927a2c222_approval","grantId":"auth_4b6927a2c222_grant","agentIdentity":"<orgp-agent-01>","supplierId":"supplier_01","action":"CREATE_ORDER","planHash":"c3cb821ada45eb9de5e24f38d4e689ef3df1fc4ac7ed8abbae7692947b159731","amount":190000,"executionId":"","status":"Active"}}]}
+auditor ListRecords {"type":"Grant","limit":1}
+{"items":[{"schemaVersion":1,"createTxId":"0a03347d2ef41eec81b7563ea5891419f44828cca750623646d511541655d30a","grantId":"auth_4b6927a2c222_grant","taskId":"auth_4b6927a2c222_task","agentIdentity":"<orgp-agent-01>","allowedSuppliers":["supplier_01"],"allowedActions":["CREATE_ORDER"],"budgetLimit":200000,"policyVersion":"v1","principalId":"<orgp-supervisor>","budgetUsed":0,"status":"Active"}],"bookmark":"AGdyYW50AGF1dGhfNmRiMGIyZGU3NDlhX2dyYW50AA"}
+auditor ListRecords {"type":"Grant","limit":1,"bookmark":"AGdyYW50AGF1dGhfNmRiMGIyZGU3NDlhX2dyYW50AA"}
+{"items":[{"schemaVersion":1,"createTxId":"b42fd09faff18a451aea83b2bf253c65d75895e383a106dbf18258b683c124f7","grantId":"auth_6db0b2de749a_grant","taskId":"auth_6db0b2de749a_task","agentIdentity":"<orgp-agent-01>","allowedSuppliers":["supplier_01"],"allowedActions":["CREATE_ORDER"],"budgetLimit":200000,"policyVersion":"v1","principalId":"<orgp-supervisor>","budgetUsed":0,"status":"Revoked","lastTxId":"1dfb1452eaf5e8b87e3e10c3369fc7bcfa83b36c3bd4fa4a8c8c99a412793d6e"}],"bookmark":""}
+supervisor RevokePermit {"permitId":"p_303d9f95e5f02b76994b7cd2b2ad4ee35950baf3a57a31b8143e1dc3dd894a35"}
+[34m2026-12-15 11:17:47.673 UTC 0001 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [463a326b78551ab55689cb6cb3c0279c85e21ff05b0fc1f74156ab6d6b6444f7] committed with status (VALID) at peer0.orgp.example.com:7051
+[34m2026-12-15 11:17:47.712 UTC 0002 INFO[0m [chaincodeCmd] [34;1mClientWait[0m -> txid [463a326b78551ab55689cb6cb3c0279c85e21ff05b0fc1f74156ab6d6b6444f7] committed with status (VALID) at peer0.orgs.example.com:9051
+supervisor RevokeGrant {"grantId":"auth_4b6927a2c222_grant"}
+Error: timed out waiting for txid on all peers - proposal response: <nil>
+
+UNKNOWN RevokeGrant, reconciling original grant without resubmission
+auditor QueryGrant {"grantId":"auth_4b6927a2c222_grant"}
+{"schemaVersion":1,"createTxId":"0a03347d2ef41eec81b7563ea5891419f44828cca750623646d511541655d30a","grantId":"auth_4b6927a2c222_grant","taskId":"auth_4b6927a2c222_task","agentIdentity":"<orgp-agent-01>","allowedSuppliers":["supplier_01"],"allowedActions":["CREATE_ORDER"],"budgetLimit":200000,"policyVersion":"v1","principalId":"<orgp-supervisor>","budgetUsed":0,"status":"Revoked","lastTxId":"c2f679999221159560859be4ad75b0b57145a79568863327feb5b2f9f10cae5f"}
+The expression evaluated to a falsy value:
+
+  assert.ok(recovered.lastTxId && err.stderr.includes(recovered.lastTxId))

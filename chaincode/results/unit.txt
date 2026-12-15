@@ -1,0 +1,34 @@
+
+> chainpermit@1.0.0 test
+> npm run build && node --test test/*.test.cjs
+
+
+> chainpermit@1.0.0 prebuild
+> node scripts/prepare.cjs
+
+
+> chainpermit@1.0.0 build
+> tsc -p tsconfig.json
+
+✔ shared fixture and fresh IDs match the independent member 9 implementation (4.3891ms)
+✔ certificate identity, MSP, role and mapped supplier must agree (0.4844ms)
+✔ shim accepts only a named transaction and exactly one JSON argument (1.7485ms)
+✔ invalid grant inputs, identity aliases and duplicate permissions rejected (2.1481ms)
+✔ only the owning supervisor writes, including replay (1.9255ms)
+✔ snapshot rejects unsafe arithmetic, extra fields and mismatched task, supplier, hash or budget (1.103ms)
+✔ concurrent proposals read both keys, only one simulated commit wins (0.8372ms)
+✔ failed second write leaves no committed approval link; retry succeeds (0.387ms)
+✔ revocation blocks new approval and issuance including a stale proposal (0.3941ms)
+✔ immutable input replay never resets links or revoked status (1.3781ms)
+✔ member 4 mock consumed state and budget preserved across retries (0.6807ms)
+✔ pagination, cursor scope, history order, deletion marker and invalid filters (1.6423ms)
+✔ supplier access is derived from an actual order, not the grant allowlist (1.1396ms)
+✔ evidence ownership, unique ID, ordered association and invalid parent references (4.4914ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 605.5528
