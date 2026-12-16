@@ -43,6 +43,12 @@ const pollError = ref('')
 const lastMetaMode = ref<'' | 'mock' | 'real'>('')
 const pollFailures = ref(0)
 
+// Task / Plan 请求序号：后发请求使在途响应过期，避免慢速自动恢复覆盖用户的新查询，
+// 也避免清除保存的 ID 后旧响应把 ID 写回本地。
+let taskSeq = 0
+let planSeq = 0
+let followedPlanId = ''
+
 function newRunId() {
   return `run_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`
 }
@@ -50,6 +56,20 @@ function newRunId() {
 function noteMode(res: ApiSuccess<unknown>) {
   const mode = res.meta?.mode
   if (mode === 'mock' || mode === 'real') lastMetaMode.value = mode
+}
+
+/** Run 返回的 planId 变化时同步 Plan 输入框：用户手工改过的值不覆盖；
+ *  上一条自动跟随的方案已不属于新目标时清除，避免误读成当前 Run 的方案。 */
+function followRunPlan(next?: string) {
+  const id = next ?? ''
+  if (id === followedPlanId) return
+  const prev = followedPlanId
+  if (!planIdInput.value || planIdInput.value === prev) planIdInput.value = id
+  followedPlanId = id
+  if (plan.value && plan.value.planId === prev && prev !== id) {
+    plan.value = null
+    planError.value = ''
+  }
 }
 
 function applyRun(runId: string, data: Run): boolean {
@@ -60,7 +80,7 @@ function applyRun(runId: string, data: Run): boolean {
     return false
   }
   run.value = data
-  if (data.planId && !planIdInput.value) planIdInput.value = data.planId
+  followRunPlan(data.planId)
   // 成功取到该 Run（runId+taskId 匹配）即确认：清除未确认尝试、更新已确认记录，
   // 不依赖临时待查横幅（刷新后横幅会丢，恢复记录不会）。
   confirmRun(runId, data.taskId)
@@ -133,17 +153,20 @@ function readTaskInput(): TaskInput | null {
   }
 }
 
-/** 采纳 Task 响应：taskId 必须与请求一致；成功后带入 Run 表单并保存业务 ID。 */
-function applyTask(taskId: string, data: Task, syncRunForm = true): boolean {
+/** 采纳 Task 响应：taskId 必须与请求一致。manual=true（用户创建/查询）回填表单并保存；
+ *  manual=false（刷新恢复）只更新展示，不覆盖用户正在编辑的输入。 */
+function applyTask(taskId: string, data: Task, manual = true): boolean {
   if (data.taskId !== taskId) {
     taskError.value = `响应的 taskId（${data.taskId}）与请求（${taskId}）不一致，已忽略该响应`
     return false
   }
   task.value = data
   taskError.value = ''
-  taskForm.taskId = taskId
-  if (syncRunForm) taskIdInput.value = taskId
-  saveTask(taskId)
+  if (manual) {
+    taskForm.taskId = taskId
+    taskIdInput.value = taskId
+    saveTask(taskId)
+  }
   return true
 }
 
@@ -152,52 +175,71 @@ async function onCreateTask() {
   taskError.value = ''
   const input = readTaskInput()
   if (!input) return
+  const seq = ++taskSeq
   taskBusy.value = true
   try {
     const res = await procurementApi.createTask(input)
+    if (seq !== taskSeq) return
     noteMode(res)
     applyTask(input.taskId, res.data)
   } catch (err) {
+    if (seq !== taskSeq) return
     taskError.value = describeError(err, '采购服务')
   } finally {
-    taskBusy.value = false
+    if (seq === taskSeq) taskBusy.value = false
+  }
+}
+
+/** 查询 Task：manual=true 为用户操作，占用 busy、清空旧错误并回填表单；manual=false 为刷新恢复，
+ *  只按原 ID 查询，不阻塞也不覆盖用户随后发起的查询或编辑。 */
+async function loadTask(taskId: string, manual = true) {
+  const seq = ++taskSeq
+  if (manual) {
+    taskBusy.value = true
+    taskError.value = ''
+  }
+  try {
+    const res = await procurementApi.getTask(taskId)
+    if (seq !== taskSeq) return
+    noteMode(res)
+    applyTask(taskId, res.data, manual)
+  } catch (err) {
+    if (seq !== taskSeq) return
+    taskError.value = describeError(err, '采购服务')
+    if (manual && err instanceof ApiError && err.httpStatus === 404) {
+      taskError.value += '（当前查询未查到；可先创建该 Task，或确认编号与所属主管）'
+    }
+  } finally {
+    if (manual && seq === taskSeq) taskBusy.value = false
   }
 }
 
 async function onQueryTask() {
   if (taskBusy.value) return
-  taskError.value = ''
   const taskId = taskForm.taskId.trim()
   if (!BUSINESS_ID_RE.test(taskId)) {
     taskError.value = 'INVALID_ARGUMENT：taskId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
     return
   }
-  taskBusy.value = true
-  try {
-    const res = await procurementApi.getTask(taskId)
-    noteMode(res)
-    applyTask(taskId, res.data)
-  } catch (err) {
-    taskError.value = describeError(err, '采购服务')
-    if (err instanceof ApiError && err.httpStatus === 404) {
-      taskError.value += '（当前查询未查到；可先创建该 Task，或确认编号与所属主管）'
-    }
-  } finally {
-    taskBusy.value = false
-  }
+  await loadTask(taskId, true)
 }
 
-/** 按 A4 GET /plans/:planId 查询方案；只读，不审批、不发证、不消费。 */
-async function loadPlan(planId: string) {
+/** 按 A4 GET /plans/:planId 查询方案；只读，不审批、不发证、不消费。
+ *  manual=false 为刷新或 mock 审批后的自动同步：不占用 busy，也不覆盖用户的新查询。 */
+async function loadPlan(planId: string, manual = true) {
   const id = planId.trim()
   if (!BUSINESS_ID_RE.test(id)) {
     planError.value = 'INVALID_ARGUMENT：planId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
     return
   }
-  planBusy.value = true
-  planError.value = ''
+  const seq = ++planSeq
+  if (manual) {
+    planBusy.value = true
+    planError.value = ''
+  }
   try {
     const res = await procurementApi.getPlan(id)
+    if (seq !== planSeq) return
     noteMode(res)
     if (res.data.planId !== id) {
       planError.value = `响应的 planId（${res.data.planId}）与请求（${id}）不一致，已忽略该响应`
@@ -207,12 +249,13 @@ async function loadPlan(planId: string) {
     planIdInput.value = id
     savePlan(id)
   } catch (err) {
+    if (seq !== planSeq) return
     planError.value = describeError(err, '采购服务')
     if (err instanceof ApiError && err.httpStatus === 404) {
       planError.value += '（未查到该方案；Run 可能尚未提交 Plan，或编号有误）'
     }
   } finally {
-    planBusy.value = false
+    if (manual && seq === planSeq) planBusy.value = false
   }
 }
 
@@ -224,18 +267,21 @@ function onOpenRunPlan() {
   if (run.value?.planId && !planBusy.value) void loadPlan(run.value.planId)
 }
 
-async function loadSavedTask(taskId: string, syncRunForm: boolean) {
-  try {
-    const res = await procurementApi.getTask(taskId)
-    noteMode(res)
-    applyTask(taskId, res.data, syncRunForm)
-  } catch (err) {
-    taskError.value = describeError(err, '采购服务')
-  }
-}
-
 function onClearSession() {
   clearSession()
+  // 使在途 Task / Plan / Run 查询与轮询过期：清除后旧响应不得把业务 ID 写回本地。
+  taskSeq++
+  planSeq++
+  querySeq++
+  cancelPoll()
+  busy.value = false
+  taskBusy.value = false
+  planBusy.value = false
+  followedPlanId = ''
+  pendingInfo.value = null
+  errorMsg.value = ''
+  pollError.value = ''
+  pollFailures.value = 0
   task.value = null
   plan.value = null
   planIdInput.value = ''
@@ -283,7 +329,7 @@ async function refreshRun(runId: string) {
   } finally {
     if (seq === querySeq) busy.value = false
   }
-  schedulePoll(runId)
+  if (seq === querySeq) schedulePoll(runId)
 }
 
 // Run 异步执行：Running 期间按 agent 服务同款 2 秒节奏静默轮询，
@@ -318,7 +364,7 @@ async function pollRun(runId: string) {
       pollError.value = '自动轮询已连续失败 3 次，当前显示的可能是上次成功查询的结果，可点击“刷新”重试。'
     }
   }
-  schedulePoll(runId)
+  if (seq === querySeq) schedulePoll(runId)
 }
 
 async function onStart() {
@@ -400,19 +446,23 @@ function onSubmit() {
 
 async function onSimulateApproval() {
   if (!run.value) return
+  const seq = ++querySeq
   busy.value = true
   errorMsg.value = ''
   try {
     const res = await simulateApproval(run.value.runId)
+    if (seq !== querySeq) return
     noteMode(res)
     run.value = res.data
-    await loadTraces(run.value.runId, ++querySeq)
+    await loadTraces(res.data.runId, seq)
+    if (seq !== querySeq) return
     // 模拟审批仅用于 mock 演示：若已加载该方案，按原 planId 重新查询以同步状态。
-    if (run.value.planId && plan.value?.planId === run.value.planId) void loadPlan(run.value.planId)
+    if (run.value.planId && plan.value?.planId === run.value.planId) void loadPlan(run.value.planId, false)
   } catch (err) {
+    if (seq !== querySeq) return
     applyError(err)
   } finally {
-    busy.value = false
+    if (seq === querySeq) busy.value = false
   }
 }
 
@@ -497,7 +547,7 @@ onMounted(() => {
     taskForm.taskId = session.taskId
     // 有已保存的 Run 时以 Run 的 taskId 为准填表单，避免覆盖正在恢复的运行。
     if (!ids) taskIdInput.value = session.taskId
-    void loadSavedTask(session.taskId, !ids)
+    void loadTask(session.taskId, false)
   }
   if (ids) {
     runIdInput.value = ids.runId
@@ -506,7 +556,7 @@ onMounted(() => {
   }
   if (session.planId) {
     planIdInput.value = session.planId
-    void loadPlan(session.planId)
+    void loadPlan(session.planId, false)
   }
 })
 
