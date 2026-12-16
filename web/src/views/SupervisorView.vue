@@ -48,7 +48,7 @@ const pollFailures = ref(0)
 let taskSeq = 0
 let planSeq = 0
 let followedPlanId = ''
-let planInflight: { seq: number; planId: string } | null = null
+let planInflight: { seq: number; planId: string; runId?: string } | null = null
 
 function newRunId() {
   return `run_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`
@@ -60,7 +60,8 @@ function noteMode(res: ApiSuccess<unknown>) {
 }
 
 /** Run 返回的 planId 变化时同步 Plan 输入框：用户手工改过的值不覆盖；
- *  上一条自动跟随的方案已不属于新目标时清除，并让针对旧 Run 方案的在途查询失效。 */
+ *  上一条自动跟随的方案已不属于新目标时清除，并让绑定旧 Run 的在途查询失效。
+ *  独立按 ID 查询不带 runId，不因切换 Run 被丢弃。 */
 function followRunPlan(next?: string) {
   const id = next ?? ''
   if (id === followedPlanId) return
@@ -68,8 +69,9 @@ function followRunPlan(next?: string) {
   if (!planIdInput.value || planIdInput.value === prev) planIdInput.value = id
   followedPlanId = id
   if (!prev || prev === id) return
-  if (planInflight?.planId === prev) {
-    // 旧 Run 的方案响应晚到时不得改写输入框、卡片或本地记录。
+  const currentRunId = run.value?.runId ?? ''
+  if (planInflight?.runId && planInflight.runId !== currentRunId) {
+    // 绑定旧 Run 的方案响应晚到时不得改写输入框、卡片或本地记录。
     planSeq++
     planInflight = null
     planBusy.value = false
@@ -233,15 +235,16 @@ async function onQueryTask() {
 }
 
 /** 按 A4 GET /plans/:planId 查询方案；只读，不审批、不发证、不消费。
- *  manual=false 为刷新或 mock 审批后的自动同步：不占用 busy，也不覆盖用户的新查询。 */
-async function loadPlan(planId: string, manual = true) {
+ *  manual=false 为刷新或 mock 审批后的自动同步：不占用 busy，也不覆盖用户的新查询。
+ *  ownerRunId 仅由“查看当前 Run 的方案”传入：切换 Run 后其晚到响应失效。 */
+async function loadPlan(planId: string, manual = true, ownerRunId?: string) {
   const id = planId.trim()
   if (!BUSINESS_ID_RE.test(id)) {
     planError.value = 'INVALID_ARGUMENT：planId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
     return
   }
   const seq = ++planSeq
-  planInflight = { seq, planId: id }
+  planInflight = { seq, planId: id, runId: ownerRunId }
   if (manual) {
     planBusy.value = true
     planError.value = ''
@@ -278,7 +281,7 @@ function onQueryPlan() {
 }
 
 function onOpenRunPlan() {
-  if (run.value?.planId && !planBusy.value) void loadPlan(run.value.planId)
+  if (run.value?.planId && !planBusy.value) void loadPlan(run.value.planId, true, run.value.runId)
 }
 
 function onClearSession() {
@@ -479,7 +482,7 @@ async function onSimulateApproval() {
     await loadTraces(res.data.runId, seq)
     if (seq !== querySeq) return
     // 模拟审批仅用于 mock 演示：若已加载该方案，按原 planId 重新查询以同步状态。
-    if (run.value.planId && plan.value?.planId === run.value.planId) void loadPlan(run.value.planId, false)
+    if (run.value.planId && plan.value?.planId === run.value.planId) void loadPlan(run.value.planId, false, run.value.runId)
   } catch (err) {
     if (seq !== querySeq) return
     applyError(err)
