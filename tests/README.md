@@ -2,7 +2,7 @@
 
 版本v1.1，2026-12-14（D2，随各模块代码合并更新）。负责：9号 zzy。范围：`tests/`、`artifacts/`、`docs/report/9号_zzy.md`。规范来源：[统一接口契约](../docs/api-contract.md) 与 [开发对接与验收](../docs/development-handoff.md)；冲突时报1号修订，不自行改字段。
 
-**当前真实状态**：自测入口可运行（见 §2）；A组 T1—T7 已实现并跑通3轮预跑（见 §2.1）。四个服务与网络代码已合并，但**业务链码未交付、采购审批仍503**，因此没有真实闭环轮次、没有正式实验，A组正式30轮也未跑。各用例就绪度见 [case-index §3](cases/case-index.md)，启动前提见 §9.1。
+**当前真实状态**：自测入口可运行（见 §2，61项通过）；A组 T1—T7 已实现并跑通预跑；9项 mock 预跑已通过（见 §2.2）。拉取后业务链码已交付、采购20项接口均有处理器，18条用例转为“待实跑”；**尚未有真实闭环轮次与正式实验**。各用例就绪度见 [case-index §3](cases/case-index.md)，启动前提见 §9.1。
 
 ## 1. 目录
 
@@ -41,7 +41,7 @@ cd tests && node scripts/selfcheck.js     # npm test / npm run selfcheck 等价
 4. 结果记录结构校验：mock 不得伪造 VALID、mock 不得进正式样本、UNKNOWN 未标 `undetermined` 被拒、INVALID 必须带验证码、凭据字段与 Bearer 令牌被拒、未知顶层字段被拒、A组的 `txIds` 与 `commit.txId` 必须是 `local-` 前缀；A组记录允许无HTTP服务；健康检查轮允许无业务ID，但一旦有 VALID/INVALID 提交必须至少记录一个业务ID；
 5. A组 schema 的一审批一凭证、`(caller_identity, request_id)` 幂等键、唯一接单、`local-` 交易号约束存在；
 6. A组 `schema.sql` 在内存库实际执行成功（11张表），并实测十一条行为：预算与任务不一致、超预算更新、同一审批重复发证、撤销后发证、已消费凭证撤销、订单金额与快照不一致、Confirmed 缺 confirm_tx_id、quote_refs 超20条、凭证金额与审批不一致、凭证身份与授权绑定不一致均被拒绝；`execution` 与 `order` 可在同一事务内互相引用写入（可延迟外键）；
-7. 就绪度漂移检测：`chaincode/` 一旦出现会立刻报错提醒复核（现为缺失→闭环必须标“待链码”）、identity-map 的四个 canonicalIdentity 与 `.env.example` 一致、fixture 摘要未变、`case-index.md` 的就绪度计数与 `cases.json` 一致。
+7. 就绪度漂移检测：`chaincode/` 存在时**不允许**再标“待链码”（缺失时必须有用例标“待链码”）、identity-map 的四个 canonicalIdentity 与 `.env.example` 一致、fixture 摘要未变、`case-index.md` 的就绪度计数与 `cases.json` 一致。
 
 当前就绪度：`ready-local=1, ready-mock=9, ready-real=1, blocked-approval=2, blocked-chaincode=14, blocked-real-orgs=2`。
 
@@ -164,15 +164,15 @@ cd tests && node scripts/run-mock.js --batch prerun-05
 
 ## 9. 已知限制与待联调
 
-### 9.1 被验收服务现状（2026-12-14 拉取代码后核对）
+### 9.1 被验收服务现状（2026-12-16 拉取代码后核对）
 
 | 服务 | 地址 | 实测能力（来源：各模块 README） | 对9号的影响 |
 |---|---|---|---|
-| 采购（1号） | 127.0.0.1:3101 | mock 可用；Task/Plan 已实现且幂等；**审批/发证路由仍503**；real 健康503（无Gateway） | 闭环、发证、审批类用例全阻塞 |
-| 供应商（5号） | 127.0.0.1:3102 | mock 仅 health 与固定报价A—D；订单核验/确认/证据需 real OrgS | 报价校验可预跑；确认与接单类待联调 |
-| 审计（7号） | 127.0.0.1:3103 | mock fixtures 已实现 MATCH/MISMATCH/MISSING | CP-EVID-003 可先预跑 |
-| AI（6号） | 127.0.0.1:3104 | mock 封套与真实 DeepSeek 已验证；Run 持久化已实现 | AI 用例可 mock 预跑至 WaitingApproval |
-| 网络（2号） | network/ | 三组织、cpnetcheck、离线读写、双组织升级已实测；**业务链码 chainpermit 未交付（无 chaincode/ 目录）** | 所有链上写用例阻塞 |
+| 采购（1号） | 127.0.0.1:3101 | A4 的20项接口均有处理器；Task/Plan/审批/发证/撤证/消费/订单/证据已实现；**尚无团队真实 Fabric 闭环验收** | 审批与发证类不再阻塞，待我实跑 |
+| 供应商（5号） | 127.0.0.1:3102 | 8条路由均有实现；mock 只给 health 与固定报价A—D；订单/确认/证据需 real OrgS（用2号配置） | 报价校验可预跑；确认与接单待 real 联调 |
+| 审计（7号） | 127.0.0.1:3103 | mock 三态已实现；real 走 OrgA Gateway，已用自检链码核对身份与角色 | CP-EVID-003 预跑已完成；real 待联调 |
+| AI（6号） | 127.0.0.1:3104 | mock 封套与真实 DeepSeek 已验证；Run 持久化已实现 | AI 用例已 mock 预跑；正式实验待固定模型参数 |
+| 网络/链码（2/3/4号） | network/、chaincode/ | `chainpermit` 已交付并有真链复验记录，2号已部署；`web/` 前端已出现 | 链上写用例全部可进入实跑阶段 |
 
 启动前提（不复制别人的令牌，也不在本文复述各服务参数）：
 
@@ -185,15 +185,15 @@ cd tests && node scripts/run-mock.js --batch prerun-05
 
 | 项 | 状态与阻塞点 |
 |---|---|
-| 业务链码 `chainpermit` | **未交付**（仓库无 `chaincode/`，3/4号未提交）；14个待链码用例全部阻塞 |
-| 采购审批/发证路由 | 1号当前返回503，仅有内部仓储预留；CP-API-002/004、CP-LOOP-001、CP-PERMIT-001 阻塞 |
-| 闭环脚本（CP-LOOP-001） | 待D3—5；需链码＋审批＋真实网络三者齐备 |
+| 业务链码 `chainpermit` | **已解除**：已交付并有真链复验记录，2号已部署；18条用例改为“待实跑” |
+| 采购审批/发证路由 | **已解除**：20项接口均有处理器；待我实跑复核，不再按503写结论 |
+| 闭环脚本（CP-LOOP-001） | 待D3—5编写并实跑；需真实网络＋real采购＋供应商确认联调 |
 | 身份 canonicalIdentity | **已解决**：2号提供实测值，见 [identity-map](../../network/identities/identity-map.md) |
 | 本地令牌 | 由各服务 `setup:dev` 生成，只在各自 `.env`；我这里从环境变量读取，不复制 |
-| 摘要交叉校验 | 我的独立实现已对样例自洽；3号共享摘要函数尚未合入，**仍未被链码实现比对** |
-| A组持久库与T1—T7事务 | DDL与5条约束已在内存库实测通过；持久库、完整事务、重启重放待D3—5 |
-| AI三类实验 | 6号 mock 与真实 DeepSeek 已可用，可预跑；正式实验待D8固定模型与采样参数 |
-| 重启/离线/治理场景 | 2号已实测离线读写与双组织升级（CP-GOV-001 可real）；业务侧重启恢复待链码与real联调 |
-| 供应商/审计 real 连接 | 5/7号 real 需 OrgS/OrgA 证书与链码，CP-RECOV-002、CP-OFFLINE-001 阻塞 |
+| 摘要交叉校验 | 我的独立实现已对样例自洽；**仍未与链码实现比对**，须在实跑中核 |
+| A组持久库与T1—T7事务 | 预跑已跑通5轮；持久库留存、并发与重放待D9—10 |
+| AI三类实验 | mock 预跑已完成；正式实验待D8固定模型与采样参数 |
+| 重启/离线/治理场景 | 2号已实测离线读写与双组织升级（CP-GOV-001）；业务侧重启恢复待实跑 |
+| 供应商/审计 real 连接 | 需 OrgS/OrgA 证书与链码；待我按2号配置联调 |
 
 每天汇报“完成及证据、阻塞和日志、需要谁、下一交付”。问题单写清：编号、发现人、场景、期望、实际、复现命令、requestId/txId、责任人、严重程度、状态、复验记录；不贴令牌密钥。
