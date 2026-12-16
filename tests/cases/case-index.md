@@ -16,7 +16,7 @@
 
 | caseId | 场景 | 判定 | 责任人 | 正式样本 | 就绪度 |
 |---|---|---|---|---|---|
-| CP-LOOP-001 | 非AI固定样例闭环（D5八步） | 每轮VALID；budgetUsed=190000；Permit=Consumed；订单PendingSupplier；原requestId重试同executionId/orderId且不新增；确认后Confirmed且接单1条 | 9（依赖1/3/4/5/7） | 30轮 | 待实跑 |
+| CP-LOOP-001 | 非AI固定样例闭环（D5八步） | 每轮VALID；budgetUsed=190000；Permit=Consumed；订单PendingSupplier；原requestId重试同executionId/orderId且不新增；确认后Confirmed且接单1条 | 9（依赖1/3/4/5/7） | 30轮 | 可real |
 | CP-DB-001 | 数据库A最小对照闭环 | 同一规则下闭环成立；唯一凭证、预算事务、requestId幂等、唯一接单生效；交易号以`local-`标记 | 9 | 30轮 | 本地 |
 | CP-PERMIT-001 | 重复/并发发证 | 一审批最多一凭证；重试返回同permitId且不被重置为Active | 3＋9 | 3轮 | 待实跑 |
 | CP-AUTHZ-001 | 非绑定身份、复制凭证、agent调审批 | 无有效越权订单或审批；403/IDENTITY_MISMATCH且最终对象未变 | 1/3/4＋9 | 3轮 | 待实跑 |
@@ -54,8 +54,8 @@
 |---|---|---|
 | 本地 | 不依赖他人服务，本机可执行（A组） | 1 |
 | 可mock | 可在 mock 环境预跑，`formal` 必须 false，不计正式样本 | 9 |
-| 可real | 所需真实网络或依赖已实测可用 | 1 |
-| 待实跑 | 代码与他人的真链记录已到位，但9号尚未实跑复核；实跑通过才改“可real” | 18 |
+| 可real | 所需真实网络或依赖已实测可用 | 2 |
+| 待实跑 | 代码与他人的真链记录已到位，但9号尚未实跑复核；实跑通过才改“可real” | 17 |
 | 待审批 | 仅当采购审批/发证仍返回503时使用 | 0 |
 | 待链码 | 仅当 `chaincode/` 缺失时使用 | 0 |
 | 待OrgS/OrgA | 仅当 real 组织连接未就绪时使用 | 0 |
@@ -91,7 +91,10 @@
 | 结果JSON结构 | 已完成（[record.js](../lib/record.js)＋README §4） |
 | 摘要独立复算 | 已完成（`node scripts/selfcheck.js` 通过，项数见 README §2） |
 | 身份映射 | 2号已提供真实 canonicalIdentity（[identity-map](../../network/identities/identity-map.md)），已记入 .env.example |
-| A组结构与关键约束 | DDL内存库实测通过（11表/11条行为）；T1—T7事务已实现并跑通3轮预跑（`artifacts/prerun-01/CP-DB-001/`） |
+| 摘要交叉校验 | 我方独立实现 vs 链上落地值：2026-12-16 `p6-loop-01` **6/6 一致**（`artifacts/crosscheck/20261216/values.json`）；**待3/4号用链码实现复算同一快照**，未回复前不得写“交叉校验通过” |
+| A组结构与关键约束 | DDL内存库实测通过（11表/11条行为）；T1—T7 已落持久库：`artifacts/prerun-08/CP-DB-001/<prefix>/db.sqlite`，每轮含 `evidence.json` 六类证据（正常/错误输入/无权调用/同输入重试/冲突输入/依赖故障）。2026-12-16：2轮PASS；prerun-07因探针作用域错误作废 |
 | 接口一致性核对（handoff §10.2） | 已完成静态核对，结果见 [api-conformance.md](api-conformance.md)；路径/方法无偏差，AC-01—AC-05 待责任人补样例与联调 |
-| 预跑脚本 | 已完成：`scripts/run-mock.js`；9项 ready-mock 已跑通（`artifacts/prerun-05/`），失败批次 prerun-01/02/03 保留；正式轮次仍待链码与审批 |
-| 正式实验 | 未开始，0 个真实轮次 |
+| mock 预跑脚本 | 已完成：`scripts/run-mock.js`；9项 ready-mock 跑通（`artifacts/prerun-05/`），失败批次 prerun-01/02/03 保留 |
+| 闭环脚本 | 已完成：`scripts/run-loop.js`（八步＋失败输出）；2026-12-16 `prerun-06` 真实一轮 PASS（`formal=false`），正式30轮待D9—10 |
+| 真实环境证据 | `artifacts/env/20261216/env-facts.json`：chainpermit 1.1/seq1、四身份实测、Gateway读写通过 |
+| 正式实验 | 未开始，0 个正式轮次（预跑不计） |

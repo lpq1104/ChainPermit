@@ -1,0 +1,85 @@
+{
+  "正常": [
+    "T1.createTask ok",
+    "T1.createGrant ok",
+    "T2.submitPlan ok",
+    "T3.approvePlan ok",
+    "T4.issuePermit ok",
+    "T4.issuePermit.retry ok",
+    "T5.consume ok",
+    "T5.consume.retry ok",
+    "T6.confirmOrder ok",
+    "T6.confirmOrder.retry ok",
+    "T7.registerEvidence ok"
+  ],
+  "错误输入": [
+    {
+      "label": "数量为0提交任务",
+      "expected": "INVALID_ARGUMENT",
+      "actual": "INVALID_ARGUMENT",
+      "ok": true
+    }
+  ],
+  "无权调用": [
+    {
+      "label": "agent调用发证",
+      "expected": "FORBIDDEN",
+      "actual": "FORBIDDEN",
+      "ok": true
+    },
+    {
+      "label": "非供应商身份确认订单",
+      "expected": "FORBIDDEN",
+      "actual": "FORBIDDEN",
+      "ok": true
+    }
+  ],
+  "同输入重试": [
+    {
+      "step": "T4.issuePermit.retry",
+      "ok": true
+    },
+    {
+      "step": "T5.consume.retry",
+      "ok": true
+    },
+    {
+      "step": "T6.confirmOrder.retry",
+      "ok": true
+    }
+  ],
+  "冲突输入": [
+    {
+      "label": "同requestId改金额",
+      "expected": "IDEMPOTENCY_CONFLICT",
+      "actual": "IDEMPOTENCY_CONFLICT",
+      "ok": true
+    },
+    {
+      "label": "同grantId改预算",
+      "expected": "IDEMPOTENCY_CONFLICT",
+      "actual": "IDEMPOTENCY_CONFLICT",
+      "ok": true
+    },
+    {
+      "label": "同方案换approvalId",
+      "expected": "IDEMPOTENCY_CONFLICT",
+      "actual": "IDEMPOTENCY_CONFLICT",
+      "ok": true
+    },
+    {
+      "label": "方案金额与快照不符",
+      "expected": "PLAN_MISMATCH",
+      "actual": "PLAN_MISMATCH",
+      "ok": true
+    }
+  ],
+  "依赖故障": [
+    {
+      "label": "schema缺失时拒绝启动",
+      "expected": "ERROR",
+      "actual": "ENOENT",
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "prefix": "p6-loop-01",
+  "ids": {
+    "taskId": "p6-loop-01_task",
+    "grantId": "p6-loop-01_grant",
+    "planId": "p6-loop-01_plan",
+    "approvalId": "p6-loop-01_approval",
+    "requestId": "p6-loop-01_request",
+    "permitId": "p_c0160bc9c37bed854bac7245681393255b6c6c8be81e3037a7dc1472316f5c07",
+    "executionId": "e_63f94788947b98ce72eedfdc5a727156e51be3f37b8fa33675101e6cb78dbe59",
+    "orderId": "o_2f680bf21189e9008fedec9742dcb1714887d3cdee8fd93dc3b8b092d575ad96",
+    "confirmationId": "c_fb51495f322d6084191b7a490bd39152d2af30b4ca3d54884a08fb7ddb300561"
+  }
+}

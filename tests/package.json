@@ -11,6 +11,8 @@
     "test": "node scripts/selfcheck.js",
     "selfcheck": "node scripts/selfcheck.js",
     "db:run": "node scripts/run-db-baseline.js",
-    "mock:run": "node scripts/run-mock.js"
+    "mock:run": "node scripts/run-mock.js",
+    "loop:run": "node scripts/run-loop.js",
+    "crosscheck": "node scripts/crosscheck-loop.js"
   }
 }

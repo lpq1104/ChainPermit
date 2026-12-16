@@ -1,0 +1,72 @@
+{
+  "caseId": "CP-LOOP-001",
+  "runId": "real-20261216-manual-01",
+  "batchId": "manual-20261216",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，chaincode nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1；cpnetcheck 1.0 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "eaf2002b1db18ef208cf4ab961c77ffc8e95f6f3c4b08feee3496bdcb1ed5802",
+  "businessIds": {
+    "taskId": "real01_task",
+    "grantId": "real01_grant",
+    "planId": "real01_plan",
+    "approvalId": "real01_approval",
+    "permitId": "p_6428294ac2fefeab55f54215e3fb9025d28ccdbe5ac01784700c7280ca6c28ff",
+    "executionId": "e_efb57dc546bc45f1e9e9963113f776a7980b6392a81753929234832e8d0ff372",
+    "orderId": "o_9417189c4be8ef0d70fff6d692b7c48d09735477f22690c088ba4d5a38083357",
+    "requestId": "real01_request",
+    "confirmationId": "c_1c5ef98a0aedcad19fa6c2026d19416e555d33fd7cccd61e01a20a1ef7ca52c2"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "851ea7d52a68b4d185dbd2c80f1f318590c4005309143564d28166aff258616a"
+  },
+  "txIds": {
+    "createGrant": "（采购返回，未截取完整值：见 probe-log）",
+    "approve": "49ed2c7a1daa2e7277d6f1b8b1ac11c4a71130b705aa5fa9c29b9c43e385ef37",
+    "issuePermit": "a300ed4ca998c1f16442e89713e3b5b65b8910aba013b963e625c2e27d3e745c",
+    "consume": "851ea7d52a68b4d185dbd2c80f1f318590c4005309143564d28166aff258616a",
+    "confirm": "5e52d46874283aef86c049ecee8f0f62679c95d03a7c59e6c631a86832f3f3c9"
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 1,
+  "timing": {
+    "commitMs": 0,
+    "e2eMs": 0
+  },
+  "startedAt": "2026-12-16T09:58:00Z",
+  "finishedAt": "2026-12-16T10:07:00Z",
+  "passed": true,
+  "reason": "真实链上八步闭环全部通过：发证两次同permitId、消费VALID且预算190000、重试不新增、供应商确认VALID、审计从OrgA取得五类历史且采购停机后仍可查",
+  "notes": "人工探针驱动（run-loop.js 尚未编写），因此 timing 未采集真实耗时；formal=false 不计正式样本。已知问题：空账本时 ListRecords 抛 TypeError，导致三服务 real /health 因探测失败返回503，账本有记录后自动UP（详见 tests/cases/api-conformance.md 待补条目）。",
+  "notApplicable": [
+    "多轮性能统计（需脚本化采样）",
+    "无效/未知交易证据（单独用例）"
+  ]
+}

@@ -74,6 +74,15 @@ AI（`services/agent/src/server.ts`）：`POST /api/v1/runs`（110）、`GET /ap
 
 性质说明：**未开工**＝该模块尚无实现，属进度事实，不计为偏差；**依赖未接通**＝实现已存在但需要真实网络/OrgS/OrgA 才能产生有效结果；**交付形式不达标**＝与环境无关，只差把已有能力写成符合 §10.1 的样例。
 
+## 6.1 实跑新增问题（2026-12-16 真实网络）
+
+| 编号 | 责任人 | 性质 | 问题 | 证据与影响 |
+|---|---|---|---|---|
+| AC-06 | 3/4号（受影响：1/5/7号） | 链码缺陷 | `chainpermit.ListRecords` 在账本无该类记录（以及分页到末页、取回空页）时抛 `TypeError`，返回 `CP_ERROR:INTERNAL_ERROR`；三个服务的 real `/health` 都探测 `ListRecords(Order)`，空账本时一律 503 | 复现：向空账本查询 `{"transaction":"ListRecords","data":{"type":"Order","limit":1}}` → `INTERNAL_ERROR`；账本出现订单后同一调用 200，三服务 `/health` 自动转为 200。注意：单元测试 `authorization.test.cjs:75` 已覆盖空集合且通过，说明测试桩与真 peer 对 `metadata/bookmark` 的返回不一致，**单测绿不能证明真链可跑**。见 `artifacts/loop/20261216/manual-01/result.json` |
+| AC-07 | 1号 | 文档/接口口径 | `quotes` 查询参数形态与我的调用不一致：`GET /api/v1/quotes?productId=keyboard` 返回 400 `INVALID_ARGUMENT`，而采购 real 的供应商适配器能成功取价；需明确该查询参数与版本参数 | 影响 6号 AI 的 `GetQuote` 工具与我的接口核对 |
+
+其余：链路写路径（Grant/Approval/Permit/Execution/Order/Confirm）在本次实跑中全部 VALID，无接口偏差。
+
 AC-01 的成因不是“不知道怎么写”：契约 C10 已给出 confirm 的完整 200 响应，5号也在 README 明确以 C9—C11 代替自交样例，并且坚持“不模拟交易成功”（README:3），这个不伪造的立场是对的。缺的是覆盖度——§10.1 要六类场景，C10 只覆盖成功一类，其余五类由各服务自己产出并标 `meta.mode="mock"`（6号 已示范）。
 
 以上没有发现**路径或方法层面的偏差**：四服务路径前缀、资源名、`by-request` 优先路由、`permissions` 角色限制均与契约 A4—A7 一致。

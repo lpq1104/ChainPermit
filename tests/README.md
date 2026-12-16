@@ -55,10 +55,9 @@ cd tests && node scripts/run-db-baseline.js --rounds 3 --batch prerun-01
 
 每轮覆盖 T1创建任务→T1创建授权→T2提交方案→T3审批→T4发证（重试返回同一凭证）→T5消费（重放同 requestId 返回同一 executionId 且预算不再增加）→T6确认（重试幂等）→T7证据登记；另做6项负向探针（改金额、换requestId、改预算、agent发证、换approvalId、非供应商确认），全部按预期拒绝。前缀复用会被拦截（实测 `runPrefix 已被使用` 退出码1）。`--batch formal-*` 被拒绝，正式批次须等D9—10冻结。
 
-已知限制：只覆盖 `CP-DB-001`；不发HTTP、不连Fabric，故 `formal=false`；每轮结束删除临时库，**不做持久库留存**（待D9—10按要求保留）。
+已知限制：只覆盖 `CP-DB-001`；不发HTTP、不连Fabric，故 `formal=false`；**持久库直接落在 `artifacts/<批次>/CP-DB-001/<prefix>/db.sqlite` 并保留**，便于复查与从原始库复算（前缀唯一性阻止复用）。每轮另写 `evidence.json`，覆盖六类证据：正常、错误输入（数量为0）、无权调用（agent发证、非供应商确认）、同输入重试（发证/消费/确认重试）、冲突输入（改金额/改预算/换approvalId/金额与快照不符）、依赖故障（schema缺失时拒绝启动）。2026-12-16 实测：`prerun-08` 2 轮 PASS；`prerun-07` 因依赖故障探针变量作用域写错而作废，未计入。
 
 ## 2.2 mock 预跑入口（已实测）
-
 前提：四服务按各自 README 启动（3101/3102/3103/3104）；令牌在各自 `.env`（`tests/` 只读取，不复制）；采购需 `MOCK_READ_MODEL_PATH=./fixtures/plan-read-model.example.json` 才能在无链环境校验并保存方案；AI 用 `MODEL_MODE=mock`。
 
 ```bash
@@ -84,6 +83,40 @@ cd tests && node scripts/run-mock.js --batch prerun-05
 3. 采购 mock 读模型固定 `demo01_task/demo01_grant`，AI 与 Task/Plan 用例复用该固定 ID，**未按 runPrefix 替换**——正式轮次必须替换；其余用例的 ID 均按 runPrefix 生成；
 4. AI 每个 taskId 只允许一个活跃 Run：**每批次要用独立的 agent 数据库**（改 `services/agent/.env` 的 `DATABASE_PATH` 后重启 3104），否则同 taskId 的第二个 Run 直接 409；
 5. `CP-API-006` 只覆盖“不存在对象不泄露”；跨任务隔离需第二个主管会话，当前只配置一个主管，未验证。
+
+## 2.3 真实闭环入口 CP-LOOP-001（已实测）
+
+前提：三服务 `SERVICE_MODE=real`（3101/3102/3103），网络与 `chainpermit` 已部署，令牌在各自 `.env`。
+
+```bash
+cd tests && node scripts/run-loop.js --batch prerun-06 --rounds 1
+```
+
+2026-12-16 实测：`p6-loop-01` **PASS**，`e2eMs=10599`、`commitMs=2086`，消费交易 `e861f50f…861d`，17 项断言全过。
+
+八步判定（全部按最终状态，不看HTTP 200）：
+1. 三服务 real `/health` 200 且依赖 UP；
+2. Task＋Grant，`budgetUsed=0`；
+3. 方案 C 提交，审批快照 `planHash` 与方案一致；
+4. 发证两次同 `permitId` 且仍 `Active`；
+5. 消费 `VALID`、`budgetUsed=190000`、订单 `PendingSupplier`、凭证 `Consumed`；
+6. 原 requestId 重试同 `executionId`/`orderId`，预算不增；
+7. 供应商确认 `VALID`，订单 `Confirmed`，确认含 `supplierIdentity` 与 `confirmTxId`；
+8. 审计从 OrgA 取得 Grant/Approval/Permit/Execution/Order 五类历史且 `missing=[]`。
+
+产物：`artifacts/<批次>/CP-LOOP-001/<prefix>/` 下 `request/response/checks/env/result.json`；失败时写 `failure.json`（含失败断言、身份、requestId、txId、复现命令），**不换号重发**。
+
+已知限制：`formal=false`，单轮耗时不作性能结论；“采购停机后审计复查”需手工停服务，脚本未内置；`--batch` 只允许 `prerun-*`，正式批次须等 D9—10 冻结。
+
+## 2.4 摘要交叉校验（已实测）
+
+```bash
+cd tests && node scripts/crosscheck-loop.js --batch prerun-06 --prefix p6-loop-01
+```
+
+用 `tests/lib/hash.js`（9号独立实现）对同一快照复算 `planHash/permitId/payloadHash/executionId/orderId/confirmationId`，与链上接口返回逐项比对，结果写 `artifacts/crosscheck/20261216/values.json`。
+
+2026-12-16 实测 **6/6 一致**。该文件只证明“我的实现与链上落地值一致”；**实现级一致仍需 3/4号 用链码代码复算同一快照**，未完成前不得写“交叉校验通过”。
 
 **仍未跑过、不得声称通过的**：任何真实链码调用、真实闭环（D5）、A组持久库留存、AI 正式实验（模型真实调用）、重启/离线/治理场景。这些在 D3—5 起逐项补，跑完才写进结果。
 
@@ -180,6 +213,17 @@ cd tests && node scripts/run-mock.js --batch prerun-05
 2. 令牌只从各服务本地 `.env` 读取，**不要用 `.env.example` 的占位值启动**（采购会拒绝占位令牌）；我的脚本从环境变量取，不落盘。
 3. Node 要求：各服务 README 要求 Node 22.13+（实测 22.x 与 26.x）；本机自测在 v26.7.0 通过。实验记录必须写实际版本。
 4. 身份一律用 [identity-map](../../network/identities/identity-map.md) 的 canonicalIdentity，alias 不是身份。
+
+**本机真实实例（2026-12-16 干净重建，事实见 [artifacts/env/20261216/env-facts.json](../../artifacts/env/20261216/env-facts.json)）**：
+
+- Docker Desktop 29.4.2 + WSL2 Ubuntu-24.04；Fabric 2.5.14；通道 `chainpermit` 高度 10；
+- 业务链码 `chainpermit` **1.1 / sequence 1**，提交 txId `6eca6716…1189`，OrgP+OrgS 双 VALID；自检链码 `cpnetcheck` 1.0 / sequence 1；
+- 四个 canonicalIdentity 经 `80-verify-identity.sh` 实跑，与 identity-map 逐字一致；
+- Gateway 冒烟：supervisor 查询成功，agent 双组织背书写入成功；
+- 本次重建踩到两个环境问题（已写入 env-facts.issuesFound）：`.env.example` 为 CRLF 导致 bootstrap 报 `$'\r'`；bootstrap 内首次 `80-verify-identity.sh` 因链码容器未就绪失败，重跑通过。
+
+**真实闭环手工验证（2026-12-16，`artifacts/loop/20261216/manual-01/`）**：三服务切 real 后，八步全部达成——Grant `Active`/`budgetUsed` 0→190000、发证两次同 `permitId`、消费 `VALID`、原 `requestId` 重试同 `executionId` 且不增预算、供应商确认 `VALID`（`confirmTxId 5e52d4…`）、审计从 OrgA 取得 Grant/Approval/Permit/Execution/Order 五类历史，且在采购停机后仍可查。该轮为**人工探针**驱动、`formal=false`，耗时不作结论；脚本化执行器待补。
+另外暴露一个链码缺陷：空账本时 `ListRecords` 抛 `TypeError`，导致三服务 real `/health` 503；账本有记录后自动恢复（问题单 AC-06/AC-07 见 [api-conformance](cases/api-conformance.md)）。
 
 ### 9.2 阻塞清单
 

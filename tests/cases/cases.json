@@ -71,9 +71,8 @@
       "mode": "real",
       "rounds": 30,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
-      "blockedBy": "",
-      "pendingReason": "审批/发证/消费均需业务链码；采购审批路由当前503｜2026-12-16：chainpermit 已交付（3/4号真链记录、2号已部署）；1号A4接口已实现；待9号实跑复核"
+      "readiness": "ready-real",
+      "blockedBy": ""
     },
     {
       "caseId": "CP-DB-001",
