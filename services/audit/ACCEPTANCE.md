@@ -1,6 +1,6 @@
 # 7 号审计服务 · 严格验收与联调
 
-在 `services/audit` 打开 PowerShell。建议使用团队的 Node.js 22.24.0。本地复验使用第 1 至 4 节，无需真实证书。第 5、6 节用于团队网络联调。所有临时令牌、证书和导出文件都保存在本地，禁止提交。
+在 `services/audit` 打开 PowerShell。建议使用团队的 Node.js 22.24.0。本机已安装依赖时，直接执行 `npm.cmd run check:all`，按第 7 节逐项核对。第 1 至 4 节可单独验证审计服务。第 5、6 节用于团队网络联调。所有临时令牌、证书和导出文件都保存在本地，禁止提交。
 
 ## 1. 从可重复的安装开始
 
@@ -15,7 +15,7 @@ npm.cmd run check:examples
 ```
 
 - 检查到 `PROFILE_OK OrgAMSP orga-auditor peer0.orga.example.com chainpermit chainpermit`，只证明公开配置匹配。该命令不会接触私钥。
-- 全套检查先执行 TypeScript 严格检查，再运行 50 项测试。要求 pass 50、fail 0、skipped 0、cancelled 0。
+- 全套检查先执行 TypeScript 严格检查，再运行 54 项测试。要求 pass 54、fail 0、skipped 0、cancelled 0。
 - 最后一条只重放 16 组 HTTP 样例，预期 1 项汇总测试通过。每一组都要核对 HTTP 状态、模式、响应内容或错误码。时间戳验证格式，错误消息验证非空。
 - 测试内的 TLS 端点绑定临时的 127.0.0.1 端口，使用一次性证书并校验提案签名和 OrgAMSP 目标组织。它返回测试数据，不能记为团队 Fabric 的正式轮次。
 
@@ -115,7 +115,7 @@ npm.cmd run serve
 1. 向 1、2 号确认网络主机与可达的 OrgA peer。仓库样例中的 localhost 指本机。向 2 号取得与目标环境匹配的公开连接配置、身份映射和受控的 auditor 身份挂载方式，只加载 OrgA 审计身份。不要把私钥发到群里。
 2. 连接文件在 `network/connections/orga.json`，身份映射在相邻的 `network/identities/identity-map.json`。也可将 `ORGA_CONNECTION_PROFILE` 指向独立目录内相同层级的连接文件。连接文件的证书路径以仓库根为基准，映射路径以 network 为基准。身份映射里的证书 SHA-256 是原始 PEM 字节摘要。重新签发时需要同步映射文件。
 3. 按顺序执行 `npm.cmd run check:profile`、`npm.cmd run check:orga`、`npm.cmd run check:ledger`。后两条显式访问网络，与当前 SERVICE_MODE 无关。IDENTITY_OK 只证明 cpnetcheck.WhoAmI 的 MSP、证书身份和角色匹配。LEDGER_OK 还要求业务链码的 ListRecords(Order) 可读。默认每次查询超时 5000 毫秒，ORGA_TIMEOUT_MS 可设 1 至 60000。
-4. 若只部署了 3 号的授权链码，先取得同一环境中已提交的 grantId，执行 `npm.cmd run check:grant -- 实际授权编号`。预期 GRANT_OK，核对状态、历史数量、节点和时间。没有授权编号时跳过这一项。即使 ListRecords 可以读取，仍需确认 4 号的 QueryOrder 与 QueryExecutionById 已注册。未注册的入口返回 503，不能用健康探测代替订单联调。
+4. 已有授权时，执行 `npm.cmd run check:grant -- 实际授权编号`。预期 GRANT_OK，核对状态、历史数量、节点和时间。拿到已确认的订单后，执行 `npm.cmd run check:order -- 实际订单编号`。必须看到 ORDER_TRACE、Confirmed、五类历史数量、空 missing 和 ORDER_OK。命令会核对交易号与历史中的当前版本。待确认或缺少必要历史时会以非零码退出，普通查询仍可显示已有内容。若节点只部署了旧授权链码，单查方法不可用时返回 503。
 5. 请 3、4 号与 2 号确认业务链码 chainpermit 已部署、OrgA 已批准当前版本且可以读取五类历史和证据。再请 1、5 号提供同一笔已确认订单的 orderId、evidenceId 和登记原件。使用真实终端设置 `$env:SERVICE_MODE = 'real'`，启动审计 HTTP 服务，要求健康检查返回 200、real、UP。将 README 终端 B 的样例编号替换为实际编号，用真实材料重复三态核验。
 6. 若返回 CERT_DIGEST_MISMATCH，核对证书版本和原始字节。KEY_MISMATCH 或 KEY_COUNT_INVALID 需核对审计员的密钥与目录。WHOAMI_MISMATCH 需核对绑定身份。QUERY_TIMEOUT 或 PEER_UNAVAILABLE 需核对目标主机、TLS 和节点状态。不要以改回 mock 作为通过依据。
 
@@ -128,8 +128,12 @@ $env:SERVICE_MODE = 'real'
 $orderId = Read-Host '已确认订单号'
 $evidenceId = Read-Host '属于该订单的证据编号'
 $original = Read-Host '原始文件的本机路径'
+npm.cmd run check:order -- $orderId
+if ($LASTEXITCODE -ne 0) { throw '订单或历史未就绪' }
 $before = npm.cmd --silent run snapshot -- $orderId --evidence $evidenceId --file $original
 if ($LASTEXITCODE -ne 0) { throw '停止实验，采集失败' }
+$report = Get-Content -Raw -Encoding UTF8 -LiteralPath $before | ConvertFrom-Json
+if ($report.meta.mode -ne 'real' -or $report.verification.result -ne 'MATCH') { throw '停止实验，核对环境和原件' }
 ```
 
 由采购端负责人停止采购应用，保留 OrgA、审计服务和必要网络。9 号记录采购端不可达的证据。重新从审计 HTTP 接口查询同一订单，再用同一终端采集第二次结果。
@@ -137,27 +141,48 @@ if ($LASTEXITCODE -ne 0) { throw '停止实验，采集失败' }
 ```powershell
 $after = npm.cmd --silent run snapshot -- $orderId --evidence $evidenceId --file $original
 if ($LASTEXITCODE -ne 0) { throw '停止实验，复查失败' }
-npm.cmd --silent run compare -- $before $after
+npm.cmd --silent run compare -- $before $after --offline
+if ($LASTEXITCODE -ne 0) { throw '复查不通过，保留两份快照并核对交易变化' }
 ```
 
-核对两份文件的 mode 为 real、peerAlias 为实际 OrgA 节点、checkedAt 对应两次查询、五类历史齐全、missing 为空、供应商确认一致、原件均为 MATCH。比较返回 same=true、incomplete=false。若有差异先查期间是否发生合法交易。恢复采购应用，按 9 号的[用例表](../../tests/cases/case-index.md)重复并保留成功与失败轮次。比较命令只核对采集内容，不能单独证明采购停服、区块最终性或文件来源真实性。
+核对两份文件的 mode 为 real、peerAlias 为实际 OrgA 节点、checkedAt 对应两次查询、五类历史齐全、missing 为空、供应商确认一致、原件均为 MATCH。要求 same=true、incomplete=false、offlineReady=true。严格选项还会检查采集时间递增、登记摘要与实算值一致、创建与状态变更交易出现在同一对象的历史中。相同的两份缺件结果不会通过。若有差异先查期间是否发生合法交易。恢复采购应用，按 9 号的[用例表](../../tests/cases/case-index.md)重复并保留成功与失败轮次。比较命令只核对采集内容，不能单独证明采购停服、区块最终性或文件来源真实性。
 
-## 7. 可选的授权侧跨模块复验（内存账本）
+## 7. 主分支链码与跨服务本地验收
 
-在已取得的、可信的 [3 号分支固定版本 2ba150c](https://github.com/lpq1104/ChainPermit/tree/2ba150c7e70b884829022c4671e36003b4b8cf85) 独立副本中执行。使用其 chaincode、shared、network/identities、tests 目录，保留各自相对路径。此项独立于默认测试，不要求把该分支合入 7 号分支。
+以下步骤只操作自建的测试实例和临时数据库，无需安装团队身份。先在仓库根目录检查依赖。首次检出或锁文件变化时执行安装循环，已有依赖时可直接运行最后两行。
 
 ```powershell
-$auth = Read-Host '3 号独立副本的仓库根目录'
-Push-Location -LiteralPath (Join-Path $auth 'chaincode')
-try {
-    npm.cmd ci --ignore-scripts --no-audit --no-fund
-    node.exe scripts/prepare.cjs
-    node.exe node_modules/typescript/bin/tsc -p tsconfig.json
-    node.exe --test test/authorization.test.cjs
-} finally {
-    Pop-Location
+foreach ($module in 'services/audit','chaincode','services/procurement','services/supplier') {
+    npm.cmd --prefix $module ci --ignore-scripts --no-audit --no-fund
+    if ($LASTEXITCODE -ne 0) { throw "安装失败 $module" }
 }
-npm.cmd run check:authorization -- $auth
+npm.cmd --prefix services/audit run check:all
+if ($LASTEXITCODE -ne 0) { throw '本地验收失败' }
 ```
 
-在该版本已验证 3 号测试 14 项通过。最后一条要求 `AUTHORIZATION_MEMORY_OK`、7 个读方法、`formal=false`。内存账本只为执行和订单填入当前值，故缺少这两类历史。测试通过 ListRecords 组装两个待交付单查的响应。生产代码不使用这个替代路径。不要在正式数据或真实网络上运行种子脚本。
+按顺序检查四组统计，每组的 fail、cancelled、skipped、todo 均应为 0。通过标准共 87 项。需要定位失败时可在 `services/audit` 单独运行下表命令。
+
+| 入口 | 预期 | 重点检查 |
+|---|---|---|
+| `npm.cmd test` | 54/54 | 类型检查、16 组 HTTP 样例、权限、5 MiB 边界、断连和快照反例 |
+| `npm.cmd run check:chaincode` | 26/26 | 先从当前仓库重新生成并编译业务链码，再运行 3、4 号测试 |
+| 上一命令的第二组，已编译后可用 `npm.cmd run check:authorization` | 6/6 | 5 项内存账本联调和 1 项历史日志回放，见下文 |
+| `npm.cmd run check:offline` | 1/1 | 重新编译链码、采购和供应商服务。仅启动临时采购实例和审计服务，调用供应商的 verifyOrder 函数 |
+
+**逐项判断**
+
+1. `CHAINCODE_MEMORY_OK` 的 methods 应有九项，包括 QueryOrder、QueryExecutionById。确认后取回五类历史，missing 为空。基础样例按授权、审批、凭证、执行、订单依次为 2、2、2、1、2 条。发证和消费写入关联交易号，授权后续撤销时另增一条，仍保留原订单与已用预算。
+2. `FABRIC_LOG_REPLAY_OK` 应显示 190000 分、MATCH 和三项缺失历史。来源是 [4 号脱敏记录](../../chaincode/results/04-consumption.txt)。该笔订单只有执行与订单的历史，测试应保留缺失提示。此处按 4 号脚本对 requestId 字节复算执行日志样例摘要。
+3. `OFFLINE_REHEARSAL_OK` 应显示 `[200,"ECONNREFUSED",200]`、same=true、verification=MATCH。测试只关闭自己在随机端口启动的采购应用，确认停止期间审计 HTTP 仍会重新查询五类历史、供应商能独立核验。采购端使用 mock 模式，订单由内存账本直接执行链码产生。
+4. 对应的三项输出均标明 formal=false。TLS 回环使用一次性测试身份，调用真实 Gateway SDK 时 HTTP 会显示 real，测试来源为 peer.test.invalid。请勿把该地址、模拟交易号或回放编号当成团队网络的验收数据。严格比较仅验证两次采集内容，仍须由 9 号保存停服时段及真实提交验证证据。
+
+[本地脱敏结果](results/local-2026-12-16.txt) · [链码联调测试](test/authorization.integration.ts) · [回放测试](test/fabric-log.integration.ts) · [停服预演](test/offline.integration.ts)
+
+## 8. 额外复核与 9 号交接
+
+2026-12-16 在独立副本逐项注入故障，改动仅限临时文件。移除编译产物中的 QueryExecutionById 后，第一项跨模块测试以 DEPENDENCY_UNAVAILABLE 失败。单独把 4 号日志内登记的 sha256 改为 64 个零后，回放得到 MISMATCH 并失败。两项均符合反向验收预期。另用 PowerShell 独立计算原件摘要，原件两次、改件、缺件依次为 MATCH、MATCH、MISMATCH、MISSING。普通比较只报告 verification 变化，严格比较拒绝两份 mock 快照。
+
+仓库根目录另行执行 `node.exe tests/scripts/selfcheck.js` 可复现 9 号的两项就绪度检查。Windows 工作区使用 CRLF 时通过 59/61，独立副本仅将 `tests/cases/case-index.md` 转为 LF 后通过 60/61。这组检查独立于第 7 节。
+
+- [就绪度保护](../../tests/scripts/selfcheck.js#L649-L656)发现 chaincode 目录后要求重新核实 CP-LOOP-001 等用例。请 9 号依据当前部署和真实联调条件更新标记，保留未就绪的业务依赖。
+- 表格计数检查按 LF 拆行时会留下回车，使行尾正则匹配失败。建议 9 号在读取表格时兼容 CRLF 与 LF，核对“本地”行的计数为 1。

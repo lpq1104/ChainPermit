@@ -1,0 +1,77 @@
+ChainPermit 7 号审计模块本地验收输出摘录
+2026-12-16  |  main 293cae7 + 本轮审计改动  |  formal=false
+命令 npm.cmd --prefix services/audit run check:all
+四组依次为审计模块、合并链码、链码联调与脱敏回放、停服预演。
+以下保留测试器汇总与关键诊断，省去执行路径、彩色格式、过程日志和耗时。
+测试用内存账本和一次性 TLS 端点。4 号日志为离线回放。未连接团队节点。
+
+Node.js 22.24.0  |  按锁文件安装的独立副本  |  exit 0
+PROFILE_OK OrgAMSP orga-auditor peer0.orga.example.com chainpermit chainpermit 仅校验公开配置
+# tests 54
+# pass 54
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# tests 26
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# CHAINCODE_MEMORY_OK {"methods":["ListEvidence","ListRecords","QueryApproval","QueryEvidence","QueryExecutionById","QueryGrant","QueryHistory","QueryOrder","QueryPermit"],"histories":5,"missing":[],"formal":false,"ledger":"memory"}
+# FABRIC_LOG_REPLAY_OK {"formal":false,"source":"04-consumption.txt","amount":190000,"missing":["history:Grant","history:Approval","history:Permit"],"sample":"MATCH"}
+# tests 6
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# OFFLINE_REHEARSAL_OK {"formal":false,"procurement":"mock","ledger":"memory","health":[200,"ECONNREFUSED",200],"same":true,"verification":"MATCH"}
+# tests 1
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+
+Node.js 26.4.0  |  开发目录  |  exit 0
+PROFILE_OK OrgAMSP orga-auditor peer0.orga.example.com chainpermit chainpermit 仅校验公开配置
+ℹ tests 54
+ℹ pass 54
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ tests 26
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ CHAINCODE_MEMORY_OK {"methods":["ListEvidence","ListRecords","QueryApproval","QueryEvidence","QueryExecutionById","QueryGrant","QueryHistory","QueryOrder","QueryPermit"],"histories":5,"missing":[],"formal":false,"ledger":"memory"}
+ℹ FABRIC_LOG_REPLAY_OK {"formal":false,"source":"04-consumption.txt","amount":190000,"missing":["history:Grant","history:Approval","history:Permit"],"sample":"MATCH"}
+ℹ tests 6
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ OFFLINE_REHEARSAL_OK {"formal":false,"procurement":"mock","ledger":"memory","health":[200,"ECONNREFUSED",200],"same":true,"verification":"MATCH"}
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+
+主机缺少真实凭据时的独立反例
+依次执行 npm run check:orga、npm run check:ledger、npm run check:order -- demo
+三条命令均按预期非零退出
+PROFILE_OK OrgAMSP orga-auditor peer0.orga.example.com chainpermit chainpermit 仅校验公开配置
+CHECK_FAILED CREDENTIALS_MISSING
+PROFILE_OK OrgAMSP orga-auditor peer0.orga.example.com chainpermit chainpermit 仅校验公开配置
+CHECK_FAILED CREDENTIALS_MISSING
+PROFILE_OK OrgAMSP orga-auditor peer0.orga.example.com chainpermit chainpermit 仅校验公开配置
+CHECK_FAILED CREDENTIALS_MISSING
+CREDENTIALS_MISSING_NEGATIVE_OK

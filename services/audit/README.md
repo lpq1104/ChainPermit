@@ -2,18 +2,22 @@
 
 审计服务提供只读订单追溯、五类历史、证据清单、原始字节核验和快照对比。默认使用 `mock`，通过 `SERVICE_MODE=real` 选择 OrgA Gateway。两种模式走同一套关联与核验逻辑。已在测试端点验证 TLS 和签名调用，团队网络与真实采购停服实验待联调。
 
-**首次验收从[严格验收与联调手册](ACCEPTANCE.md)开始。** 旧版 24 项回归已纳入当前 50 项测试。接口样例和双终端复核见下文，机制说明与证据索引见[7 号报告素材](../../docs/report/7号_wzm.md)。
+**首次验收从[严格验收与联调手册](ACCEPTANCE.md)开始。** 单模块 54 项，含链码、日志回放及停服预演的本地全套共 87 项。接口样例和双终端复核见下文，机制说明与证据索引见[7 号报告素材](../../docs/report/7号_wzm.md)。
 
 | 命令 | 用途 |
 |---|---|
 | `npm run setup:dev`、`npm run serve` | 首次生成本机令牌，随后启动 3103 HTTP 服务。已有 .env 会保留 |
+| `npm run check:all` | 完整本地验收。依赖安装与四组通过标准见[第 7 节](ACCEPTANCE.md#7-主分支链码与跨服务本地验收) |
 | `npm run check:profile` | 读取两份公开 JSON，不访问证书或节点 |
 | `npm run check:orga` | 加载本机审计身份，用自检链码核对 OrgA、身份和角色 |
 | `npm run check:ledger` | 在身份核对通过后只读探测业务链码 |
 | `npm run check:grant -- <grantId>` | 在真实网络核对 3 号已有授权及其历史，无须先有订单 |
-| `npm run check:authorization -- <副本根目录>` | 独立可选测试，使用已编译的 3 号链码与内存账本。见手册第 7 节 |
+| `npm run check:order -- <orderId>` | 只读实查 OrgA 上已确认订单，核对五类历史、关键交易号和当前值 |
+| `npm run check:chaincode` | 编译并测试 3、4 号链码，运行内存账本联调及脱敏记录回放 |
+| `npm run check:offline` | 临时启停采购应用，复核停服期间的审计查询、原件比对与供应商核验 |
 | `npm run snapshot -- <orderId>` | 按当前模式独立查询并生成新快照，输出文件路径 |
 | `npm run compare -- <before> <after>` | 对比同一订单两次独立采集的五类对象、历史、证据与核验结果 |
+| `npm run compare -- <before> <after> --offline` | 要求两次 real 采集时间递增、已确认、历史与交易一致、指定原件均为 MATCH，仍需独立停机记录 |
 | `npm run compare -- <snapshot> <purchase.json> --purchase` | 将外部采购响应与审计订单离线比对 |
 | `npm run check:examples` | 在临时端口重放 16 组 HTTP 样例 |
 | `npm start -- EX001`、`npm run export -- EX001` | 仅演示本地样例，运行后退出。真实模式下拒绝运行 |
@@ -23,14 +27,14 @@
 
 以下命令在 PowerShell 里执行，两个终端都从仓库的 `services/audit` 目录开始。新检出先运行 `npm.cmd ci --ignore-scripts --no-fund --no-audit`。已安装过依赖可直接从第 1 步开始。
 
-### 1. 运行全套测试和导出
+### 1. 运行审计模块测试和导出
 
 ```powershell
 npm.cmd test
 npm.cmd run export -- EX001
 ```
 
-通过标准为严格类型检查成功，`pass 50`、`fail 0`、`skipped 0`。第二条命令会更新本地 `output/` 下的三份清单，可单独运行。清单的 `data` 保留五类记录、历史和查询来源，`evidence` 包含登记人、材料编号、版本、登记交易、算法与核验结果。
+通过标准为严格类型检查成功，`pass 54`、`fail 0`、`skipped 0`。第二条命令会更新本地 `output/` 下的三份清单，可单独运行。清单的 `data` 保留五类记录、历史和查询来源，`evidence` 包含登记人、材料编号、版本、登记交易、算法与核验结果。
 
 | 验收 | 输入与文件 | 实测结果 |
 |---|---|---|
@@ -232,7 +236,7 @@ $again.data.history.Count
 npm.cmd test
 ```
 
-预期为 `True`、`True`、`5`，全套测试统计 `pass 50`、`fail 0`、`skipped 0`。重查时 `checkedAt` 随本次查询更新。
+预期为 `True`、`True`、`5`，全套测试统计 `pass 54`、`fail 0`、`skipped 0`。重查时 `checkedAt` 随本次查询更新。
 
 ## 第一天实测记录
 
@@ -244,6 +248,12 @@ npm.cmd test
 | 用修改件替换原件 | 测试 4 失败 |
 | 把订单凭证号改为 `p_wrong` | 测试 2 失败 |
 | 恢复全部文件 | 9 项通过，0 项失败，0 项跳过 |
+
+## 7 号与 8 号页面对接
+
+[前端健康检查](../../web/src/api/health.ts)选择直连服务时，使用 `VITE_USE_MOCK=false` 和 `VITE_AUDIT_BASE_URL=http://127.0.0.1:3103`。审计端的 CORS 来源应与浏览器实际地址匹配。页面只用独立审计会话，不需要读取身份文件。服务返回的 `dependencies` 以依赖名为键，示例为 `dependencies.fabric.status`。8 号当前的 HealthResult 声明为数组，接线时建议按键名枚举，以便显示 fabric、mockLedger 和 503 详情。
+
+按订单号加载 A6 关联对象与证据清单，缺项按 missing 展示。上传时用文件原始字节生成标准 Base64，用户没选文件时省略 contentBase64。空文件对应空字符串。页面应区分 REGISTERED、MATCH、MISMATCH 和 MISSING，遇到 503 时保留服务故障提示。8 号页面目前提供健康检查，业务操作仍需联调。
 
 ## 后续联调
 

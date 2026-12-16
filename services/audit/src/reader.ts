@@ -10,6 +10,41 @@ const pair = z.object({ execution: executionSchema, order: orderSchema });
 const records = z.object({ items: z.array(evidenceSchema) });
 const page = z.object({ items: z.array(orderSchema).max(1), bookmark: z.string() });
 
+interface Records {
+  order: z.infer<typeof orderSchema>;
+  execution: z.infer<typeof executionSchema> | null;
+  permit: z.infer<typeof permitSchema> | null;
+  grant: z.infer<typeof grantSchema> | null;
+  approval: z.infer<typeof approvalSchema> | null;
+}
+
+// 在线读取与停服后的离线对照共用关联规则。缺失项由 missing 呈现，矛盾项拒绝通过。
+export function linksMatch({ order, execution: ex, permit, grant, approval }: Records) {
+  const { orderId, executionId, permitId, planSnapshot, planHash, supplierId, amount } = order;
+  const { grantId } = planSnapshot;
+  const validExecution = !ex || (ex.executionId === executionId && ex.orderId === orderId
+    && ex.permitId === permitId && ex.grantId === grantId && ex.planHash === planHash
+    && ex.consumeTxId === order.createTxId && permitId === "p_" + digest(["CP_PERMIT_V1", ex.approvalId])
+    && ex.payloadHash === digest(["CP_CONSUME_V1", permitId, planHash, supplierId, amount, "CREATE_ORDER"]));
+  const validPermit = !permit || (permit.permitId === permitId && permit.grantId === grantId
+    && permit.supplierId === supplierId && permit.amount === amount && permit.planHash === planHash
+    && permit.executionId === executionId && permit.status === "Consumed" && permit.lastTxId === order.createTxId
+    && (!ex || (permit.approvalId === ex.approvalId && permit.agentIdentity === ex.callerIdentity)));
+  // 之后可能有其他消费或撤销。只检查累计占用和授权范围，不要求最后一次写入仍是本单。
+  const validGrant = !grant || (grant.grantId === grantId && grant.taskId === planSnapshot.taskId
+    && grant.budgetUsed >= amount && grant.allowedSuppliers.includes(supplierId)
+    && grant.allowedActions.includes("CREATE_ORDER")
+    && (!permit || permit.agentIdentity === grant.agentIdentity)
+    && (!ex || ex.callerIdentity === grant.agentIdentity));
+  const validApproval = !approval || (approval.approvalId === (ex?.approvalId ?? permit?.approvalId)
+    && approval.permitId === permitId && approval.grantId === grantId
+    && approval.planHash === planHash && approval.supplierId === supplierId && approval.amount === amount
+    && isDeepStrictEqual(approval.planSnapshot, planSnapshot)
+    && (!permit || approval.lastTxId === permit.createTxId)
+    && (!grant || approval.approverIdentity === grant.principalId));
+  return validExecution && validPermit && validGrant && validApproval;
+}
+
 async function optional<T>(read: Promise<T>) {
   try {
     return await read;
@@ -64,7 +99,7 @@ export class AuditReader {
 
   async audit(orderId: string) {
     const order = await this.requireOrder(orderId);
-    const { executionId, permitId, planSnapshot, planHash, supplierId, amount } = order;
+    const { executionId, permitId, planSnapshot } = order;
     const { grantId } = planSnapshot;
     // 关系断开时尽量使用订单中已知的编号，绝不从其他订单补齐。
     const [record, permit, grant] = await Promise.all([
@@ -73,32 +108,10 @@ export class AuditReader {
       optional(this.read(grantSchema, "QueryGrant", { grantId })),
     ]);
     const execution = record?.execution ?? null;
-    if (record) {
-      const ex = record.execution;
-      requireLedger(isDeepStrictEqual(record.order, order) && ex.executionId === executionId
-        && ex.orderId === orderId && ex.permitId === permitId && ex.grantId === grantId
-        && ex.planHash === planHash
-        && ex.payloadHash === digest(["CP_CONSUME_V1", permitId, planHash, supplierId, amount, "CREATE_ORDER"]));
-    }
-    if (permit) {
-      requireLedger(permit.permitId === permitId && permit.grantId === grantId
-        && permit.supplierId === supplierId && permit.amount === amount && permit.planHash === planHash
-        && permit.executionId === executionId && permit.status === "Consumed"
-        && (!execution || (permit.approvalId === execution.approvalId && permit.agentIdentity === execution.callerIdentity)));
-    }
-    if (grant) {
-      requireLedger(grant.grantId === grantId && grant.taskId === planSnapshot.taskId
-        && (!permit || permit.agentIdentity === grant.agentIdentity)
-        && (!execution || execution.callerIdentity === grant.agentIdentity));
-    }
+    if (record) requireLedger(isDeepStrictEqual(record.order, order));
     const approvalId = execution?.approvalId ?? permit?.approvalId;
     const approval = approvalId ? await optional(this.read(approvalSchema, "QueryApproval", { approvalId })) : null;
-    if (approval) {
-      requireLedger(approval.approvalId === approvalId && approval.permitId === permitId && approval.grantId === grantId
-        && approval.planHash === planHash && approval.supplierId === supplierId && approval.amount === amount
-        && isDeepStrictEqual(approval.planSnapshot, planSnapshot)
-        && (!grant || approval.approverIdentity === grant.principalId));
-    }
+    requireLedger(linksMatch({ grant, approval, permit, execution, order }));
 
     const objects = [
       ["Grant", grantId, grant, "grantId"], ["Approval", approvalId, approval, "approvalId"],
