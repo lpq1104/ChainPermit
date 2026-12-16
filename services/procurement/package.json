@@ -15,13 +15,14 @@
     "check:orgp": "npm run build && node --env-file-if-exists=.env dist/src/check-orgp.js",
     "dev": "node --env-file=.env --watch dist/src/server.js",
     "start": "node --env-file=.env dist/src/server.js",
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "npm run prepare:shared && tsc -p tsconfig.json",
+    "typecheck": "npm run prepare:shared && tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test --test-concurrency=1 dist/test/*.test.js && node --test --test-concurrency=1 test/*.test.mjs",
     "format": "prettier --write src test scripts package.json tsconfig.json",
     "format:check": "prettier --check src test scripts package.json tsconfig.json",
     "build:watch": "tsc -p tsconfig.json --watch",
-    "check": "npm run typecheck && npm run format:check"
+    "check": "npm run typecheck && npm run format:check",
+    "prepare:shared": "node scripts/prepare-shared.mjs"
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",

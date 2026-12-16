@@ -196,7 +196,7 @@ SQLite迁移v2增加模式绑定，v3增加未广播标记，v4增加原业务�
 
 审批仓储reserve将Operation及planId→approvalId关联放在同一SQLite事务中；冲突全部回滚。它只用于后续提交前的预留，不会把Plan改成Approved，也不会暴露未确认approvalId。operationId仅在待查时返回。
 
-3/4号链码及共享摘要实现现已交付。目前domain/inputs.ts的planDigest仍是契约兼容入口，并用共享fixture验证一致；第三批接共享函数时只替换该入口，不改算法或共享目录。
+采购端已统一使用shared/chainpermit.ts的planHash、permitId、executionId、orderId和payloadHash。planDigest只保留调用入口。build/typecheck先执行prepare:shared，原样复制共享源码到被Git和Prettier忽略的src/generated，再编译到dist/src/generated。运行包无需仓库外文件；不要手工修改生成文件。业务字段仍先经采购严格校验，共享源码及独立计算向量测试校验一致性。
 
 ## 6. Operation恢复规则
 
@@ -266,3 +266,7 @@ npm.cmd run smoke -- lpq_20261216_a01
 第10项新增4项交付测试：完整HTTP采购冒烟与重放、独立脚本进程中UNKNOWN后重启续跑、角色会话和重定向拒绝、mock环境拒绝真实冒烟。原有51项与新增4项均已通过（共55项）；类型、格式及编译检查通过。测试使用临时TLS/protobuf端点和证书，不产生团队Fabric区块。
 
 2026-12-16在Node 22.13.1下执行delivery及verify:delivery，返回DELIVERY_PACKED及DELIVERY_RUNTIME_OK：包摘要和文件清单校验、新目录安装锁定生产依赖、独立包mock健康、包内CLI鉴权创建Task、重启后读回均通过。打包及验证临时目录已清理，data/delivery只保留tgz和.sha256。该记录不代表真实Fabric预跑通过。
+
+独立[HTTP请求响应样例](examples/http.json)覆盖10种场景，包括提交三态，标记formal=false，不是真实Fabric交易。生成命令及跨成员准备清单见[HANDOFF](HANDOFF.md)。1号[报告草稿](../../docs/report/1号_lpq.md)已补齐实现、验证入口、局限和待补真实结果。
+
+独立收尾回归：Node 22.13.1下52项TypeScript测试及5项脚本测试均通过，共57项；类型、格式及编译检查通过。新增共享源码一致性/摘要向量测试及独立样例采集测试。正式Fabric结果仍待联合验收。
