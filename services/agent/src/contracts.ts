@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const id = z.string().regex(/^[A-Za-z0-9_-]{1,96}$/);
 const version = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
-const txId = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
+export const txId = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 const positiveInt = z.number().int().positive();
 const nonnegativeInt = z.number().int().nonnegative();
 
@@ -41,7 +41,7 @@ export const productsSchema = z.object({ items: z.array(z.object({ productId: id
 export const quotesSchema = z.object({ items: z.array(quoteSchema).max(20) });
 export const snapshotSchema = z.strictObject({
   schemaVersion: z.literal(1), taskId: id, grantId: id, ...quoteFields,
-});
+}).refine(({ quantity, unitPrice, amount }) => quantity * unitPrice === amount);
 export const planSchema = z.object({
   planId: id,
   planSnapshot: snapshotSchema,
@@ -64,7 +64,7 @@ export const permitSchema = z.object({
 export const executionSchema = z.object({
   execution: z.object({
     executionId: id, orderId: id, requestId: id, permitId: id, approvalId: id, grantId: id,
-    planHash: digest, consumeTxId: txId,
+    planHash: digest, payloadHash: digest, consumeTxId: txId,
   }),
   order: z.object({
     orderId: id, executionId: id, permitId: id, supplierId: id, planHash: digest,

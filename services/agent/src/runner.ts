@@ -1,7 +1,8 @@
 import type { Configuration } from './config.js';
+import { payloadHash } from './generated/chainpermit.js';
 import {
   Fault, executionSchema, id, operationSchema, permitSchema, planSchema, productsSchema,
-  quoteSchema, quotesSchema, record, transactionSchema, upstreamData, type TraceEntry,
+  quoteSchema, quotesSchema, record, transactionSchema, txId, upstreamData, type TraceEntry,
 } from './contracts.js';
 import { data, upstreamFault, type Gateways, type PlannerModel, type Reply } from './dependencies.js';
 import { planDigest, planIdFor, quoteFacts, quoteReferences, quoteSnapshot, reference, requestIdFor, selectQuote } from './planning.js';
@@ -227,7 +228,8 @@ export class Runner {
     const { execution, order } = result.data;
     const expected = need(work.consumption);
     if (execution.requestId !== expected.requestId || execution.permitId !== expected.permitId ||
-        execution.planHash !== expected.planHash || execution.approvalId !== work.run.approvalId ||
+        execution.planHash !== expected.planHash || execution.payloadHash !== payloadHash(expected) ||
+        execution.approvalId !== work.run.approvalId ||
         execution.grantId !== work.task.grantId || order.orderId !== execution.orderId ||
         order.executionId !== execution.executionId || order.permitId !== expected.permitId ||
         order.planHash !== expected.planHash || planDigest(order.planSnapshot) !== expected.planHash ||
@@ -264,12 +266,15 @@ export class Runner {
     }
     const tx = transactionSchema.safeParse(reply.body.transaction).data;
     if (tx?.txId) work.consumeTxId = tx.txId;
+    else if (reply.body.replayed === true && reply.status === 200 && reply.body.ok === true) {
+      work.consumeTxId = txId.safeParse(reply.body.originalTxId).data;
+    }
     const operationId = id.safeParse(record(reply.body.recovery).operationId ?? reply.body.operationId).data;
     if (operationId) work.run.operationId = operationId;
     const fault = upstreamFault(reply);
     trace(work, traces, 'ConsumePermitAndCreateOrder', started, input, {
       httpStatus: reply.status, status: tx?.status, ...(reply.body.ok === false ? { code: fault.detail.code } : {}),
-    }, tx?.txId);
+    }, work.consumeTxId);
 
     if (reply.status === 200 && tx?.status === 'VALID' && tx.txId && tx.validationCode === 'VALID') {
       this.completed(work, reply);

@@ -5,7 +5,7 @@
   "type": "module",
   "engines": { "node": ">=22.13 <23" },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node scripts/prepare-shared.mjs && tsc -p tsconfig.json",
     "start": "node --env-file-if-exists=.env dist/src/main.js",
     "test": "npm run build && node --test dist/test/*.test.js",
     "smoke:mock": "node --env-file-if-exists=.env scripts/smoke-mock.mjs"

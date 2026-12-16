@@ -46,4 +46,10 @@ SQLite 主键约束 `runId`，部分唯一索引限制每个 `taskId` 最多一�
 - [六个工具及交易结果样例](examples/tools.json)包括 `VALID`、`INVALID`、`UNKNOWN` 解析示例，都是静态 mock 样例。
 - [本地实测记录](evidence/local-smoke.md)列出模块测试和真实 DeepSeek 联调结果。Fabric 上的真实审批、发证、订单有效提交与 9 号正式实验仍待联调。
 
-异常退出点如果落在持久化恢复状态与实际 HTTP 发送之间，服务会继续查询原请求。需由采购方确认这个请求是否提交，才能判定真实结果。方案摘要按 B2.4 计算并用共享 fixture 验证，等待 3 号共享函数合入后统一引用。
+异常退出点如果落在持久化恢复状态与实际 HTTP 发送之间，服务会继续查询原请求。需由采购方确认这个请求是否提交，才能判定真实结果。
+
+## 共享摘要与结果核对
+
+`npm.cmd run build` 从仓库的 [共享源码](../../shared/chainpermit.ts) 更新本地 `src/generated/chainpermit.ts` 并一起编译。生成文件由 Git 忽略。更新共享代码后请重新构建，启动入口仍为 `dist/src/main.js`。
+
+提交和回读方案时使用共享的 `planHash`。消费返回或回查执行记录时，用已持久化的请求重算 `payloadHash`，并单独核对 `requestId`。采购端返回 `replayed=true` 和 `originalTxId` 时，保存原交易号并按原请求查询。摘要或已知交易号不一致时保持 `EXECUTION_PENDING`，不再发送消费请求。
