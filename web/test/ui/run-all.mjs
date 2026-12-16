@@ -18,17 +18,19 @@ const DEFAULT_PROCUREMENT_URL = 'http://localhost:3101'
 const GUARD_PORT = 4183
 const OUTSIDE_SECRET = 'outside_root_fixture_must_not_be_served'
 
+// 依赖检查放在创建临时目录之前：缺依赖时直接退出，不留空目录。
+const vueTsc = join(WEB_ROOT, 'node_modules', 'vue-tsc', 'bin', 'vue-tsc.js')
+const viteBin = join(WEB_ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
+const viteConfig = process.env.CHAINPERMIT_UI_VITE_CONFIG || 'test/ui/vite.test.config.mjs'
+if (!existsSync(vueTsc) || !existsSync(viteBin)) {
+  console.error('缺少前端依赖，请先在 web/ 执行 npm install')
+  process.exit(1)
+}
+
 const runRoot = mkdtempSync(join(tmpdir(), 'chainpermit-ui-'))
 const dirs = {
   real: { out: join(runRoot, 'dist-real'), env: join(runRoot, 'env-real') },
   mock: { out: join(runRoot, 'dist-mock'), env: join(runRoot, 'env-mock') },
-}
-
-const vueTsc = join(WEB_ROOT, 'node_modules', 'vue-tsc', 'bin', 'vue-tsc.js')
-const viteBin = join(WEB_ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
-if (!existsSync(vueTsc) || !existsSync(viteBin)) {
-  console.error('缺少前端依赖，请先在 web/ 执行 npm install')
-  process.exit(1)
 }
 
 /** 每个模式独立的 envDir：写入哨兵 .env，产物若含哨兵即证明该目录被当作 envDir。 */
@@ -86,7 +88,7 @@ function build(mode) {
   console.log(`\n== 构建（${mode}，输出 ${dirs[mode].out}）==`)
   const check = spawnSync(process.execPath, [vueTsc, '-b'], { cwd: WEB_ROOT, env, stdio: 'inherit' })
   if (check.status !== 0) return false
-  const bundle = spawnSync(process.execPath, [viteBin, 'build', '--config', 'test/ui/vite.test.config.mjs'], {
+  const bundle = spawnSync(process.execPath, [viteBin, 'build', '--config', viteConfig], {
     cwd: WEB_ROOT, env, stdio: 'inherit',
   })
   return bundle.status === 0
@@ -163,8 +165,9 @@ try {
   for (const scenario of scenarios) {
     if (!prepared.has(scenario.mode)) {
       if (!build(scenario.mode)) {
+        // 构建失败必须进入汇总：否则末尾按 failed 计算的退出码会掩盖该失败。
         console.error(`构建失败（${scenario.mode}），终止回归`)
-        process.exitCode = 1
+        results.push({ label: `构建（${scenario.mode}）`, ok: false })
         break
       }
       prepared.add(scenario.mode)
@@ -196,10 +199,10 @@ try {
       env: { ...process.env, CHAINPERMIT_UI_OUT: dirs[scenario.mode].out },
     })
     results.push({ label: scenario.label, ok: run.status === 0 })
-    if (run.status !== 0) process.exitCode = 1
   }
 } finally {
-  // 无论成功、失败还是中断，都清理本次运行独享的临时目录。
+  // 正常结束与可处理的失败都会清理本次运行独享的临时目录；
+  // 进程被强制终止（如 Ctrl+C、kill -9）时不保证执行到这里。
   rmSync(runRoot, { recursive: true, force: true })
 }
 

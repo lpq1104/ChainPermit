@@ -27,6 +27,7 @@ const exceptions = []
 cdp.on('Runtime.exceptionThrown', (p) => exceptions.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text))
 
 const posts = () => reqs.filter((r) => r.method === 'POST' && r.url.endsWith('/api/v1/runs'))
+const apiReqs = () => reqs.filter((r) => r.url.includes('/api/v1/'))
 const runGets = (id) => reqs.filter((r) => r.method === 'GET' && r.url.endsWith(`/api/v1/runs/${id}`))
 const bodyText = () => ev('document.body.innerText')
 const setInput = (name, value) => ev(`(() => { const el = document.querySelector('input[name="${name}"]'); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('input', { bubbles: true })); return el.value })()`)
@@ -106,7 +107,15 @@ try {
   await clickBtn('按原参数重试')
   // 屏障：替身已收到并挂起该请求，确认重试确实在途后才刷新页面。
   await waitFor(() => double.heldCount() === 1 && posts().length === postsBeforeHold + 1, { label: 'C 重试请求在途' })
-  report.check('C0 在途重试与首次同参数', posts()[postsBeforeHold].postData === posts()[postsBeforeHold - 1].postData, posts().slice(postsBeforeHold - 1).map((p) => p.postData).join(' | '))
+  // 用替身实际收到的请求体断言：CDP 与替身同时取空时不应误判通过。
+  const receivedC = double.stats.posts.slice(postsBeforeHold - 1).map((p) => p.body)
+  const parsedC = receivedC.map((raw) => JSON.parse(raw))
+  report.check(
+    'C0 在途重试与首次同参数',
+    receivedC.length === 2 && receivedC[0] === receivedC[1]
+      && parsedC.every((b) => b.runId === RUN_C && b.taskId === TASK_ID),
+    receivedC.join(' | '),
+  )
   await cdp.send('Page.reload', { ignoreCache: true })
   await mounted()
   await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { timeout: 8000, label: 'C 刷新后横幅' })
@@ -173,11 +182,24 @@ try {
   report.check('G1 重试断连后仍保留原操作号', savedG?.attempt?.runId === RUN_G && savedG?.attempt?.operationId === 'op_pending_001', JSON.stringify(savedG?.attempt))
   const postsAfterG = posts().length
   const getsBeforeG = runGets(RUN_G).length
+  const apiBeforeG = apiReqs().length
   await cdp.send('Page.reload', { ignoreCache: true })
   await mounted()
   await waitFor(() => runGets(RUN_G).length > getsBeforeG, { timeout: 8000, label: 'G 刷新后按原 ID 查询' })
-  await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { timeout: 8000, label: 'G 刷新后待查横幅' })
-  report.check('G2 刷新后只查原 Run，不重发启动 POST', posts().length === postsAfterG && runGets(RUN_G).length > getsBeforeG, `POST=${posts().length} GET=${runGets(RUN_G).length}`)
+  await waitFor(() => ev(`document.body.innerText.includes('NOT_FOUND')`), { timeout: 8000, label: 'G 刷新后恢复查询完成' })
+  // 静默窗口：恢复流程已渲染结果，再多等一小段以捕获紧随其后的多余请求。
+  await new Promise((r) => setTimeout(r, 300))
+  const newApiG = apiReqs().slice(apiBeforeG)
+  // 恢复查询带 Authorization，浏览器可能先发同 URL 的 CORS 预检，故一并允许。
+  const recoveryGet = (r) => r.method === 'GET' && r.url.endsWith(`/api/v1/runs/${RUN_G}`)
+  const recoveryPreflight = (r) => r.method === 'OPTIONS' && r.url.endsWith(`/api/v1/runs/${RUN_G}`)
+  report.check(
+    'G2 刷新后只查原 Run，不重发启动 POST',
+    posts().length === postsAfterG
+      && newApiG.some(recoveryGet)
+      && newApiG.every((r) => recoveryGet(r) || recoveryPreflight(r)),
+    newApiG.map((r) => `${r.method} ${r.url}`).join(' | '),
+  )
   report.check('G3 刷新后仍显示原 operationId', (await pendingOps()).includes('op_pending_001'))
   report.check('G4 不用主管会话代查 agent 专属 Operation', reqs.every((r) => !r.url.includes('/operations')), reqs.filter((r) => r.url.includes('/operations')).map((r) => r.url).join(' | '))
 
