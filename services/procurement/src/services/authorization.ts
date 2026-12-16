@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { permitId as sharedPermitId } from "../generated/chainpermit.js";
 import type { FastifyReply } from "fastify";
 import type { Config, Principal } from "../config.js";
 import {
@@ -136,11 +136,7 @@ export class AuthorizationService {
       approval.planSnapshot.taskId,
       principal,
     );
-    const expected =
-      "p_" +
-      createHash("sha256")
-        .update(JSON.stringify(["CP_PERMIT_V1", approval.approvalId]))
-        .digest("hex");
+    const expected = sharedPermitId(approval.approvalId);
     if (
       permitId !== expected ||
       approval.permitId !== permitId ||

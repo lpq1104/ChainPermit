@@ -1,4 +1,8 @@
-import { createHash } from "node:crypto";
+import {
+  executionId as sharedExecutionId,
+  orderId as sharedOrderId,
+  payloadHash,
+} from "../generated/chainpermit.js";
 import type { FastifyReply } from "fastify";
 import type { Principal } from "../config.js";
 import {
@@ -17,8 +21,6 @@ import type { InputRepository } from "../repositories/inputs.js";
 import type { AuthorizationService } from "./authorization.js";
 import { Transactions } from "./transactions.js";
 
-const digest = (...values: (string | number)[]) =>
-  createHash("sha256").update(JSON.stringify(values)).digest("hex");
 export class ExecutionService {
   private readonly transactions: Transactions;
   constructor(
@@ -66,17 +68,12 @@ export class ExecutionService {
     const binding = this.inputs.taskBinding(task.taskId, principal);
     const p = await this.authorization.permit(e.permitId, principal);
     const approval = await this.authorization.approval(p.approvalId, principal);
-    const expectedExecution =
-      "e_" + digest("CP_EXEC_V1", binding.agentIdentity, e.requestId);
-    const expectedOrder = "o_" + digest("CP_ORDER_V1", expectedExecution);
-    const payload = digest(
-      "CP_CONSUME_V1",
-      p.permitId,
-      p.planHash,
-      p.supplierId,
-      p.amount,
-      p.action,
+    const expectedExecution = sharedExecutionId(
+      binding.agentIdentity,
+      e.requestId,
     );
+    const expectedOrder = sharedOrderId(expectedExecution);
+    const payload = payloadHash(p);
     if (
       (requestId && e.requestId !== requestId) ||
       (executionId && e.executionId !== executionId) ||
@@ -220,9 +217,10 @@ export class ExecutionService {
         parameterHash,
         requestId: input.requestId,
         resourceType: "Execution",
-        resourceId:
-          "e_" +
-          digest("CP_EXEC_V1", principal.canonicalIdentity, input.requestId),
+        resourceId: sharedExecutionId(
+          principal.canonicalIdentity,
+          input.requestId,
+        ),
       },
       input,
       async () => {
