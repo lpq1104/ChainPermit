@@ -6,6 +6,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 
+// Windows 检出会把文本转成 CRLF；解析 Markdown 表格前先规范化，避免 `$` 锚定失效。
+const readText = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+
 import {
   sha256Hex, planHash, permitId, executionId, orderId, payloadHash, confirmationId,
 } from '../lib/hash.js';
@@ -209,11 +212,11 @@ check('轮数与 handoff §8 固定样本量一致', () => {
 check('正式样本合计与 case-index.md 声明一致（176轮）', () => {
   const total = casesDoc.cases.reduce((sum, item) => sum + item.rounds, 0);
   assertEqual(total, 176, '合计轮数');
-  const index = readFileSync(join(TESTS_ROOT, 'cases', 'case-index.md'), 'utf8');
+  const index = readText(join(TESTS_ROOT, 'cases', 'case-index.md'));
   assert(index.includes('= 176'), 'case-index.md 未声明 176 轮');
 });
 check('case-index.md 表格与 cases.json 的用例集合一致', () => {
-  const index = readFileSync(join(TESTS_ROOT, 'cases', 'case-index.md'), 'utf8');
+  const index = readText(join(TESTS_ROOT, 'cases', 'case-index.md'));
   const listed = new Set(
     index.split('\n')
       .filter((line) => line.startsWith('| CP-'))
@@ -627,6 +630,7 @@ const READINESS_LABELS = {
   'blocked-approval': '待审批',
   'blocked-chaincode': '待链码',
   'blocked-real-orgs': '待OrgS/OrgA',
+  'pending-real-run': '待实跑',
 };
 const readinessCount = Object.fromEntries(READINESS.map((key) => [key, 0]));
 for (const item of casesDoc.cases) readinessCount[item.readiness] = (readinessCount[item.readiness] ?? 0) + 1;
@@ -646,18 +650,19 @@ check('每条用例都有合法 readiness，且阻塞标记与说明一致', () 
     }
   }
 });
-check('就绪度与仓库现状一致：无 chaincode/ 时闭环必须标待链码', () => {
+check('就绪度与仓库现状一致：chaincode/ 存在时不得再标“待链码”', () => {
   const hasChaincode = existsSync(join(REPO_ROOT, 'chaincode'));
-  const loop = caseById.get('CP-LOOP-001');
+  const stale = casesDoc.cases.filter((item) => item.readiness === 'blocked-chaincode').map((item) => item.caseId);
   if (hasChaincode) {
-    throw new Error('chaincode/ 目录已出现：CP-LOOP-001 等用例就绪度需按3/4号交付复核，不能继续写“待链码”');
+    assertEqual(stale.length, 0, `chaincode/ 已出现但仍标待链码：${stale.join(',')}`);
+  } else {
+    assert(stale.length > 0, 'chaincode/ 缺失却没有任何用例标待链码');
   }
-  assertEqual(loop.readiness, 'blocked-chaincode', 'CP-LOOP-001 就绪度');
 });
 check('identity-map 的4个 canonicalIdentity 与本目录 .env.example 一致', () => {
   const mapPath = join(REPO_ROOT, 'network', 'identities', 'identity-map.json');
   const map = JSON.parse(readFileSync(mapPath, 'utf8'));
-  const envExample = readFileSync(join(TESTS_ROOT, '.env.example'), 'utf8');
+  const envExample = readText(join(TESTS_ROOT, '.env.example'));
   const byAlias = new Map(map.identities.map((item) => [item.alias, item]));
   assertEqual(byAlias.size, 4, '业务身份数');
   const expected = [
@@ -683,10 +688,10 @@ check('共享 fixture 摘要仍为契约值（变更须全队同步）', () => {
   );
 });
 check('case-index.md 的就绪度计数与 cases.json 一致', () => {
-  const index = readFileSync(join(TESTS_ROOT, 'cases', 'case-index.md'), 'utf8');
+  const index = readText(join(TESTS_ROOT, 'cases', 'case-index.md'));
   const declared = new Map();
   for (const line of index.split('\n')) {
-    const matched = line.match(/^\| (本地|可mock|可real|待审批|待链码|待OrgS\/OrgA) \|.*\| (\d+) \|$/);
+    const matched = line.match(/^\| (本地|可mock|可real|待审批|待链码|待OrgS\/OrgA|待实跑) \|.*\| (\d+) \|$/);
     if (matched) declared.set(matched[1], Number(matched[2]));
   }
   for (const [readiness, label] of Object.entries(READINESS_LABELS)) {

@@ -1,0 +1,75 @@
+{
+  "checkedAt": "2026-12-16T10:36:05.424Z",
+  "batch": "prerun-06",
+  "prefix": "p6-loop-01",
+  "caseId": "CP-LOOP-001",
+  "snapshot": {
+    "schemaVersion": 1,
+    "taskId": "p6-loop-01_task",
+    "grantId": "p6-loop-01_grant",
+    "quoteId": "quote_C",
+    "quoteVersion": "v1",
+    "supplierId": "supplier_01",
+    "productId": "keyboard",
+    "quantity": 10,
+    "unitPrice": 19000,
+    "amount": 190000,
+    "deliveryDays": 2,
+    "warrantyMonths": 24
+  },
+  "source": {
+    "myImplementation": "tests/lib/hash.js（9号独立实现，非链码代码）",
+    "onchain": [
+      "GET /api/v1/approvals/p6-loop-01_approval",
+      "GET /api/v1/permits/p_c0160bc9c37bed854bac7245681393255b6c6c8be81e3037a7dc1472316f5c07",
+      "GET /api/v1/executions/e_63f94788947b98ce72eedfdc5a727156e51be3f37b8fa33675101e6cb78dbe59",
+      "GET /api/v1/orders/o_2f680bf21189e9008fedec9742dcb1714887d3cdee8fd93dc3b8b092d575ad96"
+    ],
+    "httpStatus": {
+      "approval": 200,
+      "permit": 200,
+      "execution": 200,
+      "order": 200
+    }
+  },
+  "comparisons": [
+    {
+      "field": "planHash",
+      "mine": "254a20d4d886903a11042df969a99d7ac3f6f0c34133161e100322b5d484bffb",
+      "onchain": "254a20d4d886903a11042df969a99d7ac3f6f0c34133161e100322b5d484bffb",
+      "same": true
+    },
+    {
+      "field": "permitId",
+      "mine": "p_c0160bc9c37bed854bac7245681393255b6c6c8be81e3037a7dc1472316f5c07",
+      "onchain": "p_c0160bc9c37bed854bac7245681393255b6c6c8be81e3037a7dc1472316f5c07",
+      "same": true
+    },
+    {
+      "field": "payloadHash",
+      "mine": "43ded5266548069f6118f66d38f2b62aa78baf5b503a94680bbd23d6df01655e",
+      "onchain": "43ded5266548069f6118f66d38f2b62aa78baf5b503a94680bbd23d6df01655e",
+      "same": true
+    },
+    {
+      "field": "executionId",
+      "mine": "e_63f94788947b98ce72eedfdc5a727156e51be3f37b8fa33675101e6cb78dbe59",
+      "onchain": "e_63f94788947b98ce72eedfdc5a727156e51be3f37b8fa33675101e6cb78dbe59",
+      "same": true
+    },
+    {
+      "field": "orderId",
+      "mine": "o_2f680bf21189e9008fedec9742dcb1714887d3cdee8fd93dc3b8b092d575ad96",
+      "onchain": "o_2f680bf21189e9008fedec9742dcb1714887d3cdee8fd93dc3b8b092d575ad96",
+      "same": true
+    },
+    {
+      "field": "confirmationId",
+      "mine": "c_fb51495f322d6084191b7a490bd39152d2af30b4ca3d54884a08fb7ddb300561",
+      "onchain": "c_fb51495f322d6084191b7a490bd39152d2af30b4ca3d54884a08fb7ddb300561",
+      "same": true
+    }
+  ],
+  "passed": true,
+  "pendingExternal": "仍需3/4号用链码实现复算同一快照，确认实现级一致（本文件只证明我的实现与链上落地值一致）"
+}
