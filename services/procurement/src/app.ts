@@ -3,15 +3,26 @@ import cors from "@fastify/cors";
 import { z } from "zod";
 import type { Config, Principal, Role } from "./config.js";
 import { createAuthenticator, requireRole } from "./auth.js";
-import { AppError, unavailable } from "./errors.js";
+import { AppError } from "./errors.js";
 import { createLedgerBoundary } from "./ledger.js";
-import { bindStorageMode, openStorage } from "./storage.js";
+import { bindStorageMode, openStorage, claimStorage } from "./storage.js";
+import { RecoveryCoordinator } from "./services/recovery.js";
+import { grantSchema } from "./domain/inputs.js";
+import { fingerprint } from "./operations.js";
 import { OperationRepository } from "./operations.js";
 import { InputRepository } from "./repositories/inputs.js";
 import { ApprovalRepository } from "./repositories/approvals.js";
 import { PlanService } from "./services/plans.js";
 import { createPlanSources } from "./integrations/plan-sources.js";
 import { registerInputRoutes } from "./routes/inputs.js";
+import { registerGrantRoutes } from "./routes/grants.js";
+import { registerAuthorizationRoutes } from "./routes/authorization.js";
+import { AuthorizationService } from "./services/authorization.js";
+import { ExecutionService } from "./services/executions.js";
+import { registerExecutionRoutes } from "./routes/executions.js";
+import { EvidenceRepository } from "./repositories/evidence.js";
+import { EvidenceService } from "./services/evidence.js";
+import { registerEvidenceRoutes } from "./routes/evidence.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -30,16 +41,25 @@ export async function buildApp(config: Config) {
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
   });
   const db = openStorage(config.databasePath);
+  let releaseStorage: (() => void) | undefined;
+  let recovery: RecoveryCoordinator | undefined;
   let sources: ReturnType<typeof createPlanSources>;
   const ledger = createLedgerBoundary(config);
   try {
+    releaseStorage = claimStorage(db);
     bindStorageMode(db, config.mode);
     sources = createPlanSources(config, ledger);
   } catch (error) {
+    ledger.close();
+    releaseStorage?.();
     db.close();
     throw error;
   }
   app.addHook("onClose", async () => {
+    const stopped = recovery?.stop();
+    ledger.close();
+    await stopped;
+    releaseStorage?.();
     db.close();
   });
   const operations = new OperationRepository(db);
@@ -178,12 +198,15 @@ export async function buildApp(config: Config) {
       mode: config.mode,
       dependencies: {
         database: { status: databaseUp ? "UP" : "DOWN" },
-        fabric: ledger.health(),
+        fabric: await ledger.probe(),
       },
     };
     // In mock mode this probes only local foundation readiness; Fabric stays
     // visibly NOT_CONFIGURED. Real mode cannot pass without the real Gateway.
-    if (!databaseUp || config.mode === "real") {
+    if (
+      !databaseUp ||
+      (config.mode === "real" && data.dependencies.fabric.status !== "UP")
+    ) {
       return reply.code(503).send({
         ok: false,
         data,
@@ -203,43 +226,113 @@ export async function buildApp(config: Config) {
       .parse(request.params);
     return {
       ok: true,
-      data: operations.getOwned(
-        operationId,
-        request.principal!.canonicalIdentity,
-      ),
+      data: await recovery!.refreshOwned(operationId, request.principal!),
     };
   });
 
-  registerInputRoutes(app, config, inputs, plans);
+  const authorization = new AuthorizationService(
+    config,
+    ledger,
+    inputs,
+    approvals,
+    operations,
+  );
+  registerInputRoutes(app, config, inputs, plans, authorization);
+  registerGrantRoutes(app, inputs, operations, ledger);
+  registerAuthorizationRoutes(app, authorization);
+  const executions = new ExecutionService(
+    ledger,
+    operations,
+    inputs,
+    authorization,
+  );
+  registerExecutionRoutes(app, executions);
+  const evidence = new EvidenceService(
+    ledger,
+    operations,
+    new EvidenceRepository(db),
+    inputs,
+    executions,
+  );
+  registerEvidenceRoutes(app, evidence);
+  recovery = new RecoveryCoordinator(
+    config,
+    ledger,
+    operations,
+    async (record, principal) => {
+      const payload = record.payload as Record<string, unknown>;
+      if (record.action === "RegisterEvidence") {
+        await evidence.recover(payload, principal);
+        return;
+      }
+      if (record.action === "CreateGrant" || record.action === "RevokeGrant") {
+        const grantId = String(payload.grantId);
+        const task = inputs.getTaskByGrant(grantId, principal);
+        const binding = inputs.taskBinding(task.taskId, principal);
+        const grant = grantSchema.parse(
+          await ledger.supervisor.evaluate(
+            { ...principal, role: "supervisor" },
+            "QueryGrant",
+            { grantId },
+          ),
+        );
+        if (
+          grant.grantId !== grantId ||
+          grant.taskId !== task.taskId ||
+          grant.budgetLimit !== task.budgetLimit ||
+          grant.principalId !== binding.ownerIdentity ||
+          grant.agentIdentity !== binding.agentIdentity
+        )
+          throw new Error("grant binding");
+        if (record.action === "RevokeGrant" && grant.status !== "Revoked")
+          throw new Error("revocation pending");
+        if (
+          record.action === "CreateGrant" &&
+          fingerprint(
+            Object.fromEntries(
+              Object.keys(payload).map((key) => [key, Reflect.get(grant, key)]),
+            ),
+          ) !== record.parameterHash
+        )
+          throw new Error("grant input mismatch");
+        return;
+      }
+      if (record.action === "ConsumePermitAndCreateOrder") {
+        await executions.recover(payload, principal);
+        return;
+      }
+      let approvalId: string;
+      if (record.action === "RevokePermit") {
+        const permit = await authorization.permit(
+          String(payload.permitId),
+          principal,
+        );
+        if (permit.status !== "Revoked")
+          throw new Error("permit revocation pending");
+        approvalId = permit.approvalId;
+      } else if (
+        record.action === "ApprovePlan" ||
+        record.action === "IssuePermit"
+      ) {
+        approvalId = String(payload.approvalId);
+        if (record.action === "IssuePermit")
+          await authorization.approvalPermit(approvalId, principal);
+      } else throw new Error("unsupported recovery action");
+      const plan = approvals.planForApproval(approvalId, principal);
+      const repaired = await authorization.plan(plan.planId, principal);
+      if (repaired.approvalId !== approvalId || repaired.status !== "Approved")
+        throw new Error("approval association pending");
+      if (record.action === "IssuePermit" && !repaired.permitId)
+        throw new Error("permit association pending");
+    },
+  );
 
-  // Reserve contract routes and enforce their role boundaries now. Business
-  // handlers arrive in phase 3; no successful mock ledger writes are invented.
-  const routes: ["GET" | "POST", string, readonly Role[]][] = [
-    ["POST", "/grants", ["supervisor"]],
-    ["GET", "/grants/:grantId", ["supervisor", "agent"]],
-    ["POST", "/grants/:grantId/revoke", ["supervisor"]],
-    ["POST", "/approvals", ["supervisor"]],
-    ["GET", "/approvals/:approvalId", ["supervisor", "agent"]],
-    ["POST", "/approvals/:approvalId/permit", ["supervisor"]],
-    ["GET", "/approvals/:approvalId/permit", ["supervisor", "agent"]],
-    ["GET", "/permits/:permitId", ["supervisor", "agent"]],
-    ["POST", "/permits/:permitId/revoke", ["supervisor"]],
-    ["POST", "/executions", ["agent"]],
-    ["GET", "/executions/by-request/:requestId", ["agent"]],
-    ["GET", "/executions/:executionId", ["supervisor", "agent"]],
-    ["GET", "/orders/:orderId", ["supervisor", "agent"]],
-    ["POST", "/orders/:orderId/evidence", ["supervisor"]],
-    ["GET", "/evidence/:evidenceId/content", ["supervisor", "agent"]],
-  ];
-  for (const [method, url, roles] of routes) {
-    app.route({
-      method,
-      url: "/api/v1" + url,
-      config: { roles },
-      ...(url.endsWith("/evidence") ? { bodyLimit: 8 * 1024 * 1024 } : {}),
-      handler: async () => unavailable(),
-    });
+  try {
+    await app.ready();
+  } catch (error) {
+    await app.close();
+    throw error;
   }
-  await app.ready();
-  return { app, operations, inputs, approvals };
+  recovery.start();
+  return { app, operations, inputs, approvals, recovery };
 }

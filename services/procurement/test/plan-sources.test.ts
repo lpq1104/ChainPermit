@@ -23,6 +23,7 @@ test("supplier HTTP adapter pins version and handles missing, malformed, mock, r
   let scenario = "ok";
   let observedPath = "";
   let authenticated = false;
+  let timeoutHeadersSent = false;
   const server = createServer((request, response) => {
     observedPath = request.url!;
     authenticated =
@@ -30,6 +31,7 @@ test("supplier HTTP adapter pins version and handles missing, malformed, mock, r
     if (scenario === "timeout") {
       response.writeHead(200, { "content-type": "application/json" });
       response.flushHeaders();
+      timeoutHeadersSent = true;
       return;
     }
     if (scenario === "missing") {
@@ -73,7 +75,9 @@ test("supplier HTTP adapter pins version and handles missing, malformed, mock, r
   assert.ok(address && typeof address === "object");
   f.config.supplierBaseUrl = "http://127.0.0.1:" + address.port;
   f.config.supplierAgentToken = f.sessions[1]!.token;
-  f.config.supplierTimeoutMs = 200;
+  // Normal requests must allow for cold fetch startup on a busy Windows host.
+  // Only the deliberately stalled response uses a short deadline.
+  f.config.supplierTimeoutMs = 5000;
   let sources = createPlanSources(f.config, createLedgerBoundary(f.config));
   try {
     assert.deepEqual(await sources.getQuote("quote_C", "v1"), quote);
@@ -92,11 +96,14 @@ test("supplier HTTP adapter pins version and handles missing, malformed, mock, r
       "timeout",
     ]) {
       scenario = value;
+      f.config.supplierTimeoutMs = value === "timeout" ? 1000 : 5000;
       await assert.rejects(sources.getQuote("quote_C", "v1"), {
         code: "DEPENDENCY_UNAVAILABLE",
       });
       assert.ok(!observedPath.includes("should-not-follow"));
+      if (value === "timeout") assert.equal(timeoutHeadersSent, true);
     }
+    f.config.supplierTimeoutMs = 5000;
     f.config.mode = "real";
     sources = createPlanSources(f.config, createLedgerBoundary(f.config));
     scenario = "mock";

@@ -3,12 +3,14 @@ import type { Config } from "../config.js";
 import { parseInput, taskInputSchema } from "../domain/inputs.js";
 import type { InputRepository } from "../repositories/inputs.js";
 import type { PlanService } from "../services/plans.js";
+import type { AuthorizationService } from "../services/authorization.js";
 
 export function registerInputRoutes(
   app: FastifyInstance,
   config: Config,
   inputs: InputRepository,
   plans: PlanService,
+  authorization: AuthorizationService,
 ): void {
   app.post(
     "/api/v1/tasks",
@@ -47,7 +49,7 @@ export function registerInputRoutes(
       const result = await plans.submit(request.body, request.principal!);
       return {
         ok: true,
-        data: result.data,
+        data: await authorization.plan(result.data.planId, request.principal!),
         ...(result.replayed ? { replayed: true } : {}),
       };
     },
@@ -57,7 +59,7 @@ export function registerInputRoutes(
     { config: { roles: ["supervisor", "agent"] } },
     async (request) => ({
       ok: true,
-      data: inputs.getPlan(request.params.planId, request.principal!),
+      data: await authorization.plan(request.params.planId, request.principal!),
     }),
   );
 }
