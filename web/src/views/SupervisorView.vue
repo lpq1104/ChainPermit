@@ -60,22 +60,21 @@ function noteMode(res: ApiSuccess<unknown>) {
 }
 
 /** Run 返回的 planId 变化时同步 Plan 输入框：用户手工改过的值不覆盖；
- *  上一条自动跟随的方案已不属于新目标时清除，并让绑定旧 Run 的在途查询失效。
- *  独立按 ID 查询不带 runId，不因切换 Run 被丢弃。 */
+ *  上一条自动跟随的方案已不属于新目标时清除。关联查询只对发起时的 (runId, planId) 有效，
+ *  Run 或方案目标变化后其晚到响应失效；独立按 ID 查询不带 runId，不因切换 Run 被丢弃。 */
 function followRunPlan(next?: string) {
   const id = next ?? ''
+  const currentRunId = run.value?.runId ?? ''
+  if (planInflight?.runId && (planInflight.runId !== currentRunId || planInflight.planId !== id)) {
+    planSeq++
+    planInflight = null
+    planBusy.value = false
+  }
   if (id === followedPlanId) return
   const prev = followedPlanId
   if (!planIdInput.value || planIdInput.value === prev) planIdInput.value = id
   followedPlanId = id
   if (!prev || prev === id) return
-  const currentRunId = run.value?.runId ?? ''
-  if (planInflight?.runId && planInflight.runId !== currentRunId) {
-    // 绑定旧 Run 的方案响应晚到时不得改写输入框、卡片或本地记录。
-    planSeq++
-    planInflight = null
-    planBusy.value = false
-  }
   if (plan.value?.planId === prev) {
     plan.value = null
     planError.value = ''
