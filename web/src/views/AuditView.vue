@@ -30,10 +30,13 @@ const verifyResult = ref<EvidenceVerifyResult | null>(null)
 
 /** 已加载关联的订单号：证据清单与核验都绑定它，切单后不沿用上一单的状态。 */
 const loadedOrderId = ref('')
-// 慢响应不得覆盖更新的操作：关联、证据、核验各自独立计数，只采纳最新一次。
+// 慢响应不得覆盖更新的操作：关联、证据、核验、文件读取各自独立计数，只采纳最新一次。
 let orderSeq = 0
 let evidenceSeq = 0
 let verifySeq = 0
+let fileSeq = 0
+/** 本地文件正在读入：此时核验按钮禁用，避免提交旧内容或误提交零字节。 */
+const readingFile = ref(false)
 
 const orderStatus = computed(() => String(auditOrder.value?.order?.status ?? '—'))
 const orderAmount = computed(() => Number(auditOrder.value?.order?.amount ?? 0))
@@ -98,13 +101,18 @@ function savedOrderId(): string {
   }
 }
 
-/** 切单时清空上一单的证据选择与核验结果，避免把 A 的证据用在 B 上。 */
+/** 切单时清空上一单的证据选择与核验结果，并让旧核验、旧文件读取失效。 */
 function resetEvidenceForm() {
   evidenceId.value = ''
   contentBase64.value = ''
   omitContent.value = false
   verifyResult.value = null
   verifyError.value = ''
+  // 旧核验的 finally 不会清忙碌状态（序号已变），这里显式复位，避免按钮一直禁用。
+  verifySeq += 1
+  verifying.value = false
+  fileSeq += 1
+  readingFile.value = false
 }
 
 async function loadEvidence(id: string) {
@@ -129,9 +137,12 @@ async function loadEvidence(id: string) {
 
 async function loadOrder(id: string) {
   const seq = ++orderSeq
-  // 切单立即让上一单的证据与核验响应失效，晚到的旧响应不再写回页面。
+  // 切单立即让上一单的证据、核验与文件读取失效，晚到的旧结果不再写回页面。
   evidenceSeq += 1
   verifySeq += 1
+  verifying.value = false
+  fileSeq += 1
+  readingFile.value = false
   loading.value = true
   orderError.value = ''
   try {
@@ -179,21 +190,31 @@ function onFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
+  const seq = ++fileSeq
   // 契约 A6：解码文件最多 5 MiB，超限 413；在读入内存前就拒绝。
   if (file.size > MAX_EVIDENCE_BYTES) {
     verifyError.value = `PAYLOAD_TOO_LARGE：文件 ${file.size} 字节超过 5 MiB 上限（${MAX_EVIDENCE_BYTES} 字节），未读取`
     input.value = ''
     contentBase64.value = ''
+    readingFile.value = false
     return
   }
+  readingFile.value = true
   const reader = new FileReader()
   reader.onload = () => {
+    // 切单后旧文件读取不得写入新订单的表单。
+    if (seq !== fileSeq) return
     const dataUrl = String(reader.result ?? '')
     contentBase64.value = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : ''
     omitContent.value = false
     verifyError.value = ''
+    readingFile.value = false
   }
-  reader.onerror = () => { verifyError.value = '读取本地文件失败' }
+  reader.onerror = () => {
+    if (seq !== fileSeq) return
+    verifyError.value = '读取本地文件失败'
+    readingFile.value = false
+  }
   reader.readAsDataURL(file)
 }
 
@@ -212,6 +233,10 @@ async function onVerify() {
   const target = evidenceId.value.trim()
   if (!id) {
     verifyError.value = 'INVALID_ARGUMENT：请先查询订单'
+    return
+  }
+  if (readingFile.value) {
+    verifyError.value = '请等待本地文件读取完成后再核验'
     return
   }
   if (!target) {
@@ -395,7 +420,7 @@ onMounted(() => {
                 <input v-model="omitContent" name="auditOmitContent" type="checkbox" />
                 不提供文件（模拟缺文件）
               </label>
-              <button type="button" class="btn btn-primary" :disabled="verifying" @click="onVerify">核验文件</button>
+              <button type="button" class="btn btn-primary" :disabled="verifying || readingFile" @click="onVerify">核验文件</button>
             </div>
           </div>
           <p v-if="verifyError" class="banner banner-error" role="alert">{{ verifyError }}</p>

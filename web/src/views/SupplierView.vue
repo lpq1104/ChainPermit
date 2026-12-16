@@ -30,8 +30,10 @@ let orderSeq = 0
 const loadedOrderId = computed(() => order.value?.orderId ?? '')
 /** 输入框必须仍指向已核验的订单，避免把旧订单的确认发到新订单下。 */
 const inputMatchesLoaded = computed(() => loadedOrderId.value !== '' && orderId.value.trim() === loadedOrderId.value)
+/** 有待查的确认时不得再发起任何确认：先按原编号查清结果，避免同一订单重复写入。 */
 const canConfirm = computed(() => order.value?.status === 'PendingSupplier'
-  && inputMatchesLoaded.value && !loading.value && !confirming.value && !resolvingPending.value)
+  && inputMatchesLoaded.value && !pendingConfirm.value
+  && !loading.value && !confirming.value && !resolvingPending.value)
 
 async function onCheckHealth() {
   checking.value = true
@@ -85,7 +87,7 @@ function saveSession() {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session))
 }
 
-async function loadOrder(id: string) {
+async function loadOrder(id: string): Promise<{ ok: boolean; order: Order | null }> {
   const seq = ++orderSeq
   loading.value = true
   orderError.value = ''
@@ -93,7 +95,7 @@ async function loadOrder(id: string) {
   try {
     const res = await supplierApi.getOrder(id)
     // 只采纳最新一次查询的响应，避免旧订单的晚到结果覆盖当前订单。
-    if (seq !== orderSeq) return
+    if (seq !== orderSeq) return { ok: false, order: null }
     order.value = res.data.order
     verification.value = res.data.verification
     // 以服务返回的实际订单号为准保存，刷新后按原 ID 恢复。
@@ -104,11 +106,13 @@ async function loadOrder(id: string) {
       pendingConfirm.value = null
       saveSession()
     }
+    return { ok: true, order: res.data.order }
   } catch (err) {
-    if (seq !== orderSeq) return
+    if (seq !== orderSeq) return { ok: false, order: null }
     order.value = null
     verification.value = null
     orderError.value = describeError(err)
+    return { ok: false, order: null }
   } finally {
     if (seq === orderSeq) loading.value = false
   }
@@ -133,11 +137,18 @@ async function onConfirm() {
     orderError.value = 'INVALID_ARGUMENT：输入框的 orderId 与已核验订单不一致，请先查询当前订单'
     return
   }
+  if (pendingConfirm.value) {
+    orderError.value = `存在结果待查的确认（订单 ${pendingConfirm.value.orderId}）：请先按原编号查询确认结果，不要重复确认`
+    return
+  }
   if (loading.value || confirming.value || resolvingPending.value) return
   confirming.value = true
   orderError.value = ''
   confirmNote.value = ''
   pendingNote.value = ''
+  // 请求发出前先落盘原订单号：请求在途时刷新也能按原编号恢复，且不会重复确认。
+  pendingConfirm.value = { orderId: current.orderId }
+  saveSession()
   try {
     const res = await supplierApi.confirmOrder(current.orderId)
     order.value = res.data
@@ -154,6 +165,9 @@ async function onConfirm() {
       pendingConfirm.value = { orderId: current.orderId, operationId: err.operationId }
       saveSession()
     } else {
+      // 明确失败：本次确认确定未生效，清除发送前写入的待查占位。
+      pendingConfirm.value = null
+      saveSession()
       orderError.value = describeError(err)
     }
   } finally {
@@ -164,38 +178,60 @@ async function onConfirm() {
 /** 按原操作号（无操作号时按原订单号）核对确认结果；只用供应商会话，不代查他人操作。 */
 async function onResolvePending() {
   const pending = pendingConfirm.value
-  if (!pending || resolvingPending.value) return
+  if (!pending || resolvingPending.value || confirming.value) return
   resolvingPending.value = true
   pendingNote.value = ''
   try {
     if (pending.operationId) {
       const op = await supplierApi.getOperation(pending.operationId)
       const status = op.data.status
+      // 操作若标注了资源归属，必须与待查订单一致，否则不能当作本单结果。
+      const resourceId = op.data.resourceId ?? op.data.requestId
+      if (resourceId && resourceId !== pending.orderId) {
+        pendingNote.value = `操作 ${pending.operationId} 属于 ${resourceId}，与待查订单 ${pending.orderId} 不一致，请人工核对`
+        return
+      }
       if (status === 'PENDING' || status === 'UNKNOWN') {
         pendingNote.value = `操作 ${pending.operationId} 仍为 ${status}，请稍后再查；不要重复确认。`
         return
       }
-      await loadOrder(pending.orderId)
-      if (order.value?.status === 'Confirmed') {
-        pendingConfirm.value = null
-        saveSession()
-        pendingNote.value = `操作 ${pending.operationId} 已 ${status}，订单已确认并刷新。`
+      // 无论 VALID 还是 INVALID，都要先成功回读原订单才更新页面与待查记录。
+      const reload = await loadOrder(pending.orderId)
+      if (!reload.ok || !reload.order) {
+        pendingNote.value = `操作 ${pending.operationId} 为 ${status}，但订单回读失败${orderError.value ? `（${orderError.value}）` : ''}：保留原操作号，请稍后再查。`
         return
       }
+      if (status === 'VALID' && reload.order.status === 'Confirmed') {
+        pendingConfirm.value = null
+        saveSession()
+        pendingNote.value = `操作 ${pending.operationId} 已 VALID，订单已确认并刷新。`
+        return
+      }
+      if (status === 'VALID') {
+        // VALID 但业务状态仍待确认：可能本地关联未补齐，保留原操作号继续核对。
+        pendingNote.value = `操作 ${pending.operationId} 已 VALID，但订单仍为待确认；保留原操作号，请稍后再查。`
+        return
+      }
+      // INVALID 且已成功回读原订单：确认未生效，清除待查记录并允许人工决定是否重新确认。
       pendingConfirm.value = null
       saveSession()
-      pendingNote.value = `操作 ${pending.operationId} 为 ${status}，订单未确认；核对后可重新确认。`
+      const code = op.data.validationCode ? `（${op.data.validationCode}）` : ''
+      pendingNote.value = `操作 ${pending.operationId} 为 INVALID${code}，订单未确认；核对后可重新确认。`
       return
     }
     // 断连时没有操作号：按原订单号查询，用业务状态判断是否已生效。
-    await loadOrder(pending.orderId)
-    if (order.value?.status === 'Confirmed') {
+    const reload = await loadOrder(pending.orderId)
+    if (!reload.ok || !reload.order) {
+      pendingNote.value = `订单回读失败${orderError.value ? `（${orderError.value}）` : ''}：保留原编号，请稍后再查。`
+      return
+    }
+    if (reload.order.status === 'Confirmed') {
       pendingConfirm.value = null
       saveSession()
       pendingNote.value = '订单已确认，已按原订单号刷新。'
       return
     }
-    pendingNote.value = '订单仍为待确认。连接中断时请求可能未生效，请稍后重新查询。'
+    pendingNote.value = '订单仍为待确认。连接中断时请求可能未生效，请稍后再查；确认记录保留。'
   } catch (err) {
     pendingNote.value = `查询确认结果失败：${describeError(err)}`
   } finally {
@@ -262,8 +298,8 @@ onMounted(() => {
       </div>
       <p v-if="orderError" class="banner banner-error" role="alert">{{ orderError }}</p>
       <p v-if="pendingConfirm" class="banner banner-pending" role="status">
-        确认结果待查：订单 {{ pendingConfirm.orderId }}<span v-if="pendingConfirm.operationId">，操作号 <span class="pending-op">{{ pendingConfirm.operationId }}</span></span>。请按原编号查询结果，不要重复确认。
-        <button type="button" class="btn" :disabled="resolvingPending" @click="onResolvePending">查询确认结果</button>
+        确认结果待查：订单 {{ pendingConfirm.orderId }}<span v-if="pendingConfirm.operationId">，操作号 <span class="pending-op">{{ pendingConfirm.operationId }}</span></span>。<span v-if="confirming">确认请求在途，刷新会保留原编号。</span>请按原编号查询结果，不要重复确认。
+        <button type="button" class="btn" :disabled="resolvingPending || confirming" @click="onResolvePending">查询确认结果</button>
       </p>
       <p v-if="pendingNote" class="banner" role="status">{{ pendingNote }}</p>
       <p v-if="confirmNote" class="banner" role="status">{{ confirmNote }}</p>

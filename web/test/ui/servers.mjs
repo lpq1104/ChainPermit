@@ -210,12 +210,18 @@ export function startSupplierAuditDouble(port) {
   const sha = (text) => createHash('sha256').update(text, 'utf8').digest('hex')
 
   const state = {
-    /** 确认响应队列：'200' | 'hold' | 'reset' | { status: '202', operation: 'VALID' | 'UNKNOWN' } */
+    /** 确认响应队列：'200' | 'hold' | 'reset' | { status: '202', operation: 'VALID' | 'INVALID' | 'UNKNOWN', commit?: boolean } */
     confirmQueue: [],
     orders: new Map(),
     operations: new Map(),
+    /** 订单查询返回 503：用于验证“Operation 成功但订单回读失败”时仍保留原操作号。 */
+    orderGetStatus: '200',
+    /** 持续断开所有确认请求：浏览器会对被中断的 POST 自动重试一次，需全部拒绝才能得到断连语义。 */
+    resetConfirmAll: false,
     holdNextEvidence: false,
     heldEvidence: [],
+    holdNextVerify: false,
+    heldVerify: [],
     heldConfirm: [],
   }
   const stats = { posts: [], gets: [], other: [] }
@@ -340,6 +346,10 @@ export function startSupplierAuditDouble(port) {
       const orderId = decodeURIComponent(confirmMatch[1])
       const raw = await readBody(req)
       stats.posts.push({ path, body: raw, authorization: req.headers.authorization })
+      if (state.resetConfirmAll) {
+        res.destroy()
+        return
+      }
       const plan = state.confirmQueue.shift() ?? '200'
       if (plan === 'hold') {
         state.heldConfirm.push(res)
@@ -353,10 +363,19 @@ export function startSupplierAuditDouble(port) {
         const operationId = `op_confirm_${orderId}`
         const operationStatus = plan.operation ?? 'UNKNOWN'
         state.operations.set(operationId, {
-          operationId, status: operationStatus, createdAt: NOW, updatedAt: NOW,
-          resourceType: 'Order', resourceId: orderId, requestId: orderId,
+          operationId,
+          status: operationStatus,
+          createdAt: NOW,
+          updatedAt: NOW,
+          resourceType: 'Order',
+          resourceId: orderId,
+          requestId: orderId,
+          ...(operationStatus === 'INVALID' ? { validationCode: 'MVLS_INVALID' } : {}),
         })
-        if (operationStatus === 'VALID') state.orders.set(orderId, confirmed(orderState(orderId)))
+        // commit=false 模拟“链上已 VALID 但本地业务状态尚未补齐”。
+        if (operationStatus === 'VALID' && plan.commit !== false) {
+          state.orders.set(orderId, confirmed(orderState(orderId)))
+        }
         return send(res, 202, {
           ok: false,
           error: { code: 'COMMIT_TIMEOUT', message: '提交结果待查', retryable: true },
@@ -389,12 +408,18 @@ export function startSupplierAuditDouble(port) {
         return fail(res, 404, 'EVIDENCE_NOT_FOUND', '该证据登记属于其他订单', origin)
       }
       const expectedHash = sha(REGISTERED_TEXT)
+      // 可挂起核验响应：模拟“切单后旧订单的核验结果才到达”。
+      const respond = (data) => {
+        const payload = { ok: true, data, meta: { mode: 'real' } }
+        if (state.holdNextVerify) {
+          state.holdNextVerify = false
+          state.heldVerify.push({ res, origin, payload })
+          return
+        }
+        return send(res, 200, payload, origin)
+      }
       if (content === undefined) {
-        return send(res, 200, {
-          ok: true,
-          data: { evidenceId: body.evidenceId, expectedHash, result: 'MISSING', reason: 'CONTENT_NOT_PROVIDED' },
-          meta: { mode: 'real' },
-        }, origin)
+        return respond({ evidenceId: body.evidenceId, expectedHash, result: 'MISSING', reason: 'CONTENT_NOT_PROVIDED' })
       }
       if (typeof content !== 'string' || !BASE64_RE.test(content)) {
         return fail(res, 400, 'INVALID_ARGUMENT', 'contentBase64 不是严格标准 base64', origin)
@@ -404,16 +429,12 @@ export function startSupplierAuditDouble(port) {
         return fail(res, 413, 'PAYLOAD_TOO_LARGE', '证据内容超过 5 MiB 上限', origin)
       }
       const actualHash = createHash('sha256').update(bytes).digest('hex')
-      return send(res, 200, {
-        ok: true,
-        data: {
-          evidenceId: body.evidenceId,
-          expectedHash,
-          actualHash,
-          result: actualHash === expectedHash ? 'MATCH' : 'MISMATCH',
-        },
-        meta: { mode: 'real' },
-      }, origin)
+      return respond({
+        evidenceId: body.evidenceId,
+        expectedHash,
+        actualHash,
+        result: actualHash === expectedHash ? 'MATCH' : 'MISMATCH',
+      })
     }
 
     if (req.method === 'GET') {
@@ -421,6 +442,9 @@ export function startSupplierAuditDouble(port) {
       const orderMatch = /^\/api\/v1\/orders\/([^/]+)$/.exec(path)
       if (orderMatch) {
         const orderId = decodeURIComponent(orderMatch[1])
+        if (state.orderGetStatus === '503') {
+          return fail(res, 503, 'DEPENDENCY_UNAVAILABLE', '供应商依赖不可用', origin)
+        }
         if (orderId.startsWith('missing_')) return fail(res, 404, 'NOT_FOUND', '未查到该订单', origin)
         return send(res, 200, {
           ok: true,
@@ -468,6 +492,12 @@ export function startSupplierAuditDouble(port) {
     stats,
     /** 服务端实际收到的确认 POST 数：用于断言“刷新与恢复都不重发确认”。 */
     confirmPosts: () => stats.posts.length,
+    /** 模拟“后来才补齐”：把订单标记为已确认 / 改操作状态，用于验证恢复流程的后续分支。 */
+    markConfirmed: (orderId) => state.orders.set(orderId, confirmed(orderState(orderId))),
+    setOperationStatus: (operationId, status) => {
+      const operation = state.operations.get(operationId)
+      if (operation) state.operations.set(operationId, { ...operation, status, updatedAt: NOW })
+    },
     heldConfirmCount: () => state.heldConfirm.length,
     releaseConfirm: () => { for (const r of state.heldConfirm.splice(0)) { try { r.destroy() } catch {} } },
     heldEvidenceCount: () => state.heldEvidence.length,
@@ -477,10 +507,18 @@ export function startSupplierAuditDouble(port) {
         try { send(held.res, 200, held.payload, held.origin) } catch {}
       }
     },
+    heldVerifyCount: () => state.heldVerify.length,
+    /** 释放被挂起的核验响应，模拟“切单后旧订单核验结果才到达”。 */
+    releaseVerify: () => {
+      for (const held of state.heldVerify.splice(0)) {
+        try { send(held.res, 200, held.payload, held.origin) } catch {}
+      }
+    },
     verifyCalls: () => stats.other.filter((s) => s.path === '/api/v1/audit/verify-evidence'),
     close: () => new Promise((r) => {
       for (const held of state.heldConfirm.splice(0)) { try { held.destroy() } catch {} }
       for (const held of state.heldEvidence.splice(0)) { try { held.res.destroy() } catch {} }
+      for (const held of state.heldVerify.splice(0)) { try { held.res.destroy() } catch {} }
       server.close(r)
     }),
   })))
