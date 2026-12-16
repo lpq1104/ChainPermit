@@ -1,7 +1,7 @@
-// 前端浏览器回归总入口：real 模式跑 202/重试场景，再 mock 模式跑主流程。
+// 前端浏览器回归总入口：real 模式跑 202/重试与供应商/审计场景，再 mock 模式跑主流程。
 // 隔离约束：每次运行在临时目录下自建独享的 out/env 目录，Vite 只从该 envDir 读 .env*，
 // 产物写入该 outDir；不读取 web/.env，不覆盖 web/dist，运行结束清理临时目录。
-// 前置：web/ 已 npm install；本机有 Edge/Chrome（EDGE_PATH 可覆盖）；端口 4180–4183、4199、9333–9335 空闲。
+// 前置：web/ 已 npm install；本机有 Edge/Chrome（EDGE_PATH 可覆盖）；端口 4180–4185、4197–4199、9333–9337 空闲。
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -14,6 +14,8 @@ import { WEB_ROOT, startStatic } from './servers.mjs'
 const SENTINEL = 'chainpermit_env_dir_sentinel_ok'
 const TEST_TOKEN = 'ui_regression_token_0001'
 const TEST_AGENT_URL = 'http://127.0.0.1:4199'
+const TEST_SUPPLIER_URL = 'http://127.0.0.1:4197'
+const TEST_AUDIT_URL = 'http://127.0.0.1:4197'
 const DEFAULT_PROCUREMENT_URL = 'http://localhost:3101'
 const GUARD_PORT = 4183
 const OUTSIDE_SECRET = 'outside_root_fixture_must_not_be_served'
@@ -72,7 +74,11 @@ function testEnv(mode) {
   if (mode === 'real') {
     env.VITE_AGENT_BASE_URL = TEST_AGENT_URL
     env.VITE_PROCUREMENT_BASE_URL = TEST_AGENT_URL
+    env.VITE_SUPPLIER_BASE_URL = TEST_SUPPLIER_URL
+    env.VITE_AUDIT_BASE_URL = TEST_AUDIT_URL
     env.VITE_SUPERVISOR_TOKEN = TEST_TOKEN
+    env.VITE_SUPPLIER_TOKEN = TEST_TOKEN
+    env.VITE_AUDITOR_TOKEN = TEST_TOKEN
   }
   env.CHAINPERMIT_UI_OUT = dirs[mode].out
   env.CHAINPERMIT_UI_ENVDIR = dirs[mode].env
@@ -82,6 +88,7 @@ function testEnv(mode) {
 const scenarios = [
   { label: 'real 模式：202 待查与刷新恢复', file: 'pending202.mjs', mode: 'real' },
   { label: 'real 模式：待查操作号 / 重试 / 冲突 / 响应丢失', file: 'retry-202.mjs', mode: 'real' },
+  { label: 'real 模式：供应商确认与审计核验', file: 'supplier-audit-real.mjs', mode: 'real' },
   { label: 'mock 模式：Task → Run → 只读 Plan', file: 'mock-flow.mjs', mode: 'mock' },
   { label: 'mock 模式：供应商确认与审计核验', file: 'supplier-audit.mjs', mode: 'mock' },
 ]
@@ -182,7 +189,9 @@ try {
         results.push({ label: '隔离自检：测试配置生效（哨兵 envDir）', ok: text.includes(SENTINEL) })
         results.push({
           label: '隔离自检：real 产物只含显式测试地址与占位令牌',
-          ok: text.includes(TEST_AGENT_URL) && text.includes(TEST_TOKEN) && !text.includes(DEFAULT_PROCUREMENT_URL),
+          ok: text.includes(TEST_AGENT_URL) && text.includes(TEST_SUPPLIER_URL)
+            && text.includes(TEST_AUDIT_URL) && text.includes(TEST_TOKEN)
+            && !text.includes(DEFAULT_PROCUREMENT_URL),
         })
         const guard = await staticGuardCheck()
         results.push({ label: '隔离自检：静态服务提供测试资产与 SPA 回退', ok: guard.servesAssets })

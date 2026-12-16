@@ -1,5 +1,6 @@
 // 浏览器回归：静态服务 + HTTP 替身。不属于产品代码，仅用于前端验收复跑。
 import { createServer } from 'node:http'
+import { createHash } from 'node:crypto'
 import { readFile, realpath, stat } from 'node:fs/promises'
 import { join, resolve, sep, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -194,6 +195,292 @@ export function startDouble(port) {
     releaseHeld: () => { for (const r of state.held.splice(0)) { try { r.destroy() } catch {} } },
     close: () => new Promise((r) => {
       for (const held of state.held.splice(0)) { try { held.destroy() } catch {} }
+      server.close(r)
+    }),
+  })))
+}
+
+// 供应商 + 审计服务替身（契约 A5 / A6）：验证确认 POST 计数、202 待查恢复与跨订单隔离。
+// 只模拟前端需要的字段与状态码，不实现真实链码或鉴权。
+export function startSupplierAuditDouble(port) {
+  const NOW = '2026-12-16T10:00:00.000Z'
+  const REGISTERED_TEXT = 'chainpermit evidence demo'
+  const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024
+  const BASE64_RE = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
+  const sha = (text) => createHash('sha256').update(text, 'utf8').digest('hex')
+
+  const state = {
+    /** 确认响应队列：'200' | 'hold' | 'reset' | { status: '202', operation: 'VALID' | 'UNKNOWN' } */
+    confirmQueue: [],
+    orders: new Map(),
+    operations: new Map(),
+    holdNextEvidence: false,
+    heldEvidence: [],
+    heldConfirm: [],
+  }
+  const stats = { posts: [], gets: [], other: [] }
+
+  const confirmationOf = (orderId) => ({
+    confirmationId: `c_${sha(orderId)}`,
+    supplierIdentity: 'x509::CN=orgs-supplier-01::CN=orgs-ca',
+    confirmTxId: `tx_confirm_${sha(`confirm:${orderId}`).slice(0, 12)}`,
+  })
+
+  const orderOf = (orderId) => ({
+    schemaVersion: 1,
+    orderId,
+    executionId: `e_${sha(`exec:${orderId}`)}`,
+    permitId: `p_${sha(`permit:${orderId}`)}`,
+    supplierId: 'supplier_01',
+    planSnapshot: {
+      schemaVersion: 1, taskId: `task_${orderId}`, grantId: `grant_${orderId}`,
+      quoteId: 'quote_C', quoteVersion: 'v1', supplierId: 'supplier_01', productId: 'keyboard',
+      quantity: 10, unitPrice: 19000, amount: 190000, deliveryDays: 2, warrantyMonths: 24,
+    },
+    planHash: sha(`plan:${orderId}`),
+    amount: 190000,
+    status: 'PendingSupplier',
+    supplierConfirmation: null,
+    createTxId: `tx_create_${sha(`create:${orderId}`).slice(0, 12)}`,
+  })
+
+  const orderState = (orderId) => {
+    if (!state.orders.has(orderId)) state.orders.set(orderId, orderOf(orderId))
+    return state.orders.get(orderId)
+  }
+
+  const confirmed = (order) => (order.status === 'Confirmed'
+    ? order
+    : {
+      ...order,
+      status: 'Confirmed',
+      supplierConfirmation: confirmationOf(order.orderId),
+      lastTxId: confirmationOf(order.orderId).confirmTxId,
+    })
+
+  const evidenceOf = (orderId) => ({
+    orderId,
+    items: [
+      { kind: 'QUOTE_SNAPSHOT', result: 'MISSING', reason: 'EVIDENCE_NOT_REGISTERED' },
+      { kind: 'AGENT_TRACE', result: 'MISSING', reason: 'EVIDENCE_NOT_REGISTERED' },
+      {
+        kind: 'EXECUTION_LOG',
+        evidenceId: `ev_${orderId}`,
+        expectedHash: sha(REGISTERED_TEXT),
+        registrantIdentity: 'x509::CN=orgp-supervisor',
+        createTxId: `tx_evidence_${sha(orderId).slice(0, 12)}`,
+        result: 'REGISTERED',
+      },
+    ],
+    source: { org: 'OrgA', peerAlias: 'peer-orga-1', checkedAt: NOW },
+  })
+
+  const auditOrderOf = (orderId) => {
+    const order = orderState(orderId)
+    const missingApproval = orderId.includes('missing')
+    const history = [
+      { type: 'Grant', id: `grant_${orderId}`, items: [{ txId: 'tx_grant', isDelete: false, value: { grantId: `grant_${orderId}` } }] },
+      { type: 'Permit', id: order.permitId, items: [{ txId: 'tx_permit', isDelete: false, value: { permitId: order.permitId } }] },
+      { type: 'Execution', id: order.executionId, items: [{ txId: 'tx_consume', isDelete: false, value: { executionId: order.executionId } }] },
+      { type: 'Order', id: orderId, items: [{ txId: 'tx_consume', isDelete: false, value: { orderId } }] },
+    ]
+    if (!missingApproval) {
+      history.splice(1, 0, {
+        type: 'Approval',
+        id: `approval_${orderId}`,
+        items: [{ txId: 'tx_approval', isDelete: false, value: { approvalId: `approval_${orderId}` } }],
+      })
+    }
+    return {
+      grant: {
+        schemaVersion: 1, grantId: `grant_${orderId}`, taskId: `task_${orderId}`,
+        budgetLimit: 200000, allowedActions: ['CREATE_ORDER'], status: 'Active',
+      },
+      approval: missingApproval
+        ? null
+        : { schemaVersion: 1, approvalId: `approval_${orderId}`, grantId: `grant_${orderId}`, amount: 190000, status: 'Approved' },
+      permit: { schemaVersion: 1, permitId: order.permitId, approvalId: `approval_${orderId}`, status: 'Active' },
+      execution: { schemaVersion: 1, executionId: order.executionId, orderId, requestId: `req_${orderId}`, status: 'Committed' },
+      order,
+      history,
+      missing: missingApproval ? ['Approval', 'history:Approval'] : [],
+      source: { org: 'OrgA', peerAlias: 'peer-orga-1', checkedAt: NOW },
+    }
+  }
+
+  const send = (res, status, body, origin) => {
+    res.writeHead(status, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Access-Control-Allow-Origin': origin || '*',
+      'Access-Control-Allow-Headers': 'authorization, content-type',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      Vary: 'Origin',
+    })
+    res.end(JSON.stringify(body))
+  }
+  const fail = (res, status, code, message, origin) => send(res, status, {
+    ok: false, error: { code, message, retryable: false }, meta: { mode: 'real' },
+  }, origin)
+  const readBody = (req) => new Promise((resolve) => {
+    let raw = ''
+    req.on('data', (c) => { raw += c })
+    req.on('end', () => resolve(raw))
+  })
+
+  const server = createServer(async (req, res) => {
+    const origin = req.headers.origin
+    const path = (req.url || '/').split('?')[0] || '/'
+    if (req.method === 'OPTIONS') {
+      stats.other.push({ method: 'OPTIONS', path })
+      return send(res, 204, {}, origin)
+    }
+
+    const confirmMatch = /^\/api\/v1\/orders\/([^/]+)\/confirm$/.exec(path)
+    if (req.method === 'POST' && confirmMatch) {
+      const orderId = decodeURIComponent(confirmMatch[1])
+      const raw = await readBody(req)
+      stats.posts.push({ path, body: raw, authorization: req.headers.authorization })
+      const plan = state.confirmQueue.shift() ?? '200'
+      if (plan === 'hold') {
+        state.heldConfirm.push(res)
+        return
+      }
+      if (plan === 'reset') {
+        res.destroy()
+        return
+      }
+      if (plan && typeof plan === 'object' && plan.status === '202') {
+        const operationId = `op_confirm_${orderId}`
+        const operationStatus = plan.operation ?? 'UNKNOWN'
+        state.operations.set(operationId, {
+          operationId, status: operationStatus, createdAt: NOW, updatedAt: NOW,
+          resourceType: 'Order', resourceId: orderId, requestId: orderId,
+        })
+        if (operationStatus === 'VALID') state.orders.set(orderId, confirmed(orderState(orderId)))
+        return send(res, 202, {
+          ok: false,
+          error: { code: 'COMMIT_TIMEOUT', message: '提交结果待查', retryable: true },
+          transaction: { status: 'UNKNOWN' },
+          recovery: { operationId, requestId: orderId },
+          meta: { mode: 'real' },
+        }, origin)
+      }
+      const next = confirmed(orderState(orderId))
+      state.orders.set(orderId, next)
+      return send(res, 200, {
+        ok: true,
+        data: next,
+        operationId: `op_confirm_${orderId}`,
+        transaction: { txId: next.supplierConfirmation.confirmTxId, status: 'VALID', validationCode: 'VALID' },
+        meta: { mode: 'real' },
+      }, origin)
+    }
+
+    if (req.method === 'POST' && path === '/api/v1/audit/verify-evidence') {
+      const raw = await readBody(req)
+      const body = JSON.parse(raw || '{}')
+      const content = body.contentBase64
+      stats.other.push({
+        method: 'POST', path, orderId: body.orderId, evidenceId: body.evidenceId,
+        omitted: content === undefined, chars: typeof content === 'string' ? content.length : 0,
+      })
+      if (!body.orderId || !body.evidenceId) return fail(res, 400, 'INVALID_ARGUMENT', '缺少 orderId 或 evidenceId', origin)
+      if (body.evidenceId !== `ev_${body.orderId}`) {
+        return fail(res, 404, 'EVIDENCE_NOT_FOUND', '该证据登记属于其他订单', origin)
+      }
+      const expectedHash = sha(REGISTERED_TEXT)
+      if (content === undefined) {
+        return send(res, 200, {
+          ok: true,
+          data: { evidenceId: body.evidenceId, expectedHash, result: 'MISSING', reason: 'CONTENT_NOT_PROVIDED' },
+          meta: { mode: 'real' },
+        }, origin)
+      }
+      if (typeof content !== 'string' || !BASE64_RE.test(content)) {
+        return fail(res, 400, 'INVALID_ARGUMENT', 'contentBase64 不是严格标准 base64', origin)
+      }
+      const bytes = Buffer.from(content, 'base64')
+      if (bytes.length > MAX_EVIDENCE_BYTES) {
+        return fail(res, 413, 'PAYLOAD_TOO_LARGE', '证据内容超过 5 MiB 上限', origin)
+      }
+      const actualHash = createHash('sha256').update(bytes).digest('hex')
+      return send(res, 200, {
+        ok: true,
+        data: {
+          evidenceId: body.evidenceId,
+          expectedHash,
+          actualHash,
+          result: actualHash === expectedHash ? 'MATCH' : 'MISMATCH',
+        },
+        meta: { mode: 'real' },
+      }, origin)
+    }
+
+    if (req.method === 'GET') {
+      stats.gets.push({ path })
+      const orderMatch = /^\/api\/v1\/orders\/([^/]+)$/.exec(path)
+      if (orderMatch) {
+        const orderId = decodeURIComponent(orderMatch[1])
+        if (orderId.startsWith('missing_')) return fail(res, 404, 'NOT_FOUND', '未查到该订单', origin)
+        return send(res, 200, {
+          ok: true,
+          data: {
+            order: orderState(orderId),
+            verification: { sourceOrg: 'OrgS', peerAlias: 'peer-orgs-1', checkedAt: NOW },
+          },
+          meta: { mode: 'real' },
+        }, origin)
+      }
+      const opMatch = /^\/api\/v1\/operations\/([^/]+)$/.exec(path)
+      if (opMatch) {
+        const operationId = decodeURIComponent(opMatch[1])
+        const operation = state.operations.get(operationId)
+        if (!operation) return fail(res, 404, 'NOT_FOUND', '未查到该操作', origin)
+        return send(res, 200, { ok: true, data: operation, meta: { mode: 'real' } }, origin)
+      }
+      const evidenceMatch = /^\/api\/v1\/audit\/orders\/([^/]+)\/evidence$/.exec(path)
+      if (evidenceMatch) {
+        const orderId = decodeURIComponent(evidenceMatch[1])
+        if (orderId.startsWith('missing_order')) return fail(res, 404, 'NOT_FOUND', '未查到该订单', origin)
+        const payload = { ok: true, data: evidenceOf(orderId), meta: { mode: 'real' } }
+        if (state.holdNextEvidence) {
+          state.holdNextEvidence = false
+          state.heldEvidence.push({ res, origin, payload })
+          return
+        }
+        return send(res, 200, payload, origin)
+      }
+      const auditMatch = /^\/api\/v1\/audit\/orders\/([^/]+)$/.exec(path)
+      if (auditMatch) {
+        const orderId = decodeURIComponent(auditMatch[1])
+        if (orderId.startsWith('missing_order')) return fail(res, 404, 'NOT_FOUND', '未查到该订单', origin)
+        return send(res, 200, { ok: true, data: auditOrderOf(orderId), meta: { mode: 'real' } }, origin)
+      }
+      return fail(res, 404, 'NOT_FOUND', '替身未实现该路由', origin)
+    }
+
+    stats.other.push({ method: req.method, path })
+    return fail(res, 405, 'FORBIDDEN', '方法不支持', origin)
+  })
+
+  return new Promise((resolveListen) => server.listen(port, '127.0.0.1', () => resolveListen({
+    state,
+    stats,
+    /** 服务端实际收到的确认 POST 数：用于断言“刷新与恢复都不重发确认”。 */
+    confirmPosts: () => stats.posts.length,
+    heldConfirmCount: () => state.heldConfirm.length,
+    releaseConfirm: () => { for (const r of state.heldConfirm.splice(0)) { try { r.destroy() } catch {} } },
+    heldEvidenceCount: () => state.heldEvidence.length,
+    /** 释放被挂起的证据清单响应，模拟“切单后旧订单响应才到达”。 */
+    releaseEvidence: () => {
+      for (const held of state.heldEvidence.splice(0)) {
+        try { send(held.res, 200, held.payload, held.origin) } catch {}
+      }
+    },
+    verifyCalls: () => stats.other.filter((s) => s.path === '/api/v1/audit/verify-evidence'),
+    close: () => new Promise((r) => {
+      for (const held of state.heldConfirm.splice(0)) { try { held.destroy() } catch {} }
+      for (const held of state.heldEvidence.splice(0)) { try { held.res.destroy() } catch {} }
       server.close(r)
     }),
   })))

@@ -2,6 +2,7 @@
 // 关联对象缺失时返回 null 并写入 missing；证据只证明登记摘要，不代表文件已比较。
 // 快捷编号 demo01_order 只在 mock 可用；真实服务只接受实际订单号。
 
+import { decodeStrictBase64 } from './base64'
 import { ApiError, type ApiSuccess, type AuditEvidenceList, type AuditOrder, type EvidenceCheck, type EvidenceVerifyResult } from './types'
 
 const SHORTCUT_ORDER_ID = 'demo01_order'
@@ -75,12 +76,8 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 }
 
 function decodeBase64(input: string): Uint8Array {
-  try {
-    const binary = atob(input)
-    return Uint8Array.from(binary, (char) => char.charCodeAt(0))
-  } catch {
-    throw new ApiError({ code: 'INVALID_ARGUMENT', message: 'contentBase64 不是严格标准 base64', httpStatus: 400 })
-  }
+  // 与页面预检共用同一份严格校验：格式错误 400、超限 413（契约 A6）。
+  return decodeStrictBase64(input)
 }
 
 export const mockAuditApi = {

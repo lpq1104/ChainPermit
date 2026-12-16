@@ -44,8 +44,8 @@ npm.cmd run preview  # 预览构建产物
 - Task / Run / Plan 的最近业务 ID 保存在浏览器 `localStorage`（`chainpermit.supervisor.session.v1` 保存 `taskId`、`runId`、`planId` 与未确认尝试；`chainpermit.mock.runs.v1`、`chainpermit.mock.procurement.v1` 保存 mock 数据），刷新后分别按原 ID 恢复查询。点页面“清除保存的 ID”只清空会话与恢复记录；要重置 mock 演示数据（Task / Plan / Run 快照），再删除两个 `chainpermit.mock.*` 键。
 - real 模式下，若 AI 服务响应带 `meta.mode=mock`，主管页会提示“后端运行在 mock 模式”；`/health` 不携带令牌（契约 A1）。健康检查失败时明确显示不可达或 HTTP 状态；服务返回 503 关键依赖故障（A8 允许携带 `data`）时，展示服务返回的依赖明细并提示错误，不用本地样例冒充服务结果。
 
-- 供应商（A5）：输入 `orderId` 后“查询订单”走 `GET /orders/:orderId`，展示业务状态（`PendingSupplier` / `Confirmed`）、金额（分）、`executionId` / `permitId`、交易字段与 `verification`（`sourceOrg:OrgS`、peer、核验时间），业务状态与交易状态分栏展示。“确认接单”只在 `PendingSupplier` 可用，走 `POST /orders/:orderId/confirm`，成功后显示 `confirmationId` 与确认交易；重复确认返回原记录并标注未重复写入。`orderId` 保存在 `chainpermit.supplier.session.v1`，刷新只做查询、不重复确认。mock 样例取契约 C10（`demo01_order` 为本地快捷编号），确认结果存 `chainpermit.mock.supplier.v1`，不代表链上 `ConfirmOrder` 已执行。
-- 审计（A6）：输入 `orderId` 后“查询关联”走 `GET /audit/orders/:orderId`，展示订单、Grant / Approval / Permit / Execution 是否存在与状态、五类历史记录条数、`missing` 名单与 `source`（OrgA）；缺失项单独提示“不代表订单不存在”。“刷新证据清单”走 `GET /audit/orders/:orderId/evidence`，三类 `kind` 各一行，`REGISTERED` 只表示摘要已登记。文件核验走 `POST /audit/verify-evidence`：粘贴 base64 或选择本地文件，空串代表零字节文件，勾选“不提供文件”则省略 `contentBase64`，结果区分 `MATCH` / `MISMATCH` / `MISSING` 并显示 `expectedHash` / `actualHash` / `reason`。`orderId` 保存在 `chainpermit.audit.session.v1`，刷新只做只读查询。mock 用 `demo01_order` 与 `demo01_order_missing` 覆盖关联齐全与缺关联两种情形。
+- 供应商（A5）：输入 `orderId` 后“查询订单”走 `GET /orders/:orderId`，展示业务状态（`PendingSupplier` / `Confirmed`）、金额（分）、`executionId` / `permitId`、交易字段与 `verification`（`sourceOrg:OrgS`、peer、核验时间），业务状态与交易状态分栏展示。“确认接单”只在 `PendingSupplier` 且输入框仍指向已核验订单时可用，走 `POST /orders/:orderId/confirm`，成功后显示 `confirmationId` 与确认交易；重复确认返回原记录并标注未重复写入。查询与确认在途时互相禁用，慢响应不覆盖后发查询。`orderId` 保存在 `chainpermit.supplier.session.v1`，刷新只做查询、不重复确认。确认返回 202 / `COMMIT_TIMEOUT` 或连接中断时保留原 `orderId` 与原 `operationId`（写入同一会话键），横幅提示“确认结果待查”；点“查询确认结果”只用供应商会话 `GET /operations/:operationId`（无操作号时改查原订单），`VALID` 后按原订单号刷新，`UNKNOWN` / `PENDING` 只提示继续等待，**不自动重发确认**。mock 样例取契约 C10（`demo01_order` 为本地快捷编号），确认结果存 `chainpermit.mock.supplier.v1`，不代表链上 `ConfirmOrder` 已执行。
+- 审计（A6）：输入 `orderId` 后“查询关联”走 `GET /audit/orders/:orderId`，展示订单、Grant / Approval / Permit / Execution 是否存在与状态、五类历史记录条数、`missing` 名单与 `source`（OrgA）；缺失项单独提示“不代表订单不存在”。“刷新证据清单”只刷新已加载关联的订单；切单会清空上一单的证据编号、内容与核验结果，晚到的旧响应不写回。文件核验走 `POST /audit/verify-evidence` 并绑定已加载订单：粘贴 base64 或选择本地文件，空串代表零字节文件，勾选“不提供文件”则省略 `contentBase64`，结果区分 `MATCH` / `MISMATCH` / `MISSING` 并显示 `expectedHash` / `actualHash` / `reason`。发送前做严格标准 base64 预检（`INVALID_ARGUMENT`），超过 5 MiB 的本地文件在读取前拒绝（`PAYLOAD_TOO_LARGE`）；`orderId` 保存在 `chainpermit.audit.session.v1`，刷新只做只读查询。mock 用 `demo01_order` 与 `demo01_order_missing` 覆盖关联齐全与缺关联两种情形。
 
 ## 复验步骤（mock）
 
@@ -59,10 +59,10 @@ npm.cmd run preview  # 预览构建产物
 8. 把 Task 表单数量改为 11 再点“创建 Task”：同 `taskId` 不同输入返回 `IDEMPOTENCY_CONFLICT（HTTP 409）`。
 9. 输入 `taskId=demo02_task`、新 `runId` 启动：显示 `DEPENDENCY_UNAVAILABLE` 错误并保留原 ID；用已有 `runId` + 不同 `taskId` 启动：显示 `IDEMPOTENCY_CONFLICT`。
 10. 在“等待审批”时点“模拟审批通过（mock）”：Run 到“已完成”，轨迹共 5 条；已加载的 mock 方案同步为 `Approved`（仅演示，真实审批与发证尚未接入）。
-11. 切到“供应商”，输入 `demo01_order` 点“查询订单”：显示“待供应商确认”、`1900.00 元（190000 分）`、`sourceOrg=OrgS`；点“确认接单”：状态变“已确认接单”并显示 `confirmationId`（`c_` 开头）与确认交易。按 F5：按原 `orderId` 恢复且不会重复确认。
+11. 切到“供应商”，输入 `demo01_order` 点“查询订单”：显示“待供应商确认”、`1900.00 元（190000 分）`、`sourceOrg=OrgS`；把输入改成别的编号（不点查询）：确认按钮禁用并提示不一致，改回原编号后可继续；点“确认接单”：状态变“已确认接单”并显示 `confirmationId`（`c_` 开头）与确认交易。按 F5：按原 `orderId` 恢复、`confirmationId` 不变且不会重复确认。
 12. 供应商页把 `orderId` 改成 `order_not_exist` 再查：显示 `NOT_FOUND（HTTP 404）`。
 13. 切到“审计”，输入 `demo01_order` 点“查询关联”：Grant / Approval / Permit / Execution 均显示编号与状态，历史记录 5 类，证据清单 3 类（`EXECUTION_LOG` 已登记，另两类缺失）。
-14. 在“文件核验”粘贴 `Y2hhaW5wZXJtaXQgZXZpZGVuY2UgZGVtbw==`（即 `chainpermit evidence demo`）点“核验文件”：结果为“摘要一致”；改成 `dGFtcGVyZWQgY29udGVudA==` 再核验：结果为“摘要不一致”；勾选“不提供文件”再核验：结果为“缺失”且原因为 `CONTENT_NOT_PROVIDED`。
+14. 在“文件核验”粘贴 `Y2hhaW5wZXJtaXQgZXZpZGVuY2UgZGVtbw==`（即 `chainpermit evidence demo`）点“核验文件”：结果为“摘要一致”；改成 `dGFtcGVyZWQgY29udGVudA==` 再核验：结果为“摘要不一致”；清空内容再核验：结果为“摘要不一致”（空串按零字节文件发送）；勾选“不提供文件”再核验：结果为“缺失”且原因为 `CONTENT_NOT_PROVIDED`；输入 `not base64!`：提示 `INVALID_ARGUMENT`；选择超过 5 MiB 的本地文件：提示 `PAYLOAD_TOO_LARGE` 且未读取。选择内容为 `chainpermit evidence demo` 的本地文件再核验：结果为“摘要一致”。
 15. 审计页输入 `demo01_order_missing` 查询：提示“OrgA 未查到：Approval、history:Approval”，Approval 行显示“缺失”；按 F5 恢复原 `orderId` 的关联查询。
 
 > 待查（202/COMMIT_TIMEOUT）时的 GET 语义在 mock 中无法触发，用下方 real 模式 + HTTP 替身回归验证：待查时主操作和回车只发 GET，显式“按原参数重试”才重发 POST 且复用原参数。
@@ -75,10 +75,11 @@ npm.cmd run preview  # 预览构建产物
 - **静态服务**：只提供测试产物，请求路径与解析链接后的实际文件都须位于测试根内；自检用根外 fixture 验证越界路径与坏编码被拒绝，并确认根内资产与 SPA 回退可用。根内符号链接指向根外文件的子项在系统无创建权限时跳过，日志会标注。
 - **real + HTTP 替身（202 待查）**：202 显示原 `operationId`；待查时真实 Enter 只发原 ID GET；刷新不重发启动 POST 并恢复横幅；原 Run 暂时 404 时保留尝试；恢复 200 后确认并清除。
 - **real + HTTP 替身（边界）**：同参数重试沿用原操作号（重试 503、请求在途、响应丢失后刷新仍显示）；替身确认已收到并挂起重试请求后才刷新页面，并用替身收到的请求体核对与首次一致；409 丢弃本次尝试但保留上一条已确认 Run；同一待查操作返回不同 `operationId` 时保留首次记录并提示；已有操作号后重试断连，刷新后的业务请求只有原 Run GET；上一版本地记录自动并入尝试。
+- **real + HTTP 替身（供应商 / 审计）**：服务端计数证明确认只发一次，刷新与恢复都不重发；输入指向其他订单时确认禁用；202 保留原 `operationId`、按供应商会话查询 Operation 后恢复；`UNKNOWN` 刷新后仍保留原操作号且不自动重试；审计证据与核验绑定已加载订单，切单后旧证据响应不写回；跨订单证据核验返回 404；空串按零字节发送、缺文件省略字段、非法 base64 预检拦截、超 5 MiB 文件不读取。
 - **mock**：Task → Run → 只读 Plan，刷新按原 ID 恢复，零 `/api/v1` 请求。
-- **mock（供应商 / 审计）**：供应商查询 → 确认 → 刷新恢复（不重复确认）与未知订单 `NOT_FOUND`；审计关联齐全 / 缺失提示、证据三类、`MATCH` / `MISMATCH` / `MISSING` 三种核验结果、刷新恢复原 `orderId`。
+- **mock（供应商 / 审计）**：供应商查询 → 切单时确认禁用 → 确认 → 刷新后 `confirmationId` 不变且不重复确认，未知订单 `NOT_FOUND`；审计关联齐全 / 缺失提示、证据三类、`MATCH` / `MISMATCH` / `MISSING`、零字节与缺文件区分、非法 base64、真实文件选择、超限文件、刷新恢复原 `orderId`。
 
-前置：`web/` 已 `npm.cmd install`；本机有 Edge/Chrome（用 `EDGE_PATH` 覆盖默认路径）；端口 4180–4184、4199、9333–9336 空闲。脚本只在本机起静态服务和 HTTP 替身，不连真实服务、不写 `.env`。
+前置：`web/` 已 `npm.cmd install`；本机有 Edge/Chrome（用 `EDGE_PATH` 覆盖默认路径）；端口 4180–4185、4197–4199、9333–9337 空闲。脚本只在本机起静态服务和 HTTP 替身，不连真实服务、不写 `.env`。
 
 ## 本轮验证记录（2026-12-16，D3–5）
 
@@ -96,7 +97,8 @@ npm.cmd run preview  # 预览构建产物
 - 服务端环境说明：本机系统安装仍为 Node v24.16.0；采购与审计声明 `node >=22.13.0`，供应商与 AI 服务声明 `>=22.13 <23`，团队联调统一按 Node 22。合并 `main` 后复验改用临时便携版 Node v22.24.0（未改系统安装）：采购 55 项（51 + 4）、供应商 17 项、智能体 14 项测试全部通过；采购需先 `npm.cmd ci` 补装缺失的 Fabric SDK 依赖（`@grpc/grpc-js`、`@hyperledger/fabric-gateway`、`@fidm/x509`）。
 - 契约核对：A3/A4/A7 的路径、封套、Task/Plan 字段与当前实现一致，未发现需 1 号裁决的冲突。Task 响应不含所属主管/agent 字段（A4 由会话绑定），页面不展示身份；Plan 只能在 agent 提交后按 `planId` 查询，页面不构造 `planId`。
 - 合并 `main` 后复验（2026-12-16，Node v24.16.0）：`npm.cmd run test:ui` 通过（含 real/mock 两种测试构建与 7 项隔离自检）。real 202 待查场景 22/22：202 显示原 `operationId`、待查时真实 Enter 只发原 ID GET、刷新不重发启动 POST 且恢复待查横幅与原操作号、原 Run 暂时 404 时保留尝试、恢复 200 后确认并清除。real 边界场景 32/32：同参数重试沿用原操作号（重试 503、请求在途、响应丢失后刷新仍显示，POST 计数不变）、在途重试请求体与首次一致、409 丢弃本次尝试但保留已确认 Run、同一待查操作返回不同 `operationId` 时保留首次记录并提示、已有操作号后重试断连后刷新只查原 Run 且不代查 agent Operation、上一版本地记录自动并入。mock 场景 17/17：Task → Run → 只读 Plan、刷新按原 ID 恢复、零 `/api/v1` 请求。测试构建使用每次运行独享的临时 `envDir` / `outDir`，运行结束清理，不读取 `web/.env`、不覆盖 `web/dist`；真实 Fabric 与真实模型仍未联调。
-- 供应商与审计 mock 验收（2026-12-16）：`test:ui` 场景 4 通过 24/24。供应商 12 项（查询展示业务状态、金额与 OrgS 来源，确认接单生成 `confirmationId`，刷新按原 ID 恢复且不重复确认，未知订单 `NOT_FOUND`）；审计 12 项（关联四类对象与五类历史，缺失关联单独提示，证据三类，`MATCH` / `MISMATCH` / `MISSING` 三种核验结果，刷新恢复原 `orderId`，未知订单 `NOT_FOUND`）。mock 的确认与核验均为本地演示，未接真实 OrgS / OrgA，也不代表链上 `ConfirmOrder` 或摘要登记；真实服务联调待 5/7 号环境。
+- 供应商与审计 mock 验收（2026-12-16）：`test:ui` 场景 4 通过 30/30。供应商：查询展示业务状态、金额与 OrgS 来源；输入指向其他订单时确认禁用、改回原编号后恢复可用；确认生成 `confirmationId`；刷新按原 ID 恢复且 `confirmationId` 不变、无“确认成功”横幅；未知订单 `NOT_FOUND`。审计：关联四类对象与五类历史、缺失关联单独提示、证据三类、`MATCH` / `MISMATCH` / `MISSING`、空串按零字节核验、非法 base64 预检、真实文件选择核验、超 5 MiB 文件不读取、刷新恢复原 `orderId`、未知订单 `NOT_FOUND`。
+- 供应商与审计 real 替身验收（2026-12-16）：`test:ui` 场景 5 通过 29/29。确认由替身服务端计数：首次确认 1 次 POST、刷新后仍为 1 次；输入回切到已确认旧单时确认禁用且不产生 POST；202 显示原 `operationId`，点“查询确认结果”只用供应商会话 GET `/operations/:operationId`，`VALID` 后恢复为已确认且不重发；202 `UNKNOWN` 刷新后保留原操作号，再查询仍为 `UNKNOWN` 且 POST 数不变；审计切单后挂起的旧证据响应不写回、跨订单证据核验 404、缺失关联提示、未知订单 `NOT_FOUND`；空串发送 `contentBase64:""`、缺文件省略字段、非法 base64 预检不发请求、超限文件未读取。mock 的确认与核验仍为本地演示，未接真实 OrgS / OrgA，也不代表链上 `ConfirmOrder` 或摘要登记；真实服务联调待 5/7 号环境。
 - 总入口负向自检（2026-12-16）：`CHAINPERMIT_UI_SELFCHECK=build-fail` 时总入口改用仓库内受控坏配置（`test/ui/fixtures/build-fail.config.mjs`，加载即抛错），汇总出现“构建（real）”失败且退出码 1，未残留临时目录；正常路径退出码 0。复跑日志按 `%TEMP%\chainpermit-evidence\` 保留，不入库（`.gitignore` 已忽略 `*.log`）。
 
 ## 历史验证记录（2026-12-15，首轮 mock）

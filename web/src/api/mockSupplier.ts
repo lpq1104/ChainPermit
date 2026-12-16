@@ -2,7 +2,7 @@
 // 样例取自契约 C10；快捷编号 demo01_order 只在 mock 可用，真实服务只接受完整 orderId。
 // 确认结果存在 localStorage，刷新后按原 ID 恢复；不代表链上 ConfirmOrder 已执行。
 
-import { ApiError, type ApiSuccess, type Order, type SupplierOrderView } from './types'
+import { ApiError, type ApiSuccess, type Operation, type Order, type SupplierOrderView } from './types'
 
 const STORAGE_KEY = 'chainpermit.mock.supplier.v1'
 const SHORTCUT_ORDER_ID = 'demo01_order'
@@ -115,5 +115,14 @@ export const mockSupplierApi = {
       transaction: { txId: confirmTxId, status: 'VALID', validationCode: 'VALID' },
       meta: { mode: 'mock' },
     }
+  },
+
+  /** mock 的确认同步完成、不会产生待查操作，因此没有可按操作号恢复的记录。 */
+  async getOperation(operationId: string): Promise<ApiSuccess<Operation>> {
+    throw new ApiError({
+      code: 'NOT_FOUND',
+      message: `mock 不产生待查操作（${operationId}）`,
+      httpStatus: 404,
+    })
   },
 }

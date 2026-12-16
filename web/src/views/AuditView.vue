@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { auditApi } from '../api/audit'
+import { MAX_EVIDENCE_BYTES, decodeStrictBase64 } from '../api/base64'
 import { BASE_URLS, USE_MOCK } from '../api/config'
 import { fetchHealth, type HealthResult } from '../api/health'
 import { ApiError, type AuditEvidenceList, type AuditOrder, type EvidenceVerifyResult } from '../api/types'
@@ -26,6 +27,13 @@ const omitContent = ref(false)
 const verifying = ref(false)
 const verifyError = ref('')
 const verifyResult = ref<EvidenceVerifyResult | null>(null)
+
+/** 已加载关联的订单号：证据清单与核验都绑定它，切单后不沿用上一单的状态。 */
+const loadedOrderId = ref('')
+// 慢响应不得覆盖更新的操作：关联、证据、核验各自独立计数，只采纳最新一次。
+let orderSeq = 0
+let evidenceSeq = 0
+let verifySeq = 0
 
 const orderStatus = computed(() => String(auditOrder.value?.order?.status ?? '—'))
 const orderAmount = computed(() => Number(auditOrder.value?.order?.amount ?? 0))
@@ -90,40 +98,62 @@ function savedOrderId(): string {
   }
 }
 
+/** 切单时清空上一单的证据选择与核验结果，避免把 A 的证据用在 B 上。 */
+function resetEvidenceForm() {
+  evidenceId.value = ''
+  contentBase64.value = ''
+  omitContent.value = false
+  verifyResult.value = null
+  verifyError.value = ''
+}
+
 async function loadEvidence(id: string) {
+  const seq = ++evidenceSeq
   evidenceLoading.value = true
   evidenceError.value = ''
   try {
     const res = await auditApi.getEvidence(id)
+    if (seq !== evidenceSeq) return
     evidence.value = res.data
     // 默认把已登记的证据编号带入核验表单，减少手工输入。
     const registered = res.data.items.find((item) => item.result === 'REGISTERED' && item.evidenceId)
     if (registered?.evidenceId && !evidenceId.value) evidenceId.value = registered.evidenceId
   } catch (err) {
+    if (seq !== evidenceSeq) return
     evidence.value = null
     evidenceError.value = describeError(err)
   } finally {
-    evidenceLoading.value = false
+    if (seq === evidenceSeq) evidenceLoading.value = false
   }
 }
 
 async function loadOrder(id: string) {
+  const seq = ++orderSeq
+  // 切单立即让上一单的证据与核验响应失效，晚到的旧响应不再写回页面。
+  evidenceSeq += 1
+  verifySeq += 1
   loading.value = true
   orderError.value = ''
-  verifyResult.value = null
-  verifyError.value = ''
   try {
     const res = await auditApi.getOrder(id)
+    if (seq !== orderSeq) return
     auditOrder.value = res.data
-    orderId.value = String(res.data.order.orderId ?? id)
-    saveOrderId(orderId.value)
-    await loadEvidence(orderId.value)
+    const resolved = String(res.data.order.orderId ?? id)
+    orderId.value = resolved
+    loadedOrderId.value = resolved
+    saveOrderId(resolved)
+    evidence.value = null
+    evidenceError.value = ''
+    resetEvidenceForm()
+    await loadEvidence(resolved)
   } catch (err) {
+    if (seq !== orderSeq) return
     auditOrder.value = null
+    loadedOrderId.value = ''
     evidence.value = null
     orderError.value = describeError(err)
   } finally {
-    loading.value = false
+    if (seq === orderSeq) loading.value = false
   }
 }
 
@@ -137,18 +167,25 @@ async function onQuery() {
 }
 
 async function onRefreshEvidence() {
-  const id = orderId.value.trim()
-  if (!id) {
-    orderError.value = 'INVALID_ARGUMENT：请先填写 orderId'
+  // 证据清单只刷新已加载关联的订单，避免把输入框里尚未查询的编号当作当前订单。
+  if (!loadedOrderId.value) {
+    orderError.value = 'INVALID_ARGUMENT：请先查询订单，再刷新证据清单'
     return
   }
-  await loadEvidence(id)
+  await loadEvidence(loadedOrderId.value)
 }
 
 function onFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
+  // 契约 A6：解码文件最多 5 MiB，超限 413；在读入内存前就拒绝。
+  if (file.size > MAX_EVIDENCE_BYTES) {
+    verifyError.value = `PAYLOAD_TOO_LARGE：文件 ${file.size} 字节超过 5 MiB 上限（${MAX_EVIDENCE_BYTES} 字节），未读取`
+    input.value = ''
+    contentBase64.value = ''
+    return
+  }
   const reader = new FileReader()
   reader.onload = () => {
     const dataUrl = String(reader.result ?? '')
@@ -160,24 +197,49 @@ function onFile(event: Event) {
   reader.readAsDataURL(file)
 }
 
+/** 发送前按契约 A6 预检格式与大小，避免把明显非法的内容送到服务端。 */
+function contentIssue(content: string): string {
+  try {
+    decodeStrictBase64(content)
+    return ''
+  } catch (err) {
+    return err instanceof ApiError ? `${err.code}：${err.message}` : 'contentBase64 校验失败'
+  }
+}
+
 async function onVerify() {
-  const id = orderId.value.trim()
+  const id = loadedOrderId.value
   const target = evidenceId.value.trim()
-  if (!id || !target) {
-    verifyError.value = 'INVALID_ARGUMENT：需要 orderId 与 evidenceId'
+  if (!id) {
+    verifyError.value = 'INVALID_ARGUMENT：请先查询订单'
     return
   }
+  if (!target) {
+    verifyError.value = 'INVALID_ARGUMENT：需要 evidenceId'
+    return
+  }
+  if (!omitContent.value) {
+    const issue = contentIssue(contentBase64.value)
+    if (issue) {
+      verifyError.value = issue
+      verifyResult.value = null
+      return
+    }
+  }
+  const seq = ++verifySeq
   verifying.value = true
   verifyError.value = ''
   verifyResult.value = null
   try {
     // 勾选“不提供文件”时省略 contentBase64（契约 A6：省略表示缺文件，空串表示零字节）。
     const res = await auditApi.verifyEvidence(id, target, omitContent.value ? undefined : contentBase64.value)
+    if (seq !== verifySeq) return
     verifyResult.value = res.data
   } catch (err) {
+    if (seq !== verifySeq) return
     verifyError.value = describeError(err)
   } finally {
-    verifying.value = false
+    if (seq === verifySeq) verifying.value = false
   }
 }
 

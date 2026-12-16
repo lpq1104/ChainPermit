@@ -99,6 +99,14 @@ export function makeEval(cdp) {
   }
 }
 
+/** 通过 CDP 给 file input 设置本地文件：会触发页面 change 事件，用于验证真实文件读取路径。 */
+export async function setFileInput(cdp, selector, filePath) {
+  const { root } = await cdp.send('DOM.getDocument', { depth: -1 })
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector })
+  if (!nodeId) throw new Error(`未找到文件输入框：${selector}`)
+  await cdp.send('DOM.setFileInputFiles', { nodeId, files: [filePath] })
+}
+
 export function makeReport() {
   const items = []
   return {

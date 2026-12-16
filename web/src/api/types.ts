@@ -133,6 +133,22 @@ export interface ApiFailure {
   meta?: { mode: ApiMode }
 }
 
+/** 契约 A2：Operation 用于按原操作号查询待查写入的结果，UNKNOWN 不得自动重新发送。 */
+export type OperationStatus = 'PENDING' | 'VALID' | 'INVALID' | 'UNKNOWN'
+
+export interface Operation {
+  operationId: string
+  status: OperationStatus
+  createdAt: string
+  updatedAt: string
+  txId?: string
+  validationCode?: string
+  resourceType?: 'Grant' | 'Approval' | 'Permit' | 'Execution' | 'Order' | 'Evidence'
+  resourceId?: string
+  requestId?: string
+  error?: ApiErrorBody
+}
+
 export type ApiResponse<T> = ApiSuccess<T> | ApiFailure
 
 /** 请求失败或结果待查（202/COMMIT_TIMEOUT）时抛出；pending=true 表示沿用原 ID 查询，不得当作失败重发。 */
