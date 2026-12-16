@@ -1,7 +1,8 @@
-import { createHash } from 'node:crypto';
+import { sha256Bytes } from './generated/chainpermit.js';
+export { planHash as planDigest } from './generated/chainpermit.js';
 import { Fault, type Quote, type Snapshot, type Task } from './contracts.js';
 
-const sha256 = (values: unknown[]) => createHash('sha256').update(JSON.stringify(values), 'utf8').digest('hex');
+const sha256 = (values: string[]) => sha256Bytes(JSON.stringify(values));
 const compareAscii = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 
 export const reference = ({ quoteId, quoteVersion }: Quote) => ({ quoteId, quoteVersion });
@@ -41,14 +42,6 @@ export function quoteReferences(quotes: Quote[]) {
 export const quoteSnapshot = (task: Task, quote: Quote): Snapshot => ({
   schemaVersion: 1, taskId: task.taskId, grantId: task.grantId, ...quoteFacts(quote),
 });
-
-// The shared helper has not landed on main yet. Use the compatibility order from contract B2.4.
-export function planDigest(s: Snapshot) {
-  return sha256([
-    'CP_PLAN_V1', s.schemaVersion, s.taskId, s.grantId, s.quoteId, s.quoteVersion, s.supplierId,
-    s.productId, s.quantity, s.unitPrice, s.amount, s.deliveryDays, s.warrantyMonths,
-  ]);
-}
 
 export const planIdFor = (runId: string, taskId: string) => `plan_${sha256(['agent-plan', runId, taskId])}`;
 export const requestIdFor = (runId: string, taskId: string) => `request_${sha256(['agent-execution', runId, taskId])}`;
