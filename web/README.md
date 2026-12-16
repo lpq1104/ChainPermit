@@ -88,7 +88,7 @@ npm.cmd run preview  # 预览构建产物
 - 服务端环境说明：本机系统安装仍为 Node v24.16.0；采购与审计声明 `node >=22.13.0`，供应商与 AI 服务声明 `>=22.13 <23`，团队联调统一按 Node 22。合并 `main` 后复验改用临时便携版 Node v22.24.0（未改系统安装）：采购 55 项（51 + 4）、供应商 17 项、智能体 14 项测试全部通过；采购需先 `npm.cmd ci` 补装缺失的 Fabric SDK 依赖（`@grpc/grpc-js`、`@hyperledger/fabric-gateway`、`@fidm/x509`）。
 - 契约核对：A3/A4/A7 的路径、封套、Task/Plan 字段与当前实现一致，未发现需 1 号裁决的冲突。Task 响应不含所属主管/agent 字段（A4 由会话绑定），页面不展示身份；Plan 只能在 agent 提交后按 `planId` 查询，页面不构造 `planId`。
 - 合并 `main` 后复验（2026-12-16，Node v24.16.0）：`npm.cmd run test:ui` 通过（含 real/mock 两种测试构建与 7 项隔离自检）。real 202 待查场景 22/22：202 显示原 `operationId`、待查时真实 Enter 只发原 ID GET、刷新不重发启动 POST 且恢复待查横幅与原操作号、原 Run 暂时 404 时保留尝试、恢复 200 后确认并清除。real 边界场景 32/32：同参数重试沿用原操作号（重试 503、请求在途、响应丢失后刷新仍显示，POST 计数不变）、在途重试请求体与首次一致、409 丢弃本次尝试但保留已确认 Run、同一待查操作返回不同 `operationId` 时保留首次记录并提示、已有操作号后重试断连后刷新只查原 Run 且不代查 agent Operation、上一版本地记录自动并入。mock 场景 17/17：Task → Run → 只读 Plan、刷新按原 ID 恢复、零 `/api/v1` 请求。测试构建使用每次运行独享的临时 `envDir` / `outDir`，运行结束清理，不读取 `web/.env`、不覆盖 `web/dist`；真实 Fabric 与真实模型仍未联调。
-- 总入口负向自检（2026-12-16）：用 `CHAINPERMIT_UI_VITE_CONFIG` 指向加载即抛错的临时配置时，`test:ui` 汇总出现“构建（real）”失败且退出码 1，未残留临时目录；正常路径退出码 0。复跑日志按 `%TEMP%\chainpermit-evidence\` 保留，不入库（`.gitignore` 已忽略 `*.log`）。
+- 总入口负向自检（2026-12-16）：`CHAINPERMIT_UI_SELFCHECK=build-fail` 时总入口改用仓库内受控坏配置（`test/ui/fixtures/build-fail.config.mjs`，加载即抛错），汇总出现“构建（real）”失败且退出码 1，未残留临时目录；正常路径退出码 0。复跑日志按 `%TEMP%\chainpermit-evidence\` 保留，不入库（`.gitignore` 已忽略 `*.log`）。
 
 ## 历史验证记录（2026-12-15，首轮 mock）
 

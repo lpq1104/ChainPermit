@@ -18,14 +18,35 @@ const DEFAULT_PROCUREMENT_URL = 'http://localhost:3101'
 const GUARD_PORT = 4183
 const OUTSIDE_SECRET = 'outside_root_fixture_must_not_be_served'
 
-// 依赖检查放在创建临时目录之前：缺依赖时直接退出，不留空目录。
+// 负向自检开关：仅用于验证“构建失败时总入口退出非零”；正常回归始终使用固定的测试配置。
+const SELF_CHECK = process.env.CHAINPERMIT_UI_SELFCHECK || ''
+const TEST_VITE_CONFIG = 'test/ui/vite.test.config.mjs'
+const NEGATIVE_VITE_CONFIG = 'test/ui/fixtures/build-fail.config.mjs'
+const viteConfig = SELF_CHECK === 'build-fail' ? NEGATIVE_VITE_CONFIG : TEST_VITE_CONFIG
+
+// 依赖检查与 dist 快照都放在创建临时目录之前：早退时不留空目录。
 const vueTsc = join(WEB_ROOT, 'node_modules', 'vue-tsc', 'bin', 'vue-tsc.js')
 const viteBin = join(WEB_ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
-const viteConfig = process.env.CHAINPERMIT_UI_VITE_CONFIG || 'test/ui/vite.test.config.mjs'
 if (!existsSync(vueTsc) || !existsSync(viteBin)) {
   console.error('缺少前端依赖，请先在 web/ 执行 npm install')
   process.exit(1)
 }
+
+/** web/dist 的内容快照：文件清单 + 摘要，避免只看 mtime 漏掉内容变化。 */
+function distSnapshot() {
+  const dist = join(WEB_ROOT, 'dist')
+  if (!existsSync(dist)) return 'absent'
+  const hash = createHash('sha256')
+  for (const rel of readdirSync(dist, { recursive: true }).map(String).sort()) {
+    const full = join(dist, rel)
+    const s = statSync(full)
+    hash.update(`${rel}:${s.isDirectory() ? 'dir' : s.size}\n`)
+    if (s.isFile()) hash.update(readFileSync(full))
+  }
+  return hash.digest('hex')
+}
+
+const distBefore = distSnapshot()
 
 const runRoot = mkdtempSync(join(tmpdir(), 'chainpermit-ui-'))
 const dirs = {
@@ -65,22 +86,6 @@ const scenarios = [
 ]
 
 const results = []
-
-/** web/dist 的内容快照：文件清单 + 摘要，避免只看 mtime 漏掉内容变化。 */
-function distSnapshot() {
-  const dist = join(WEB_ROOT, 'dist')
-  if (!existsSync(dist)) return 'absent'
-  const hash = createHash('sha256')
-  for (const rel of readdirSync(dist, { recursive: true }).map(String).sort()) {
-    const full = join(dist, rel)
-    const s = statSync(full)
-    hash.update(`${rel}:${s.isDirectory() ? 'dir' : s.size}\n`)
-    if (s.isFile()) hash.update(readFileSync(full))
-  }
-  return hash.digest('hex')
-}
-
-const distBefore = distSnapshot()
 
 function build(mode) {
   prepareEnvDir(mode)
@@ -207,6 +212,11 @@ try {
 }
 
 results.push({ label: '隔离自检：web/dist 未被测试构建覆盖', ok: distSnapshot() === distBefore })
+
+if (SELF_CHECK === 'build-fail') {
+  // 受控坏配置必须让构建失败；若没有，说明开关或配置失效，负向自检本身算失败。
+  results.push({ label: '负向自检：受控构建失败被识别', ok: results.some((r) => !r.ok && r.label.startsWith('构建')) })
+}
 
 const failed = results.filter((r) => !r.ok)
 console.log('\n== 汇总 ==')
