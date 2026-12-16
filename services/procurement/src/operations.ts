@@ -35,6 +35,7 @@ export interface Operation {
   resourceType?: string;
   resourceId?: string;
   requestId?: string;
+  error?: { code: string; message: string; retryable: boolean };
 }
 
 type Row = Record<string, SQLOutputValue>;
@@ -55,6 +56,8 @@ function output(row: Row): Operation {
   for (const [column, field] of Object.entries(names)) {
     if (typeof row[column] === "string") value[field] = row[column];
   }
+  if (typeof row.error_json === "string")
+    value.error = JSON.parse(row.error_json) as NonNullable<Operation["error"]>;
   return value;
 }
 
@@ -116,6 +119,23 @@ export class OperationRepository {
       }
       const active = previous.find((row) => row.status !== "INVALID");
       if (active) {
+        // Only a durably recorded, definitely-not-broadcast failure may be
+        // retried by an explicit same-input call. Never infer this from 404.
+        if (active.not_submitted === 1 && active.tx_id === null) {
+          this.db
+            .prepare(
+              `UPDATE operations SET status='PENDING',not_submitted=0,error_json=NULL,updated_at=? WHERE operation_id=?`,
+            )
+            .run(new Date().toISOString(), String(active.operation_id));
+          const operation = this.getOwned(
+            String(active.operation_id),
+            input.ownerIdentity,
+          );
+          beforeCommit?.(operation);
+          this.db.exec("COMMIT");
+          committed = true;
+          return { operation, replayed: false };
+        }
         beforeCommit?.(output(active));
         this.db.exec("COMMIT");
         committed = true;
@@ -206,7 +226,35 @@ export class OperationRepository {
       );
   }
 
-  // Internal seam for a future real Gateway observer. No HTTP endpoint accepts
+  recordNotSubmittedFailure(
+    operationId: string,
+    ownerIdentity: string,
+    error: AppError,
+  ): void {
+    const changed = this.db
+      .prepare(
+        `UPDATE operations SET status='PENDING',not_submitted=1,
+      error_json=?,updated_at=? WHERE operation_id=? AND owner_identity=? AND tx_id IS NULL
+      AND status IN ('PENDING','UNKNOWN')`,
+      )
+      .run(
+        JSON.stringify({
+          code: error.code,
+          message: error.message,
+          retryable: error.retryable,
+        }),
+        new Date().toISOString(),
+        operationId,
+        ownerIdentity,
+      );
+    if (!changed.changes)
+      throw new AppError(
+        "INVALID_STATE",
+        "Cannot mark a broadcast transaction as not submitted.",
+      );
+  }
+
+  // Internal Gateway observer. No HTTP endpoint accepts
   // commit status, validationCode or txId from the caller.
   recordCommit(
     operationId: string,
@@ -246,7 +294,7 @@ export class OperationRepository {
     return Number(
       this.db
         .prepare(
-          `UPDATE operations SET status='UNKNOWN',updated_at=? WHERE status='PENDING'`,
+          `UPDATE operations SET status='UNKNOWN',updated_at=? WHERE status='PENDING' AND not_submitted=0`,
         )
         .run(new Date().toISOString()).changes,
     );

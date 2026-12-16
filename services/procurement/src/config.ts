@@ -29,6 +29,7 @@ export interface Config {
   supplierBaseUrl?: string;
   supplierAgentToken?: string;
   supplierTimeoutMs: number;
+  orgpConnectionProfile?: string;
 }
 
 function integer(value: string, min: number, max: number): number {
@@ -91,6 +92,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       throw new Error("Server requires file-backed persistence.");
     }
     const mockReadModelPath = env.MOCK_READ_MODEL_PATH?.trim();
+    const orgpConnectionProfile = env.ORGP_CONNECTION_PROFILE?.trim();
+    if (orgpConnectionProfile && mode !== "real")
+      throw new Error("OrgP credentials require real mode.");
     if (mode === "real" && mockReadModelPath)
       throw new Error("Mock source in real mode.");
     const supplierBaseUrl = env.SUPPLIER_BASE_URL?.trim();
@@ -117,6 +121,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         throw new Error("Placeholder supplier token.");
     }
     return {
+      ...(orgpConnectionProfile
+        ? { orgpConnectionProfile: resolve(orgpConnectionProfile) }
+        : {}),
       ...(mockReadModelPath
         ? { mockReadModelPath: resolve(mockReadModelPath) }
         : {}),

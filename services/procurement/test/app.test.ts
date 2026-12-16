@@ -97,6 +97,11 @@ test("supervisor and agent roles cannot cross write/signing boundaries or self-r
         { ...principal, role: "agent" },
         "ConsumePermitAndCreateOrder",
         {},
+        {
+          beforeBroadcast() {
+            throw new Error("Must not broadcast in mock mode.");
+          },
+        },
       ),
       /not connected/,
     );

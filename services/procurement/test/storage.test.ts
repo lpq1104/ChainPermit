@@ -20,12 +20,15 @@ test("schema v1 upgrades without losing operations; unclassified old records can
     const op = new OperationRepository(db).begin(input).operation;
     // Construct the exact phase-1 schema in this isolated temporary database.
     db.exec(`DROP TRIGGER tasks_immutable; DROP TRIGGER plans_input_immutable;
-      DROP TABLE runtime_mode; DELETE FROM schema_migrations WHERE version=2;`);
+      DROP TABLE runtime_mode;
+      ALTER TABLE operations DROP COLUMN not_submitted;
+      ALTER TABLE operations DROP COLUMN error_json;
+      DELETE FROM schema_migrations WHERE version IN (2,3);`);
     db.close();
     db = openStorage(f.config.databasePath);
     assert.equal(
       db.prepare("SELECT COUNT(*) n FROM schema_migrations").get()!.n,
-      2,
+      3,
     );
     assert.equal(
       new OperationRepository(db).getOwned(op.operationId, input.ownerIdentity)
@@ -50,7 +53,7 @@ test("migration, foreign keys and approval uniqueness survive reopening", () => 
   try {
     assert.equal(
       db.prepare("SELECT COUNT(*) n FROM schema_migrations").get()!.n,
-      2,
+      3,
     );
     assert.throws(() =>
       db
@@ -82,7 +85,7 @@ test("migration, foreign keys and approval uniqueness survive reopening", () => 
     db = openStorage(f.config.databasePath);
     assert.equal(
       db.prepare("SELECT COUNT(*) n FROM schema_migrations").get()!.n,
-      2,
+      3,
     );
     assert.equal(db.prepare("SELECT COUNT(*) n FROM tasks").get()!.n, 1);
     assert.equal(db.prepare("SELECT COUNT(*) n FROM plans").get()!.n, 1);

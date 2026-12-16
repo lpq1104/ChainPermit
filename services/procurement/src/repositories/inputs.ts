@@ -37,6 +37,13 @@ export class InputRepository {
       createdAt: String(row.created_at),
     };
   }
+  getTaskByGrant(grantId: string, principal: Principal): Task {
+    const row = this.db
+      .prepare("SELECT task_id FROM tasks WHERE grant_id=?")
+      .get(grantId);
+    if (!row) throw new AppError("NOT_FOUND", "Task not found.");
+    return this.getTask(String(row.task_id), principal);
+  }
   createTask(
     input: TaskInput,
     owner: Principal,

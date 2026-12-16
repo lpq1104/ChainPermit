@@ -12,6 +12,7 @@ import { ApprovalRepository } from "./repositories/approvals.js";
 import { PlanService } from "./services/plans.js";
 import { createPlanSources } from "./integrations/plan-sources.js";
 import { registerInputRoutes } from "./routes/inputs.js";
+import { registerGrantRoutes } from "./routes/grants.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -36,10 +37,12 @@ export async function buildApp(config: Config) {
     bindStorageMode(db, config.mode);
     sources = createPlanSources(config, ledger);
   } catch (error) {
+    ledger.close();
     db.close();
     throw error;
   }
   app.addHook("onClose", async () => {
+    ledger.close();
     db.close();
   });
   const operations = new OperationRepository(db);
@@ -178,12 +181,15 @@ export async function buildApp(config: Config) {
       mode: config.mode,
       dependencies: {
         database: { status: databaseUp ? "UP" : "DOWN" },
-        fabric: ledger.health(),
+        fabric: await ledger.probe(),
       },
     };
     // In mock mode this probes only local foundation readiness; Fabric stays
     // visibly NOT_CONFIGURED. Real mode cannot pass without the real Gateway.
-    if (!databaseUp || config.mode === "real") {
+    if (
+      !databaseUp ||
+      (config.mode === "real" && data.dependencies.fabric.status !== "UP")
+    ) {
       return reply.code(503).send({
         ok: false,
         data,
@@ -211,13 +217,11 @@ export async function buildApp(config: Config) {
   });
 
   registerInputRoutes(app, config, inputs, plans);
+  registerGrantRoutes(app, inputs, operations, ledger);
 
-  // Reserve contract routes and enforce their role boundaries now. Business
-  // handlers arrive in phase 3; no successful mock ledger writes are invented.
+  // Approval, permit, consumption and evidence handlers are the next work items.
+  // Their role boundaries remain enforced while disconnected.
   const routes: ["GET" | "POST", string, readonly Role[]][] = [
-    ["POST", "/grants", ["supervisor"]],
-    ["GET", "/grants/:grantId", ["supervisor", "agent"]],
-    ["POST", "/grants/:grantId/revoke", ["supervisor"]],
     ["POST", "/approvals", ["supervisor"]],
     ["GET", "/approvals/:approvalId", ["supervisor", "agent"]],
     ["POST", "/approvals/:approvalId/permit", ["supervisor"]],

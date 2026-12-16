@@ -158,8 +158,8 @@ export function normalizePlan(input: PlanInput): PlanInput {
   };
 }
 
-// Compatibility seam until member 3 delivers the shared function. Do not use
-// the generic operation fingerprint here. Fixture parity is a mandatory test.
+// Contract-compatible digest seam; shared fixture parity is a mandatory test.
+// Do not replace this with the generic operation fingerprint.
 export function planDigest(p: PlanSnapshot): string {
   return createHash("sha256")
     .update(

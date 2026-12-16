@@ -63,6 +63,12 @@ const migrations = [
       BEGIN SELECT RAISE(ABORT,'Plan inputs are immutable'); END;
     `,
   },
+  {
+    version: 3,
+    sql: `ALTER TABLE operations ADD COLUMN not_submitted INTEGER NOT NULL DEFAULT 0
+      CHECK(not_submitted IN (0,1));
+      ALTER TABLE operations ADD COLUMN error_json TEXT CHECK(error_json IS NULL OR json_valid(error_json));`,
+  },
 ];
 
 export function openStorage(path: string): DatabaseSync {
