@@ -2,13 +2,55 @@ import type { FastifyReply } from "fastify";
 import type { Principal } from "../config.js";
 import { AppError } from "../errors.js";
 import type { createLedgerBoundary, CommitResult } from "../ledger.js";
-import type { OperationRepository, Operation } from "../operations.js";
+import {
+  retryableValidationCodes,
+  type BeginOperation,
+  type OperationRepository,
+  type Operation,
+} from "../operations.js";
 
 export class Transactions {
   constructor(
     private readonly ledger: ReturnType<typeof createLedgerBoundary>,
     private readonly operations: OperationRepository,
   ) {}
+  async prepare(
+    principal: Principal,
+    input: BeginOperation,
+    payload: unknown,
+    validateRetry: () => Promise<void>,
+    reserve?: (retryOf?: string) => { operation: Operation; replayed: boolean },
+  ) {
+    if (principal.canonicalIdentity !== input.ownerIdentity)
+      throw new AppError("IDENTITY_MISMATCH", "Operation signer mismatch.");
+    this.operations.assertSameInput(
+      principal.canonicalIdentity,
+      input.action,
+      input.businessKey,
+      input.parameterHash,
+    );
+    const latest = this.operations.latest(
+      principal.canonicalIdentity,
+      input.action,
+      input.businessKey,
+    );
+    let retryOf: string | undefined;
+    if (latest?.status === "INVALID") {
+      if (
+        !latest.validationCode ||
+        !retryableValidationCodes.has(latest.validationCode)
+      )
+        throw new AppError(
+          "INVALID_STATE",
+          "This validation failure is not eligible for a new attempt.",
+        );
+      await validateRetry();
+      retryOf = latest.operationId;
+    }
+    return reserve
+      ? reserve(retryOf)
+      : this.operations.begin({ ...input, payload }, undefined, retryOf);
+  }
   async reconcile(
     operation: Operation,
     principal: Principal,
@@ -96,8 +138,25 @@ export class Transactions {
         this.operations.attachTransaction(operation.operationId, owner, txId),
       );
       if (result.status === "UNKNOWN") {
-        this.operations.markUnknown(operation.operationId, owner);
+        try {
+          this.operations.markUnknown(operation.operationId, owner);
+        } catch (error) {
+          if (
+            !["VALID", "INVALID"].includes(
+              this.operations.getOwned(operation.operationId, owner).status,
+            )
+          )
+            throw error;
+        }
         operation = this.operations.getOwned(operation.operationId, owner);
+        if (operation.status === "VALID")
+          return {
+            ok: true,
+            data: await read(),
+            replayed: true,
+            originalTxId: operation.txId,
+          };
+        if (operation.status === "INVALID") return invalid();
         return pending();
       }
       this.operations.recordCommit(operation.operationId, owner, result);

@@ -23,6 +23,7 @@ const beginSchema = z.strictObject({
     .optional(),
   resourceId: id.optional(),
   requestId: id.optional(),
+  payload: z.unknown().optional(),
 });
 export type BeginOperation = z.infer<typeof beginSchema>;
 export interface Operation {
@@ -37,6 +38,21 @@ export interface Operation {
   requestId?: string;
   error?: { code: string; message: string; retryable: boolean };
 }
+export interface RecoveryRecord {
+  operation: Operation;
+  ownerIdentity: string;
+  action: BeginOperation["action"];
+  businessKey: string;
+  parameterHash: string;
+  payload: unknown;
+  protocol: number;
+  syncPending: boolean;
+  notSubmitted: boolean;
+}
+export const retryableValidationCodes = new Set([
+  "MVCC_READ_CONFLICT",
+  "PHANTOM_READ_CONFLICT",
+]);
 
 type Row = Record<string, SQLOutputValue>;
 function output(row: Row): Operation {
@@ -97,11 +113,20 @@ export class OperationRepository {
     raw: BeginOperation,
     // Synchronous local SQL only; never send a transaction or perform network I/O here.
     beforeCommit?: (operation: Operation) => void,
+    retryOf?: string,
   ): { operation: Operation; replayed: boolean } {
     const parsed = beginSchema.safeParse(raw);
     if (!parsed.success)
       throw new AppError("INVALID_ARGUMENT", "Invalid operation metadata.");
     const input = parsed.data;
+    if (
+      input.payload !== undefined &&
+      fingerprint(input.payload) !== input.parameterHash
+    )
+      throw new AppError(
+        "INVALID_ARGUMENT",
+        "Operation payload fingerprint mismatch.",
+      );
     this.db.exec("BEGIN IMMEDIATE");
     let committed = false;
     try {
@@ -141,9 +166,13 @@ export class OperationRepository {
         committed = true;
         return { operation: output(active), replayed: true };
       }
-      // An INVALID attempt is not automatically resubmitted in phase 1.
-      // Phase 3 must reconcile chain state before authorizing another attempt.
-      if (previous.length)
+      const last = previous[0];
+      if (
+        last &&
+        (last.operation_id !== retryOf ||
+          last.status !== "INVALID" ||
+          !retryableValidationCodes.has(String(last.validation_code)))
+      )
         throw new AppError(
           "INVALID_STATE",
           "Reconcile the invalid attempt before retrying.",
@@ -153,8 +182,8 @@ export class OperationRepository {
       this.db
         .prepare(
           `INSERT INTO operations(operation_id,owner_identity,action,business_key,
-        parameter_hash,status,resource_type,resource_id,request_id,created_at,updated_at)
-        VALUES(?,?,?,?,?,'PENDING',?,?,?,?,?)`,
+        parameter_hash,status,resource_type,resource_id,request_id,created_at,updated_at,input_json,submission_protocol)
+        VALUES(?,?,?,?,?,'PENDING',?,?,?,?,?,?,?)`,
         )
         .run(
           operationId,
@@ -167,6 +196,8 @@ export class OperationRepository {
           input.requestId ?? null,
           now,
           now,
+          input.payload === undefined ? null : JSON.stringify(input.payload),
+          input.payload === undefined ? 0 : 1,
         );
       beforeCommit?.(this.getOwned(operationId, input.ownerIdentity));
       this.db.exec("COMMIT");
@@ -327,7 +358,34 @@ export class OperationRepository {
   }
 
   recoverInterrupted(): number {
-    // A crash cannot prove the request was never submitted. Preserve uncertainty.
+    // A protocol-1 row without txId could not have passed the durable broadcast
+    // gate. This method is called only at startup, after exclusive DB ownership.
+    const safe = this.db
+      .prepare(
+        `SELECT * FROM operations WHERE status IN ('PENDING','UNKNOWN')
+      AND tx_id IS NULL AND submission_protocol=1 AND not_submitted=0`,
+      )
+      .all();
+    for (const row of safe) {
+      try {
+        if (
+          typeof row.input_json !== "string" ||
+          fingerprint(JSON.parse(row.input_json)) !== row.parameter_hash
+        )
+          continue;
+        this.recordNotSubmittedFailure(
+          String(row.operation_id),
+          String(row.owner_identity),
+          new AppError(
+            "DEPENDENCY_UNAVAILABLE",
+            "Interrupted before broadcast; retry the original input explicitly.",
+            true,
+          ),
+        );
+      } catch {
+        /* Unverified rows remain uncertain; never infer safety from missing IDs. */
+      }
+    }
     return Number(
       this.db
         .prepare(
@@ -335,6 +393,66 @@ export class OperationRepository {
         )
         .run(new Date().toISOString()).changes,
     );
+  }
+
+  recoveryRecord(operationId: string, ownerIdentity: string): RecoveryRecord {
+    this.getOwned(operationId, ownerIdentity);
+    const row = this.db
+      .prepare(
+        "SELECT * FROM operations WHERE operation_id=? AND owner_identity=?",
+      )
+      .get(operationId, ownerIdentity)!;
+    return {
+      operation: output(row),
+      ownerIdentity: String(row.owner_identity),
+      action: row.action as BeginOperation["action"],
+      businessKey: String(row.business_key),
+      parameterHash: String(row.parameter_hash),
+      payload:
+        typeof row.input_json === "string"
+          ? (JSON.parse(row.input_json) as unknown)
+          : undefined,
+      protocol: Number(row.submission_protocol),
+      syncPending: row.sync_pending === 1,
+      notSubmitted: row.not_submitted === 1,
+    };
+  }
+  recoveryBatch(limit: number): RecoveryRecord[] {
+    const rows = this.db
+      .prepare(
+        `SELECT operation_id,owner_identity FROM operations
+      WHERE status='UNKNOWN' OR (status='VALID' AND sync_pending=1)
+      ORDER BY COALESCE(recovery_checked_at,''),created_at,rowid LIMIT ?`,
+      )
+      .all(limit);
+    return rows.map((row) =>
+      this.recoveryRecord(String(row.operation_id), String(row.owner_identity)),
+    );
+  }
+  recoveryChecked(
+    operationId: string,
+    ownerIdentity: string,
+    done: boolean,
+    message?: string,
+  ): void {
+    this.db
+      .prepare(
+        `UPDATE operations SET recovery_checked_at=?,sync_pending=CASE WHEN ?=1 AND status='VALID' THEN 0 ELSE sync_pending END,
+      error_json=? WHERE operation_id=? AND owner_identity=?`,
+      )
+      .run(
+        new Date().toISOString(),
+        done ? 1 : 0,
+        message
+          ? JSON.stringify({
+              code: "DEPENDENCY_UNAVAILABLE",
+              message,
+              retryable: true,
+            })
+          : null,
+        operationId,
+        ownerIdentity,
+      );
   }
 
   listUnresolved(): Operation[] {

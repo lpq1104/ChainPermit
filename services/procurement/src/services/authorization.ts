@@ -4,6 +4,8 @@ import type { Config, Principal } from "../config.js";
 import {
   approvalSchema,
   permitSchema,
+  grantSchema,
+  type PlanSnapshot,
   type Plan,
   type Approval,
   type Permit,
@@ -29,6 +31,37 @@ export class AuthorizationService {
   private ready() {
     if (this.ledger.mode !== "real" || !this.ledger.identities)
       return unavailable();
+  }
+  async revalidateGrant(snapshot: PlanSnapshot, principal: Principal) {
+    const task = this.inputs.getTask(snapshot.taskId, principal);
+    const binding = this.inputs.taskBinding(task.taskId, principal);
+    const parsed = grantSchema.safeParse(
+      await this.read(principal, "QueryGrant", { grantId: snapshot.grantId }),
+    );
+    if (
+      !parsed.success ||
+      parsed.data.grantId !== task.grantId ||
+      parsed.data.taskId !== task.taskId ||
+      parsed.data.principalId !== binding.ownerIdentity ||
+      parsed.data.agentIdentity !== binding.agentIdentity ||
+      parsed.data.budgetLimit !== task.budgetLimit
+    )
+      throw new AppError(
+        "DEPENDENCY_UNAVAILABLE",
+        "Grant binding must be reconciled before retry.",
+        true,
+      );
+    const grant = parsed.data;
+    if (grant.status !== "Active")
+      throw new AppError("GRANT_REVOKED", "Grant is revoked.");
+    if (!grant.allowedSuppliers.includes(snapshot.supplierId))
+      throw new AppError("PLAN_MISMATCH", "Supplier is outside Grant.");
+    if (snapshot.amount > grant.budgetLimit - grant.budgetUsed)
+      throw new AppError(
+        "BUDGET_EXCEEDED",
+        "Budget changed since invalid attempt.",
+      );
+    return grant;
   }
   private read(principal: Principal, method: Query, payload: unknown) {
     const query =
@@ -200,7 +233,23 @@ export class AuthorizationService {
       planSnapshot: plan.planSnapshot,
       planHash: plan.planHash,
     };
-    const begun = this.approvals.reserve(planId, approvalId, principal);
+    const begun = await this.transactions.prepare(
+      principal,
+      {
+        ownerIdentity: principal.canonicalIdentity,
+        action: "ApprovePlan",
+        businessKey: approvalId,
+        parameterHash: fingerprint(payload),
+        resourceType: "Approval",
+        resourceId: approvalId,
+      },
+      payload,
+      async () => {
+        await this.revalidateGrant(plan.planSnapshot, principal);
+      },
+      (retryOf) =>
+        this.approvals.reserve(planId, approvalId, principal, retryOf, true),
+    );
     return this.transactions.run(
       principal,
       begun,
@@ -228,13 +277,22 @@ export class AuthorizationService {
     const plan = this.approvals.planForApproval(approvalId, principal);
     await this.approval(approvalId, principal);
     const payload = { approvalId };
-    const begun = this.operations.begin({
-      ownerIdentity: principal.canonicalIdentity,
-      action: "IssuePermit",
-      businessKey: approvalId,
-      parameterHash: fingerprint(payload),
-      resourceType: "Permit",
-    });
+    const begun = await this.transactions.prepare(
+      principal,
+      {
+        ownerIdentity: principal.canonicalIdentity,
+        action: "IssuePermit",
+        businessKey: approvalId,
+        parameterHash: fingerprint(payload),
+        resourceType: "Permit",
+      },
+      payload,
+      async () => {
+        const current = await this.approval(approvalId, principal);
+        if (current.permitId) await this.permit(current.permitId, principal);
+        else await this.revalidateGrant(current.planSnapshot, principal);
+      },
+    );
     return this.transactions.run(
       principal,
       begun,
@@ -260,14 +318,26 @@ export class AuthorizationService {
     this.ready();
     await this.permit(permitId, principal);
     const payload = { permitId };
-    const begun = this.operations.begin({
-      ownerIdentity: principal.canonicalIdentity,
-      action: "RevokePermit",
-      businessKey: permitId,
-      parameterHash: fingerprint(payload),
-      resourceType: "Permit",
-      resourceId: permitId,
-    });
+    const begun = await this.transactions.prepare(
+      principal,
+      {
+        ownerIdentity: principal.canonicalIdentity,
+        action: "RevokePermit",
+        businessKey: permitId,
+        parameterHash: fingerprint(payload),
+        resourceType: "Permit",
+        resourceId: permitId,
+      },
+      payload,
+      async () => {
+        const current = await this.permit(permitId, principal);
+        if (current.status === "Consumed")
+          throw new AppError(
+            "INVALID_STATE",
+            "Consumed permit cannot be revoked.",
+          );
+      },
+    );
     return this.transactions.run(
       principal,
       begun,

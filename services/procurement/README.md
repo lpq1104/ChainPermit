@@ -1,6 +1,6 @@
 # 采购服务：OrgP Gateway与授权输入流程
 
-负责人：1号lpq。代码路径：`services/procurement/`。接口依据：[统一接口契约](../../docs/api-contract.md)。已实现Task/Plan、OrgP双身份、Gateway、授权、人工审批、发证/撤证、消费及订单查询；尚无团队真实Fabric闭环验收。采购端证据接口与后台恢复协调仍待接入。
+负责人：1号lpq。代码路径：`services/procurement/`。接口依据：[统一接口契约](../../docs/api-contract.md)。已实现Task/Plan、OrgP双身份、Gateway、授权、人工审批、发证/撤证、消费及订单查询、证据上传登记与下载，并接入后台恢复和INVALID受控重试。A4的20项接口均已有处理器；尚无团队真实Fabric闭环验收。
 
 2026-12-16已完成采购端接口缺口核查、测试基线恢复及OrgP连接配置和独立签名器：[逐项实现清单](IMPLEMENTATION-CHECKLIST.md)。本目录`.node-version`记录验证版本22.13.1，未更改全局Node。复验命令和结果统一在本文第7节维护。
 
@@ -12,13 +12,13 @@
 | 配置校验、独立主管/agent会话、拒绝自报身份 | 已实现 |
 | CORS预检、请求大小限制、mock标记 | 已实现 |
 | SQLite迁移、外键、唯一索引、WAL及持久化 | 已实现 |
-| Operation创建、参数冲突、归属查询、txId绑定、重启待查 | 内部仓储已实现；HTTP只提供归属查询 |
+| Operation与恢复 | 原输入持久化、归属查询、后台追查、无txId分类、INVALID受控新尝试及关联修复已实现 |
 | `/health`、`GET /api/v1/operations/:operationId` | 已实现 |
 | POST/GET Task、POST/GET Plan | 已实现；新Plan须通过Grant及报价查询校验 |
 | 审批与凭证 | 已实现审批唯一预留、显式发证、撤证及关联查询；GET Plan按原交易恢复关联 |
 | POST/GET Grant与撤销 | 已实现Task绑定校验、Operation、SDK提交与原txId恢复；待团队真链联调 |
 | 消费与订单 | 已实现agent消费、按requestId/执行ID恢复及订单查询；UNKNOWN不重发 |
-| 采购端证据接口 | 仍为占位，合法角色调用503 |
+| 采购端证据接口 | 已实现原始字节持久化、SHA-256、RegisterEvidence、归属与完整性校验下载及Operation恢复 |
 | mock/real账本边界 | mock禁用链上写；real使用SDK，不回退mock |
 | OrgP连接配置、主管/agent独立签名器 | 已实现本地加载、证书及私钥核验；临时证书签名测试通过 |
 | Gateway查询/提交/状态追查 | 已实现SDK、TLS、双组织背书与按txId查提交；团队真实身份待验收 |
@@ -63,7 +63,9 @@ npm.cmd ci --cache "$env:TEMP/chainpermit-npm-cache"
 | DATABASE_PATH | ./data/procurement.sqlite；相对当前工作目录，服务启动不允许:memory: |
 | DEFAULT_AGENT_ALIAS | orgp-agent-01；必须在会话映射中对应agent |
 | CORS_ALLOWED_ORIGINS | http://localhost:5173；多个完整origin以逗号分隔，不支持* |
-| COMMIT_WAIT_MS | 10000；100—120000；本批只校验并预留，尚无提交操作 |
+| COMMIT_WAIT_MS | 10000；100—120000；Gateway各阶段调用及原交易状态等待上限 |
+| RECOVERY_INTERVAL_MS | 2000；100—60000；上一批恢复结束后再等待该间隔，不叠加循环 |
+| RECOVERY_BATCH_SIZE | 20；1—100；每批按上次检查时间选择记录，逐项查询 |
 | AUTH_SESSIONS_JSON | 必填；严格数组，最少含主管及默认agent |
 | MOCK_READ_MODEL_PATH | 可选，只允许mock；只读Grant/Quote样例文件；与HTTP供应商配置互斥 |
 | SUPPLIER_BASE_URL | 可选，例如http://localhost:3102；仅origin，不能带路径、用户名或密码 |
@@ -96,9 +98,9 @@ npm.cmd run check:orgp
 
 查询固定目标组织OrgPMSP；每个业务方法只传一个JSON字符串参数。写入要求OrgPMSP、OrgSMSP共同背书。只有提交状态为VALID才返回有效写入；提交或状态响应丢失时保留原txId和UNKNOWN，不重发。
 
-Grant写入先持久化Operation，背书后通过beforeBroadcast回调绑定txId，再调用SDK广播。回调落盘失败不能发送交易。确定在广播前失败且没有txId时保存安全错误和not_submitted标记；显式同参数调用可重用原Operation重试。该标记不根据peer的404推断。已经确认INVALID的尝试保留证据，目前仍拒绝自动或直接重发，后续恢复协调再处理受控新尝试。
+写入先持久化Operation及已校验业务输入，背书后通过beforeBroadcast回调绑定txId，再调用SDK广播。回调落盘失败不能发送交易。确定在广播前失败且没有txId时保存安全错误和not_submitted标记；显式同参数调用可重用原Operation重试。该标记不根据peer的404推断。INVALID只按第8项的白名单和当前业务状态允许显式新尝试。
 
-Grant未知提交后重试同一POST时，先按原txId查询提交状态；VALID则回读当前Grant并返回replayed，UNKNOWN仍202。重启保留该行为。GET /operations只查询已保存结果，尚未自动触发追查；没有txId的中断仍保守待查。
+未知提交后重试同一POST时，先按原txId查询提交状态；VALID则回读当前对象并返回replayed，UNKNOWN仍202。后台和GET /operations也可查询原状态并修复本地关联；两者均不提交交易。
 
 真实联调准备：由2号挂载匹配的OrgP凭据并部署chainpermit及cpnetcheck；采购服务使用real、独立数据库和SUPPLIER_BASE_URL/SUPPLIER_AGENT_TOKEN。启动后GET /health检查，用新编号依次创建Task、Grant、Plan，由主管显式审批及发证，再由agent消费。最终应得到Consumed Permit、190000分占用及PendingSupplier订单；供应商独立确认需另行联调。
 
@@ -182,7 +184,7 @@ scripts/
 test/            配置、接口、仓储、真实进程重启测试
 ```
 
-SQLite迁移v2新增mock/real模式绑定和不可变输入触发器；v3仅为Operation增加确定未广播标记及安全错误，不删除旧记录。迁移v1/v2保持原样。已有未分类记录不能自动划入real；切换模式须使用独立数据库路径，不清空现有数据。每个数据库仍只运行一个服务进程。
+SQLite迁移v2增加模式绑定，v3增加未广播标记，v4增加原业务输入、广播前协议标记、恢复检查进度与本机进程所有权。v4还保护Operation原输入、已绑定txId及终态提交证据不可改写。v5增加evidence_files表，以BLOB保存证据原始字节及元数据，并禁止更新。旧迁移和旧业务记录保留。已有未分类记录不能自动划入real；切换模式须使用独立数据库，不清空现有数据。升级前先停止旧采购进程，再启动新版本。
 
 审批仓储reserve将Operation及planId→approvalId关联放在同一SQLite事务中；冲突全部回滚。它只用于后续提交前的预留，不会把Plan改成Approved，也不会暴露未确认approvalId。operationId仅在待查时返回。
 
@@ -190,13 +192,16 @@ SQLite迁移v2新增mock/real模式绑定和不可变输入触发器；v3仅为O
 
 ## 6. Operation恢复规则
 
-1. 后续业务处理器先验证输入，再调用`begin`落盘，之后才允许发送交易；`fingerprint`仅是已校验操作输入的摘要，不能代替3号维护的planHash/payloadHash。
-2. 同身份、动作、业务键及参数返回同Operation；参数改变409。数组语义的规范化由对应业务处理器负责，仓储不会擅自排序数组。
-3. 拿到txId立即`attachTransaction`，已有txId不能换成另一个交易。真实提交观察结果必须与该txId一致，才能记VALID/INVALID；最终状态不可回退。
-4. 启动时把结果不明的遗留PENDING转成UNKNOWN，保留txId及原编号。只有已持久化的确定未广播标记允许显式同参数重试；单凭没有txId或peer的404不能重发。
-5. Grant同参数重试可按原txId追查，不会自动重新广播；尚无后台追查。INVALID保留记录并阻止直接重试，后续恢复协调再接受控的新尝试。
+1. 业务处理器先校验并持久化输入及摘要。原业务输入仅内部使用，HTTP Operation不暴露输入、签名者信息或参数摘要；不保存会话令牌或私钥。
+2. 广播前必须将txId落盘；之后只能追查这个txId。VALID/INVALID终态和原验证码不回退、不覆盖。重复观察相同提交证据允许幂等写回。
+3. 启动时，具备新协议标记、原输入摘要一致且无txId的中断操作可证明未越过广播门槛，保留原Operation供显式同参数重试。旧版本无协议标记的无txId记录保持UNKNOWN并显示待人工核对原因；不能仅因缺txId或404就重发。
+4. real模式后台以有界批次逐条查询UNKNOWN的原交易，以及VALID但关联待修复的记录。轮次不重叠，同Operation的后台/GET查询合并；按上次检查时间轮转。mock不启动网络恢复。
+5. GET /operations先检查真实发起身份，再触发只读追查；他人记录仍404且不会产生网络调用。后台按配置中的固定身份查账，不能由调用方选择签名者。
+6. 后台可修复Grant关联、Plan审批/凭证关联、撤销结果及消费执行/订单关联。修复先验证原输入摘要、业务键和当前链上对象；未核对通过时保留安全诊断，不能计为修复完成。旧版未保存原输入的记录需结合业务编号人工核对，不能自动宣告关联已修复。后台从不调用submit。
+7. 仅MVCC_READ_CONFLICT、PHANTOM_READ_CONFLICT允许显式同输入重试。先重读当前授权、审批、凭证和预算，再在SQLite事务中确认原INVALID仍为最新尝试，创建新Operation并保留原记录。策略/签名等失败、UNKNOWN或依赖不可用均不因此重发；审批重试保留同一planId/approvalId唯一关联。
+8. 消费重试沿用原requestId及完整参数；如果凭证已消费、撤销或当前预算不足，禁止新消费。若原请求已存在有效执行则核验既有结果，不新增订单或预算占用。
 
-本批按每个SQLite文件一个服务进程部署，尚不支持多实例恢复协调。SQLite同步API适用于课程原型本地小规模负载，不能据此声称生产级吞吐。
+本机SQLite通过事务内PID/随机标识登记保证一个活跃采购实例；存活或无法确认已退出的进程不会被新实例抢占，已退出进程可回收所有权，无额外锁文件。关闭时停止调度、取消Gateway调用并等待恢复任务，再释放所有权和数据库。该部署使用本机单实例，不支持跨主机共享SQLite或生产级吞吐。
 
 ## 7. 验证
 
@@ -208,7 +213,9 @@ npm.cmd test
 
 测试使用临时文件数据库及临时证书，不读取本地`.env`，不清空业务数据。现有30项基线外，新增4项审批/凭证与Plan恢复测试、2项消费/订单测试，覆盖同Plan并发审批、显式唯一发证、撤证、UNKNOWN恢复、有效提交后本地关联失败、关联篡改、一次性消费、参数冲突、404待查、消费后撤销重放及对象归属保护。临时文件在关闭连接后清理，证书不入库。测试端点返回构造记录，不产生Fabric区块，不计正式样本。
 
-Node 22.13.1基线依次为第3项24/24、第4项27/27、第5项30/30、第6项34/34；第6、7项联合回归36/36通过，类型、格式和编译检查通过，失败、跳过和取消均为0。本批仍没有团队真实Fabric验收证据。
+Node 22.13.1基线依次为第3项24/24、第4项27/27、第5项30/30、第6项34/34、第6/7项36/36、第8项44/44；第9项完成后51/51通过，类型、格式和编译检查通过，失败、跳过和取消均为0。本批仍没有团队真实Fabric验收证据。
+
+第8项新增8项恢复与安全回归：自动后台修复、关联恢复、归属检查与信息隔离、两类无txId中断、INVALID并发新尝试、撤销/策略失败拒绝重试、活跃/退出进程所有权、原输入与终态不可篡改，以及安全关闭。2026-12-16执行`npm.cmd audit --omit=dev --json`，报告生产依赖0个已知漏洞；源码检查未发现私钥正文。审计结果是本次检查记录。
 
 默认按测试文件串行运行，减少多套TLS/SDK测试端点争用资源；用例内部的Promise.all并发审批及消费仍保留，原启动及提交超时配置未放宽。公共测试环境统一到procurement-fixture.ts，Grant、审批和消费共享Transactions提交恢复逻辑。
 
@@ -223,3 +230,15 @@ npm.cmd exec --yes --package=node@22.13.1 --cache "$env:TEMP/chainpermit-npm-cac
 本轮先修正了Windows测试清理时SQLite仍打开的问题；随后全套测试曾因mock进程加载Gateway依赖而触发原15秒启动时限。改为仅配置真实身份时加载SDK、gRPC及protobuf后，保持原时限并通过完整回归。测试证书生成逻辑提取到orgp-fixture.ts，两个失败轮次遗留的临时目录已清理。
 
 沙箱内覆盖旧dist产物曾出现TS5033/EPERM，同一测试命令在沙箱外可编译。未改ACL或删除构建目录，未确认更底层权限原因；再次出现时先核对执行环境及写入权限。Node 22的SQLite ExperimentalWarning保留。
+
+## 8. 证据上传、登记与下载（第9项）
+
+主管调用`POST /api/v1/orders/:orderId/evidence`，请求为`{evidenceId,kind,contentBase64}`。仅订单所属主管可上传；kind为QUOTE_SNAPSHOT、AGENT_TRACE或EXECUTION_LOG。拒绝额外字段，包括客户端自报sha256或磁盘路径。使用严格标准Base64，允许空串代表零字节文件；拒绝空白、URL安全变体、错误填充及非零填充位。解码后最多5 MiB，该路由JSON请求最多8 MiB，超限413。
+
+服务端对原始字节计算SHA-256，先在同一SQLite事务中保存字节、摘要、订单、类型及归属，再创建RegisterEvidence的Operation并提交。无需证据临时文件或调用方路径；数据库及其WAL须作为本地证据存储一并妥善备份。同ID相同内容可幂等重放，不同文件或元数据409，不覆盖原件。Operation只保存登记元数据，不重复保存Base64或字节。mock不能登记。
+
+所属主管或绑定agent调用`GET /api/v1/evidence/:evidenceId/content`，返回`{evidenceId,contentBase64,sha256}`。下载先核对本地Task及链上订单关联，再重新计算文件摘要并核对链上Evidence登记及登记身份。只读取本采购服务的原件；缺少本地文件404，完整性或链上登记不一致503，不返回损坏内容。该接口依赖链上查询，不提供离线下载或跨服务取文件。
+
+提交失败保留原件。UNKNOWN按原txId追查；重启后的后台只查询和核验，不重新登记。确认VALID后，原始输入、链上登记和本地字节均匹配才完成恢复；缺件或损坏保留待修复诊断。已知未广播错误可显式同输入重试；INVALID仅允许原有冲突白名单重试。落盘后尚未创建Operation即中断时，可显式重传同一文件继续登记。
+
+新增7项测试覆盖二进制及空文件、并发幂等、严格解码、5/8 MiB边界、角色门禁和冲突、广播前原件持久化、UNKNOWN重启恢复、INVALID受控重试、文件缺失与篡改及链上摘要不符。已移除两条占位处理器，消费与证据测试共用审批及发证准备流程。下一项为第10项：采购端交付包、调用脚本和启动/联调说明。

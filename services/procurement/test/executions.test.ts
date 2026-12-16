@@ -1,46 +1,6 @@
-import { test, type TestContext } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setup } from "./procurement-fixture.js";
-
-async function authorized(t: TestContext) {
-  const f = await setup(t);
-  assert.equal((await f.create()).statusCode, 200);
-  const plan = {
-    planId: "execute_plan",
-    planSnapshot: f.shared.planSnapshot,
-    planHash: f.shared.expected.planHash,
-    rationale: "C",
-    quoteRefs: [{ quoteId: "quote_C", quoteVersion: "v1" }],
-  };
-  const post = (url: string, payload: Record<string, unknown>, role = 0) =>
-    f
-      .service()
-      .app.inject({ method: "POST", url, payload, headers: f.headers(role) });
-  assert.equal((await post("/api/v1/plans", plan, 1)).statusCode, 200);
-  assert.equal(
-    (
-      await post("/api/v1/approvals", {
-        approvalId: "execute_approval",
-        planId: plan.planId,
-      })
-    ).statusCode,
-    200,
-  );
-  const issued = await post("/api/v1/approvals/execute_approval/permit", {});
-  assert.equal(issued.statusCode, 200);
-  const input = {
-    requestId: "execute_request",
-    permitId: issued.json().data.permitId as string,
-    planSnapshot: plan.planSnapshot,
-    planHash: plan.planHash,
-    supplierId: plan.planSnapshot.supplierId,
-    amount: plan.planSnapshot.amount,
-    action: "CREATE_ORDER",
-  };
-  const consume = (payload = input, role = 1) =>
-    post("/api/v1/executions", payload, role);
-  return { ...f, input, consume, post };
-}
+import { authorized } from "./procurement-fixture.js";
 
 test("HTTP consumption is scoped, idempotent and queryable; changed payload conflicts and revocation preserves replay", async (t) => {
   const f = await authorized(t);

@@ -30,6 +30,7 @@ export function fixture() {
     },
   ];
   const env = {
+    RECOVERY_INTERVAL_MS: "60000",
     AUTH_SESSIONS_JSON: JSON.stringify(sessions),
     DATABASE_PATH: join(directory, "local.sqlite"),
   };

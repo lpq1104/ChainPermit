@@ -144,6 +144,16 @@ test("HTTP Grant persists pre-broadcast errors for explicit retry and retains IN
     headers: f.headers(0),
   });
   assert.equal(op.json().data.status, "INVALID");
-  assert.equal((await f.create()).statusCode, 409);
-  assert.equal(f.state.submits.length, 1);
+  f.state.code = 0;
+  const retry = await f.create();
+  assert.equal(retry.statusCode, 200);
+  assert.notEqual(retry.json().operationId, operationId);
+  assert.equal(f.state.submits.length, 2);
+  assert.equal(
+    f
+      .service()
+      .operations.getOwned(operationId, f.sessions[0]!.canonicalIdentity)
+      .status,
+    "INVALID",
+  );
 });

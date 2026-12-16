@@ -73,14 +73,45 @@ export function registerGrantRoutes(
     reply: FastifyReply,
   ) {
     if (ledger.mode !== "real" || !ledger.identities) return unavailable();
-    const begun = operations.begin({
-      ownerIdentity: principal.canonicalIdentity,
-      action,
-      businessKey: grantId,
-      parameterHash: fingerprint(payload),
-      resourceType: "Grant",
-      resourceId: grantId,
-    });
+    const begun = await transactions.prepare(
+      principal,
+      {
+        ownerIdentity: principal.canonicalIdentity,
+        action,
+        businessKey: grantId,
+        parameterHash: fingerprint(payload),
+        resourceType: "Grant",
+        resourceId: grantId,
+      },
+      payload,
+      async () => {
+        try {
+          const current = await query(grantId, principal);
+          if (action === "CreateGrant") {
+            const original = payload as Record<string, unknown>;
+            const immutable = Object.fromEntries(
+              Object.keys(original).map((key) => [
+                key,
+                Reflect.get(current, key),
+              ]),
+            );
+            if (fingerprint(immutable) !== fingerprint(original))
+              throw new AppError(
+                "IDEMPOTENCY_CONFLICT",
+                "Existing Grant differs from original input.",
+              );
+          }
+        } catch (error) {
+          if (
+            action === "CreateGrant" &&
+            error instanceof AppError &&
+            error.code === "NOT_FOUND"
+          )
+            return;
+          throw error;
+        }
+      },
+    );
     return transactions.run(
       principal,
       begun,

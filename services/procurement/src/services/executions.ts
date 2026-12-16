@@ -172,6 +172,9 @@ export class ExecutionService {
       );
     return { ...pair, permit, grant: rawGrant.data };
   }
+  async recover(raw: unknown, principal: Principal) {
+    return this.full(parseInput(consumeSchema, raw), principal);
+  }
   async consume(raw: unknown, principal: Principal, reply: FastifyReply) {
     if (this.ledger.mode !== "real" || !this.ledger.identities)
       return unavailable();
@@ -208,17 +211,60 @@ export class ExecutionService {
           "Consumption does not match approved snapshot.",
         );
     }
-    const begun = this.operations.begin({
-      ownerIdentity: principal.canonicalIdentity,
-      action,
-      businessKey: input.requestId,
-      parameterHash,
-      requestId: input.requestId,
-      resourceType: "Execution",
-      resourceId:
-        "e_" +
-        digest("CP_EXEC_V1", principal.canonicalIdentity, input.requestId),
-    });
+    const begun = await this.transactions.prepare(
+      principal,
+      {
+        ownerIdentity: principal.canonicalIdentity,
+        action,
+        businessKey: input.requestId,
+        parameterHash,
+        requestId: input.requestId,
+        resourceType: "Execution",
+        resourceId:
+          "e_" +
+          digest("CP_EXEC_V1", principal.canonicalIdentity, input.requestId),
+      },
+      input,
+      async () => {
+        try {
+          await this.full(input, principal);
+          return;
+        } catch (error) {
+          if (!(error instanceof AppError) || error.code !== "NOT_FOUND")
+            throw error;
+        }
+        const current = await this.authorization.permit(
+          input.permitId,
+          principal,
+        );
+        if (current.status === "Consumed")
+          throw new AppError(
+            "PERMIT_CONSUMED",
+            "Permit was consumed by another request.",
+          );
+        if (current.status !== "Active")
+          throw new AppError(
+            "PERMIT_REVOKED",
+            "Permit was revoked after invalid attempt.",
+          );
+        const approval = await this.authorization.approval(
+          current.approvalId,
+          principal,
+        );
+        if (
+          fingerprint(approval.planSnapshot) !==
+            fingerprint(input.planSnapshot) ||
+          current.planHash !== input.planHash ||
+          current.amount !== input.amount ||
+          current.supplierId !== input.supplierId
+        )
+          throw new AppError(
+            "PLAN_MISMATCH",
+            "Original approved scope changed.",
+          );
+        await this.authorization.revalidateGrant(input.planSnapshot, principal);
+      },
+    );
     return this.transactions.run(
       principal,
       begun,

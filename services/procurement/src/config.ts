@@ -30,6 +30,8 @@ export interface Config {
   supplierAgentToken?: string;
   supplierTimeoutMs: number;
   orgpConnectionProfile?: string;
+  recoveryIntervalMs: number;
+  recoveryBatchSize: number;
 }
 
 function integer(value: string, min: number, max: number): number {
@@ -132,6 +134,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         : {}),
       ...(supplierAgentToken ? { supplierAgentToken } : {}),
       supplierTimeoutMs: integer(env.SUPPLIER_TIMEOUT_MS ?? "5000", 100, 30000),
+      recoveryIntervalMs: integer(
+        env.RECOVERY_INTERVAL_MS ?? "2000",
+        100,
+        60000,
+      ),
+      recoveryBatchSize: integer(env.RECOVERY_BATCH_SIZE ?? "20", 1, 100),
       host: z
         .string()
         .min(1)

@@ -15,6 +15,7 @@ import type {
   Quote,
   TaskInput,
 } from "../src/domain/inputs.js";
+import type { EvidenceInput } from "../src/domain/evidence.js";
 
 export async function setup(t: TestContext) {
   const f = await gatewayFixture(t);
@@ -62,6 +63,14 @@ export async function setup(t: TestContext) {
   let grant: Grant | undefined;
   const approvals = new Map<string, Approval>();
   const permits = new Map<string, Permit>();
+  const evidence = new Map<
+    string,
+    EvidenceInput & {
+      schemaVersion: 1;
+      registrantIdentity: string;
+      createTxId: string;
+    }
+  >();
   const pairs = new Map<
     string,
     { execution: Record<string, unknown>; order: Record<string, unknown> }
@@ -74,6 +83,8 @@ export async function setup(t: TestContext) {
       return approvals.get(String(input.approvalId));
     if (method === "QueryPermit" && permits.has(String(input.permitId)))
       return permits.get(String(input.permitId));
+    if (method === "QueryEvidence" && evidence.has(String(input.evidenceId)))
+      return evidence.get(String(input.evidenceId));
     for (const pair of pairs.values()) {
       if (
         (method === "QueryExecution" &&
@@ -88,6 +99,26 @@ export async function setup(t: TestContext) {
     throw new Error("CP_ERROR:NOT_FOUND:not found");
   };
   f.state.onEndorse = (method, input, txId, identity) => {
+    if (method === "RegisterEvidence") {
+      const old = evidence.get(String(input.evidenceId));
+      if (
+        old &&
+        (old.orderId !== input.orderId ||
+          old.kind !== input.kind ||
+          old.sha256 !== input.sha256 ||
+          old.registrantIdentity !== identity)
+      )
+        throw new Error("CP_ERROR:IDEMPOTENCY_CONFLICT:evidence changed");
+      const record = old ?? {
+        ...(input as EvidenceInput),
+        schemaVersion: 1 as const,
+        registrantIdentity: identity,
+        createTxId: txId,
+      };
+      drafts.set(txId, () => evidence.set(record.evidenceId, record));
+      f.state.result = record;
+      return;
+    }
     if (method === "ConsumePermitAndCreateOrder") {
       const key = identity + ":" + String(input.requestId);
       const old = pairs.get(key);
@@ -288,4 +319,44 @@ export async function setup(t: TestContext) {
     restart,
     service: () => service,
   };
+}
+
+export async function authorized(t: TestContext) {
+  const f = await setup(t);
+  assert.equal((await f.create()).statusCode, 200);
+  const plan = {
+    planId: "execute_plan",
+    planSnapshot: f.shared.planSnapshot,
+    planHash: f.shared.expected.planHash,
+    rationale: "C",
+    quoteRefs: [{ quoteId: "quote_C", quoteVersion: "v1" }],
+  };
+  const post = (url: string, payload: Record<string, unknown>, role = 0) =>
+    f
+      .service()
+      .app.inject({ method: "POST", url, payload, headers: f.headers(role) });
+  assert.equal((await post("/api/v1/plans", plan, 1)).statusCode, 200);
+  assert.equal(
+    (
+      await post("/api/v1/approvals", {
+        approvalId: "execute_approval",
+        planId: plan.planId,
+      })
+    ).statusCode,
+    200,
+  );
+  const issued = await post("/api/v1/approvals/execute_approval/permit", {});
+  assert.equal(issued.statusCode, 200);
+  const input = {
+    requestId: "execute_request",
+    permitId: issued.json().data.permitId as string,
+    planSnapshot: plan.planSnapshot,
+    planHash: plan.planHash,
+    supplierId: plan.planSnapshot.supplierId,
+    amount: plan.planSnapshot.amount,
+    action: "CREATE_ORDER",
+  };
+  const consume = (payload = input, role = 1) =>
+    post("/api/v1/executions", payload, role);
+  return { ...f, input, consume, post };
 }

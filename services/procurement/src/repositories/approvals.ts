@@ -40,7 +40,13 @@ export class ApprovalRepository {
       .run(planId);
   }
 
-  reserve(planId: string, approvalId: string, principal: Principal) {
+  reserve(
+    planId: string,
+    approvalId: string,
+    principal: Principal,
+    retryOf?: string,
+    storePayload = false,
+  ) {
     requireRole(principal, ["supervisor"]);
     parseInput(businessId, planId);
     parseInput(businessId, approvalId);
@@ -59,6 +65,7 @@ export class ApprovalRepository {
         parameterHash: fingerprint(payload),
         resourceType: "Approval",
         resourceId: approvalId,
+        ...(storePayload ? { payload } : {}),
       },
       (operation) => {
         this.inputs.getPlan(planId, principal);
@@ -67,6 +74,20 @@ export class ApprovalRepository {
             "SELECT * FROM approval_links WHERE plan_id=? OR approval_id=?",
           )
           .all(planId, approvalId);
+        if (
+          retryOf &&
+          existing.length === 1 &&
+          existing[0]!.plan_id === planId &&
+          existing[0]!.approval_id === approvalId &&
+          existing[0]!.operation_id === retryOf
+        ) {
+          this.db
+            .prepare(
+              "UPDATE approval_links SET operation_id=? WHERE plan_id=? AND approval_id=? AND operation_id=?",
+            )
+            .run(operation.operationId, planId, approvalId, retryOf);
+          return;
+        }
         if (
           existing.some(
             (row) =>
@@ -85,6 +106,7 @@ export class ApprovalRepository {
             .prepare("INSERT INTO approval_links VALUES(?,?,?)")
             .run(planId, approvalId, operation.operationId);
       },
+      retryOf,
     );
   }
 }
