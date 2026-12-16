@@ -83,6 +83,7 @@ const scenarios = [
   { label: 'real 模式：202 待查与刷新恢复', file: 'pending202.mjs', mode: 'real' },
   { label: 'real 模式：待查操作号 / 重试 / 冲突 / 响应丢失', file: 'retry-202.mjs', mode: 'real' },
   { label: 'mock 模式：Task → Run → 只读 Plan', file: 'mock-flow.mjs', mode: 'mock' },
+  { label: 'mock 模式：供应商确认与审计核验', file: 'supplier-audit.mjs', mode: 'mock' },
 ]
 
 const results = []

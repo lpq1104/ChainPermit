@@ -4,11 +4,23 @@
 import { SESSION_TOKENS } from './config'
 import { ApiError, type ApiFailure, type ApiSuccess } from './types'
 
-export function supervisorHeaders(extra: Record<string, string> = {}): Record<string, string> {
+function authHeaders(token: string, extra: Record<string, string> = {}): Record<string, string> {
   return {
     ...extra,
-    ...(SESSION_TOKENS.supervisor ? { Authorization: `Bearer ${SESSION_TOKENS.supervisor}` } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   }
+}
+
+export function supervisorHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  return authHeaders(SESSION_TOKENS.supervisor, extra)
+}
+
+export function supplierHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  return authHeaders(SESSION_TOKENS.supplier, extra)
+}
+
+export function auditorHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  return authHeaders(SESSION_TOKENS.auditor, extra)
 }
 
 export async function parseEnvelope<T>(res: Response, service: string): Promise<ApiSuccess<T>> {

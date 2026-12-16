@@ -1,11 +1,26 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { BASE_URLS, USE_MOCK } from '../api/config'
 import { fetchHealth, type HealthResult } from '../api/health'
+import { supplierApi } from '../api/supplier'
+import { ApiError, type Order, type OrderVerification } from '../api/types'
+import StatusBadge from '../components/StatusBadge.vue'
+
+const SESSION_KEY = 'chainpermit.supplier.session.v1'
 
 const health = ref<HealthResult | null>(null)
 const healthError = ref('')
 const checking = ref(false)
+
+const orderId = ref('')
+const order = ref<Order | null>(null)
+const verification = ref<OrderVerification | null>(null)
+const orderError = ref('')
+const loading = ref(false)
+const confirming = ref(false)
+const confirmNote = ref('')
+
+const canConfirm = computed(() => order.value?.status === 'PendingSupplier')
 
 async function onCheckHealth() {
   checking.value = true
@@ -28,6 +43,87 @@ async function onCheckHealth() {
     checking.value = false
   }
 }
+
+function money(fen: number) {
+  return `${(fen / 100).toFixed(2)} 元（${fen} 分）`
+}
+
+function describeError(err: unknown) {
+  return err instanceof ApiError
+    ? `${err.code}（HTTP ${err.httpStatus}）：${err.message}`
+    : '供应商请求失败：未知错误'
+}
+
+function saveOrderId(id: string) {
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ orderId: id }))
+}
+
+function savedOrderId(): string {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY)
+    const parsed = raw ? (JSON.parse(raw) as { orderId?: string }) : null
+    return parsed?.orderId ?? ''
+  } catch {
+    return ''
+  }
+}
+
+async function loadOrder(id: string) {
+  loading.value = true
+  orderError.value = ''
+  confirmNote.value = ''
+  try {
+    const res = await supplierApi.getOrder(id)
+    order.value = res.data.order
+    verification.value = res.data.verification
+    // 以服务返回的实际订单号为准保存，刷新后按原 ID 恢复。
+    orderId.value = res.data.order.orderId
+    saveOrderId(res.data.order.orderId)
+  } catch (err) {
+    order.value = null
+    verification.value = null
+    orderError.value = describeError(err)
+  } finally {
+    loading.value = false
+  }
+}
+
+async function onQuery() {
+  const id = orderId.value.trim()
+  if (!id) {
+    orderError.value = 'INVALID_ARGUMENT：请先填写 orderId'
+    return
+  }
+  await loadOrder(id)
+}
+
+async function onConfirm() {
+  const current = order.value
+  if (!current) return
+  confirming.value = true
+  orderError.value = ''
+  confirmNote.value = ''
+  try {
+    const res = await supplierApi.confirmOrder(current.orderId)
+    order.value = res.data
+    const confirmationId = res.data.supplierConfirmation?.confirmationId ?? ''
+    confirmNote.value = res.replayed
+      ? `该订单此前已确认，返回原确认记录：${confirmationId}（未重复写入）`
+      : `确认成功：${confirmationId}`
+  } catch (err) {
+    orderError.value = describeError(err)
+  } finally {
+    confirming.value = false
+  }
+}
+
+onMounted(() => {
+  const saved = savedOrderId()
+  if (!saved) return
+  orderId.value = saved
+  // 刷新恢复只做查询，不重复确认。
+  void loadOrder(saved)
+})
 </script>
 
 <template>
@@ -35,8 +131,9 @@ async function onCheckHealth() {
     <header class="page-head">
       <div>
         <h1>供应商工作台</h1>
-        <p class="sub">本轮交付页面骨架。目录核验、凭证确认与结果展示待 D6—8 接真实服务后联调。</p>
+        <p class="sub">按订单号核验采购订单，核验有效后再确认接单。真实模式由 OrgS 查询链上记录。</p>
       </div>
+      <span v-if="USE_MOCK" class="mock-tag">mock 数据</span>
     </header>
 
     <div class="card">
@@ -55,6 +152,71 @@ async function onCheckHealth() {
           <dd class="plain">{{ USE_MOCK ? 'mock（前端本地样例）' : 'real（直连服务）' }}</dd>
         </div>
       </dl>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>订单核验与确认</h2>
+        <div class="actions">
+          <button type="button" class="btn" :disabled="loading" @click="onQuery">查询订单</button>
+          <button type="button" class="btn btn-primary" :disabled="!canConfirm || confirming" @click="onConfirm">确认接单</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="field">
+          <span>orderId</span>
+          <input
+            v-model="orderId"
+            name="supplierOrderId"
+            placeholder="输入订单号；mock 可用 demo01_order"
+            @keyup.enter="onQuery"
+          />
+        </label>
+      </div>
+      <p v-if="orderError" class="banner banner-error" role="alert">{{ orderError }}</p>
+      <p v-if="confirmNote" class="banner" role="status">{{ confirmNote }}</p>
+      <p v-if="!order && !orderError && !loading" class="empty-note">尚未查询。输入 orderId 后点“查询订单”。</p>
+
+      <template v-if="order">
+        <div class="section-block">
+          <div class="section-head">
+            <h3>业务状态</h3>
+            <StatusBadge :status="order.status" />
+          </div>
+          <dl class="kv">
+            <div><dt>orderId</dt><dd>{{ order.orderId }}</dd></div>
+            <div><dt>金额</dt><dd>{{ money(order.amount) }}</dd></div>
+            <div><dt>供应商</dt><dd>{{ order.supplierId }}</dd></div>
+            <div><dt>商品 / 数量</dt><dd>{{ order.planSnapshot.productId }} × {{ order.planSnapshot.quantity }}</dd></div>
+            <div><dt>报价版本</dt><dd>{{ order.planSnapshot.quoteId }} / {{ order.planSnapshot.quoteVersion }}</dd></div>
+            <div><dt>executionId</dt><dd>{{ order.executionId }}</dd></div>
+            <div><dt>permitId</dt><dd>{{ order.permitId }}</dd></div>
+            <div v-if="order.supplierConfirmation">
+              <dt>confirmationId</dt>
+              <dd>{{ order.supplierConfirmation.confirmationId }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head"><h3>交易状态</h3></div>
+          <dl class="kv">
+            <div><dt>createTxId</dt><dd>{{ order.createTxId }}</dd></div>
+            <div><dt>lastTxId</dt><dd>{{ order.lastTxId ?? '—' }}</dd></div>
+            <div><dt>确认交易</dt><dd>{{ order.supplierConfirmation?.confirmTxId ?? '尚未确认' }}</dd></div>
+          </dl>
+          <p class="hint">业务状态与交易状态分开展示：链上交易有效不等于已接单，以业务状态为准。</p>
+        </div>
+
+        <div v-if="verification" class="section-block">
+          <div class="section-head"><h3>核验来源</h3></div>
+          <dl class="kv">
+            <div><dt>来源组织</dt><dd>{{ verification.sourceOrg }}</dd></div>
+            <div><dt>peer</dt><dd>{{ verification.peerAlias }}</dd></div>
+            <div><dt>核验时间</dt><dd>{{ verification.checkedAt }}</dd></div>
+          </dl>
+        </div>
+      </template>
     </div>
 
     <div class="card">
@@ -81,16 +243,6 @@ async function onCheckHealth() {
         <p class="hint">mock 健康结果不代表账本可用（契约 A8）。</p>
       </template>
       <p v-else-if="!checking && !healthError" class="empty-note">尚未检查。点击“检查服务健康”验证可达性。</p>
-    </div>
-
-    <div class="card">
-      <h2>待联调功能</h2>
-      <ul class="todo-list">
-        <li>商品目录与报价查询（供应商会话）</li>
-        <li>订单核验与凭证确认（确认 orderId）</li>
-        <li>业务状态与交易状态分栏展示，UNKNOWN 显示待查并按原 operation 轮询</li>
-      </ul>
-      <div class="placeholder-box">页面骨架预留区：接口样例就绪后按契约 A5 填充。</div>
     </div>
   </section>
 </template>

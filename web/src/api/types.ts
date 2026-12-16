@@ -169,3 +169,96 @@ export class ApiError extends Error {
 
 /** 契约 A2：业务 ID 为 1—96 字符 ASCII 字母数字、下划线、短横线。 */
 export const BUSINESS_ID_RE = /^[A-Za-z0-9_-]{1,96}$/
+
+// 契约 A5 / B3：Order 与供应商端核验来源。金额单位为分，字段名不得自行增删。
+export type OrderStatus = 'PendingSupplier' | 'Confirmed'
+
+export interface SupplierConfirmation {
+  confirmationId: string
+  supplierIdentity: string
+  confirmTxId: string
+}
+
+export interface Order {
+  schemaVersion: 1
+  orderId: string
+  executionId: string
+  permitId: string
+  supplierId: string
+  planSnapshot: PlanSnapshot
+  planHash: string
+  amount: number
+  status: OrderStatus
+  supplierConfirmation: SupplierConfirmation | null
+  createTxId: string
+  lastTxId?: string
+}
+
+/** 契约 A5：GET /orders/:orderId 的核验来源，证明本次查询来自 OrgS。 */
+export interface OrderVerification {
+  sourceOrg: 'OrgS'
+  peerAlias: string
+  checkedAt: string
+}
+
+export interface SupplierOrderView {
+  order: Order
+  verification: OrderVerification
+}
+
+// 契约 A6：审计侧只读视图。关联对象缺失时为 null，缺失名单写入 missing。
+export interface AuditSource {
+  org: 'OrgA'
+  peerAlias: string
+  checkedAt: string
+}
+
+export interface HistoryItem {
+  txId: string
+  isDelete: boolean
+  value: Record<string, unknown> | null
+}
+
+export interface HistoryGroup {
+  type: string
+  id: string
+  items: HistoryItem[]
+}
+
+export interface AuditOrder {
+  grant: Record<string, unknown> | null
+  approval: Record<string, unknown> | null
+  permit: Record<string, unknown> | null
+  execution: Record<string, unknown> | null
+  order: Record<string, unknown>
+  history: HistoryGroup[]
+  missing: string[]
+  source: AuditSource
+}
+
+export type EvidenceKind = 'QUOTE_SNAPSHOT' | 'AGENT_TRACE' | 'EXECUTION_LOG'
+
+/** 契约 A6：REGISTERED 只证明已登记摘要，不代表已比较文件。 */
+export interface EvidenceCheck {
+  kind: EvidenceKind
+  evidenceId?: string
+  expectedHash?: string
+  registrantIdentity?: string
+  createTxId?: string
+  result: 'REGISTERED' | 'MISSING'
+  reason?: string
+}
+
+export interface AuditEvidenceList {
+  orderId: string
+  items: EvidenceCheck[]
+  source: AuditSource
+}
+
+export interface EvidenceVerifyResult {
+  evidenceId: string
+  expectedHash?: string
+  actualHash?: string
+  result: 'MATCH' | 'MISMATCH' | 'MISSING'
+  reason?: string
+}

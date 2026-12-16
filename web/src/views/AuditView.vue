@@ -1,11 +1,35 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { auditApi } from '../api/audit'
 import { BASE_URLS, USE_MOCK } from '../api/config'
 import { fetchHealth, type HealthResult } from '../api/health'
+import { ApiError, type AuditEvidenceList, type AuditOrder, type EvidenceVerifyResult } from '../api/types'
+import StatusBadge from '../components/StatusBadge.vue'
+
+const SESSION_KEY = 'chainpermit.audit.session.v1'
 
 const health = ref<HealthResult | null>(null)
 const healthError = ref('')
 const checking = ref(false)
+
+const orderId = ref('')
+const auditOrder = ref<AuditOrder | null>(null)
+const evidence = ref<AuditEvidenceList | null>(null)
+const orderError = ref('')
+const evidenceError = ref('')
+const loading = ref(false)
+const evidenceLoading = ref(false)
+
+const evidenceId = ref('')
+const contentBase64 = ref('')
+const omitContent = ref(false)
+const verifying = ref(false)
+const verifyError = ref('')
+const verifyResult = ref<EvidenceVerifyResult | null>(null)
+
+const orderStatus = computed(() => String(auditOrder.value?.order?.status ?? '—'))
+const orderAmount = computed(() => Number(auditOrder.value?.order?.amount ?? 0))
+const missingText = computed(() => (auditOrder.value?.missing.length ? auditOrder.value.missing.join('、') : ''))
 
 async function onCheckHealth() {
   checking.value = true
@@ -28,6 +52,142 @@ async function onCheckHealth() {
     checking.value = false
   }
 }
+
+function money(fen: number) {
+  return `${(fen / 100).toFixed(2)} 元（${fen} 分）`
+}
+
+function describeError(err: unknown) {
+  return err instanceof ApiError
+    ? `${err.code}（HTTP ${err.httpStatus}）：${err.message}`
+    : '审计请求失败：未知错误'
+}
+
+/** 关联对象为 null 表示 OrgA 未查到该对象，页面显示“缺失”而不是空白。 */
+function objId(obj: Record<string, unknown> | null, key: string) {
+  return obj ? String(obj[key] ?? '—') : '缺失'
+}
+
+function objStatus(obj: Record<string, unknown> | null) {
+  return obj ? String(obj.status ?? '—') : '缺失'
+}
+
+function shortHash(value?: string) {
+  return value ? `${value.slice(0, 12)}…` : '—'
+}
+
+function saveOrderId(id: string) {
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ orderId: id }))
+}
+
+function savedOrderId(): string {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY)
+    const parsed = raw ? (JSON.parse(raw) as { orderId?: string }) : null
+    return parsed?.orderId ?? ''
+  } catch {
+    return ''
+  }
+}
+
+async function loadEvidence(id: string) {
+  evidenceLoading.value = true
+  evidenceError.value = ''
+  try {
+    const res = await auditApi.getEvidence(id)
+    evidence.value = res.data
+    // 默认把已登记的证据编号带入核验表单，减少手工输入。
+    const registered = res.data.items.find((item) => item.result === 'REGISTERED' && item.evidenceId)
+    if (registered?.evidenceId && !evidenceId.value) evidenceId.value = registered.evidenceId
+  } catch (err) {
+    evidence.value = null
+    evidenceError.value = describeError(err)
+  } finally {
+    evidenceLoading.value = false
+  }
+}
+
+async function loadOrder(id: string) {
+  loading.value = true
+  orderError.value = ''
+  verifyResult.value = null
+  verifyError.value = ''
+  try {
+    const res = await auditApi.getOrder(id)
+    auditOrder.value = res.data
+    orderId.value = String(res.data.order.orderId ?? id)
+    saveOrderId(orderId.value)
+    await loadEvidence(orderId.value)
+  } catch (err) {
+    auditOrder.value = null
+    evidence.value = null
+    orderError.value = describeError(err)
+  } finally {
+    loading.value = false
+  }
+}
+
+async function onQuery() {
+  const id = orderId.value.trim()
+  if (!id) {
+    orderError.value = 'INVALID_ARGUMENT：请先填写 orderId'
+    return
+  }
+  await loadOrder(id)
+}
+
+async function onRefreshEvidence() {
+  const id = orderId.value.trim()
+  if (!id) {
+    orderError.value = 'INVALID_ARGUMENT：请先填写 orderId'
+    return
+  }
+  await loadEvidence(id)
+}
+
+function onFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  const reader = new FileReader()
+  reader.onload = () => {
+    const dataUrl = String(reader.result ?? '')
+    contentBase64.value = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : ''
+    omitContent.value = false
+    verifyError.value = ''
+  }
+  reader.onerror = () => { verifyError.value = '读取本地文件失败' }
+  reader.readAsDataURL(file)
+}
+
+async function onVerify() {
+  const id = orderId.value.trim()
+  const target = evidenceId.value.trim()
+  if (!id || !target) {
+    verifyError.value = 'INVALID_ARGUMENT：需要 orderId 与 evidenceId'
+    return
+  }
+  verifying.value = true
+  verifyError.value = ''
+  verifyResult.value = null
+  try {
+    // 勾选“不提供文件”时省略 contentBase64（契约 A6：省略表示缺文件，空串表示零字节）。
+    const res = await auditApi.verifyEvidence(id, target, omitContent.value ? undefined : contentBase64.value)
+    verifyResult.value = res.data
+  } catch (err) {
+    verifyError.value = describeError(err)
+  } finally {
+    verifying.value = false
+  }
+}
+
+onMounted(() => {
+  const saved = savedOrderId()
+  if (!saved) return
+  orderId.value = saved
+  // 刷新恢复只做只读查询，不触发任何写操作。
+  void loadOrder(saved)
+})
 </script>
 
 <template>
@@ -35,8 +195,9 @@ async function onCheckHealth() {
     <header class="page-head">
       <div>
         <h1>审计工作台</h1>
-        <p class="sub">本轮交付页面骨架。关联查询、历史查询与材料上传核验待 D6—8 接真实服务后联调。</p>
+        <p class="sub">按订单号只读核验 OrgA 上的关联对象与证据摘要。缺失项单独列出，不推断为订单不存在。</p>
       </div>
+      <span v-if="USE_MOCK" class="mock-tag">mock 数据</span>
     </header>
 
     <div class="card">
@@ -55,6 +216,141 @@ async function onCheckHealth() {
           <dd class="plain">{{ USE_MOCK ? 'mock（前端本地样例）' : 'real（直连服务）' }}</dd>
         </div>
       </dl>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>关联核验</h2>
+        <div class="actions">
+          <button type="button" class="btn" :disabled="loading" @click="onQuery">查询关联</button>
+          <button type="button" class="btn" :disabled="evidenceLoading" @click="onRefreshEvidence">刷新证据清单</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="field">
+          <span>orderId</span>
+          <input
+            v-model="orderId"
+            name="auditOrderId"
+            placeholder="输入订单号；mock 可用 demo01_order / demo01_order_missing"
+            @keyup.enter="onQuery"
+          />
+        </label>
+      </div>
+      <p v-if="orderError" class="banner banner-error" role="alert">{{ orderError }}</p>
+      <p v-if="!auditOrder && !orderError && !loading" class="empty-note">尚未查询。输入 orderId 后点“查询关联”。</p>
+
+      <template v-if="auditOrder">
+        <div class="section-block">
+          <div class="section-head">
+            <h3>订单</h3>
+            <StatusBadge :status="orderStatus" />
+          </div>
+          <dl class="kv">
+            <div><dt>orderId</dt><dd>{{ objId(auditOrder.order, 'orderId') }}</dd></div>
+            <div><dt>金额</dt><dd>{{ money(orderAmount) }}</dd></div>
+            <div><dt>supplierId</dt><dd>{{ objId(auditOrder.order, 'supplierId') }}</dd></div>
+          </dl>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head"><h3>关联对象</h3></div>
+          <dl class="kv">
+            <div><dt>Grant</dt><dd>{{ objId(auditOrder.grant, 'grantId') }}（{{ objStatus(auditOrder.grant) }}）</dd></div>
+            <div><dt>Approval</dt><dd>{{ objId(auditOrder.approval, 'approvalId') }}（{{ objStatus(auditOrder.approval) }}）</dd></div>
+            <div><dt>Permit</dt><dd>{{ objId(auditOrder.permit, 'permitId') }}（{{ objStatus(auditOrder.permit) }}）</dd></div>
+            <div><dt>Execution</dt><dd>{{ objId(auditOrder.execution, 'executionId') }}（{{ objStatus(auditOrder.execution) }}）</dd></div>
+          </dl>
+          <p v-if="missingText" class="banner banner-pending" role="status">
+            OrgA 未查到：{{ missingText }}。缺失项不代表订单不存在。
+          </p>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head"><h3>历史记录</h3></div>
+          <ul v-if="auditOrder.history.length" class="todo-list">
+            <li v-for="group in auditOrder.history" :key="group.type + group.id">
+              {{ group.type }} · {{ group.id }} · {{ group.items.length }} 条
+            </li>
+          </ul>
+          <p v-else class="empty-note">该订单没有历史记录。</p>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head"><h3>查询来源</h3></div>
+          <dl class="kv">
+            <div><dt>组织</dt><dd>{{ auditOrder.source.org }}</dd></div>
+            <div><dt>peer</dt><dd>{{ auditOrder.source.peerAlias }}</dd></div>
+            <div><dt>查询时间</dt><dd>{{ auditOrder.source.checkedAt }}</dd></div>
+          </dl>
+        </div>
+      </template>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>证据核验</h2>
+        <span v-if="evidence" class="hint-inline">{{ evidence.items.length }} 类证据</span>
+      </div>
+      <p v-if="evidenceError" class="banner banner-error" role="alert">{{ evidenceError }}</p>
+      <p v-if="!evidence && !evidenceError" class="empty-note">先查询订单，或点“刷新证据清单”。</p>
+      <template v-if="evidence">
+        <dl class="kv">
+          <div v-for="item in evidence.items" :key="item.kind">
+            <dt>{{ item.kind }}</dt>
+            <dd>
+              <StatusBadge :status="item.result" />
+              <span v-if="item.evidenceId"> · {{ item.evidenceId }}</span>
+              <span v-if="item.expectedHash"> · {{ shortHash(item.expectedHash) }}</span>
+              <span v-if="item.reason"> · {{ item.reason }}</span>
+            </dd>
+          </div>
+        </dl>
+        <p class="hint">REGISTERED 只证明摘要已登记，不代表文件已比较；是否一致看下方核验结果。</p>
+
+        <div class="section-block">
+          <div class="section-head"><h3>文件核验</h3></div>
+          <div class="form-grid">
+            <label class="field">
+              <span>evidenceId</span>
+              <input v-model="evidenceId" name="auditEvidenceId" placeholder="已登记的证据编号" />
+            </label>
+            <label class="field wide">
+              <span>contentBase64（粘贴或选择文件）</span>
+              <textarea
+                v-model="contentBase64"
+                name="auditEvidenceContent"
+                rows="3"
+                placeholder="标准 base64；留空表示零字节文件"
+              />
+            </label>
+            <label class="field">
+              <span>选择本地文件</span>
+              <input type="file" name="auditEvidenceFile" @change="onFile" />
+            </label>
+            <div class="form-actions">
+              <label class="hint-inline">
+                <input v-model="omitContent" name="auditOmitContent" type="checkbox" />
+                不提供文件（模拟缺文件）
+              </label>
+              <button type="button" class="btn btn-primary" :disabled="verifying" @click="onVerify">核验文件</button>
+            </div>
+          </div>
+          <p v-if="verifyError" class="banner banner-error" role="alert">{{ verifyError }}</p>
+          <template v-if="verifyResult">
+            <div class="section-head">
+              <h3>核验结果</h3>
+              <StatusBadge :status="verifyResult.result" />
+            </div>
+            <dl class="kv">
+              <div><dt>evidenceId</dt><dd>{{ verifyResult.evidenceId }}</dd></div>
+              <div><dt>expectedHash</dt><dd>{{ verifyResult.expectedHash ?? '—' }}</dd></div>
+              <div><dt>actualHash</dt><dd>{{ verifyResult.actualHash ?? '—' }}</dd></div>
+              <div v-if="verifyResult.reason"><dt>原因</dt><dd>{{ verifyResult.reason }}</dd></div>
+            </dl>
+          </template>
+        </div>
+      </template>
     </div>
 
     <div class="card">
@@ -81,16 +377,6 @@ async function onCheckHealth() {
         <p class="hint">mock 健康结果不代表账本可用（契约 A8）。</p>
       </template>
       <p v-else-if="!checking && !healthError" class="empty-note">尚未检查。点击“检查服务健康”验证可达性。</p>
-    </div>
-
-    <div class="card">
-      <h2>待联调功能</h2>
-      <ul class="todo-list">
-        <li>按 orderId / evidenceId 关联查询（审计会话）</li>
-        <li>历史记录查询与核验结果展示</li>
-        <li>证据材料上传核验（≤5 MiB，服务端计算 SHA-256）</li>
-      </ul>
-      <div class="placeholder-box">页面骨架预留区：接口样例就绪后按契约 A6 填充。</div>
     </div>
   </section>
 </template>
