@@ -30,7 +30,7 @@
 
 Docker Hub 在本机不可直连，`scripts/00-pull-images.sh` 经 `IMAGE_MIRROR`（默认 `docker.m.daocloud.io`）拉取后重打标准标签；仓库中的 compose 只写标准镜像名。
 
-已提交的链码定义（本机实测）：业务链码 `chainpermit` **version 1.2 / sequence 2**（3/4 号共用包，TS 构建），网络自检链码 `cpnetcheck` **version 1.2 / sequence 2**。全新环境从 `1.1 / sequence 1` 开始。
+已提交的链码定义（2026-12-16 干净重建后的当前实例）：业务链码 `chainpermit` **version 1.1 / sequence 1**（3/4 号共用包，TS 构建），网络自检链码 `cpnetcheck` **version 1.0 / sequence 1**。升级路径已实测到 `chainpermit 1.2 / sequence 2` 与 `cpnetcheck 1.2 / sequence 2`（见 §8）。
 
 ## 3. 拓扑
 
@@ -154,10 +154,10 @@ Linux 主机可直接用 unix socket 跑标准流程；在 Docker Desktop（Wind
 7. TypeScript 链码与升级（`71`/`86`）：`cpnetcheck` 由 JS 版升级为 TS 版（`npm ci && npm run build` → 打包 → 三组织安装/批准 → 双组织提交），提交后身份查询正常；仅 OrgP 批准并背书提交下一 sequence → `ENDORSEMENT_POLICY_FAILURE`，定义保持原 sequence；OrgP+OrgS 双批准双背书 → `VALID` 生效。
 8. 离线与读独立（`83`/`84`）：停排序节点 → 写交易不能提交，恢复后写入 `VALID`；停 OrgP peer、只用 OrgS 背书 → `ENDORSEMENT_POLICY_FAILURE`，恢复后 `VALID`；停 OrgP peer 或停排序节点时，OrgA 审计身份仍可查询；停/启 OrgS peer 后三个 peer 高度一致（连续测试中实测 31/31/31，干净重建后复验 14/14/14）。
 9. 业务链码闭环（`72` + 3/4 号脚本，2026-12-16）：
-   - `chainpermit` 由 `72-deploy-business.sh` 在 nodeenv 容器内 `npm ci && npm run stage` 后部署，version 1.2 / sequence 2，三组织批准、OrgP+OrgS 双背书提交均 `VALID`；
+   - `chainpermit` 由 `72-deploy-business.sh` 在 nodeenv 容器内 `npm ci && npm run stage` 后部署：干净网络首次为 version 1.1 / sequence 1，并实测升级到 version 1.2 / sequence 2；两次均为三组织批准、OrgP+OrgS 双背书提交 `VALID`；
    - 授权侧 `node chaincode/scripts/smoke.cjs` 通过：CreateGrant→ApprovePlan→并发 IssuePermit（仅产生一张凭证）→RevokePermit→RevokeGrant，撤销后新审批被 `GRANT_REVOKED` 拒绝、重放仍为 Revoked；agent 调 IssuePermit 被 `CP_ERROR:FORBIDDEN` 拒绝；
    - 消费侧 `node chaincode/scripts/consume-smoke.cjs --supplier` 通过：同 requestId 幂等、预算争用只产生一个订单（budgetUsed=190000）、供应商用 OrgS 身份确认（`ConfirmationId` 固定派生）、撤销凭证后消费被 `PERMIT_REVOKED` 拒绝且无预算/订单残留、OrgA 可查执行与订单；
-   - 以上均为真实三组织网络上的 `VALID` 提交，不是 mock。
+   - 以上均为真实三组织网络上的 `VALID` 提交，不是 mock；干净重建后已用新的编译产物复跑授权与消费 smoke，均通过。
 10. 跨模块连接验证（2026-12-16）：
    - 7 号审计服务：`npm run check:orga` → `IDENTITY_OK cpnetcheck.WhoAmI OrgAMSP auditor`；`npm run check:ledger` → `LEDGER_OK ListRecords(Order) 可读`（用 OrgA 身份经本机 peer 读业务链码）；
    - 5 号供应商服务：`node scripts/check-profile.mjs ../../network` → `5号 public mapping OK OrgSMSP chainpermit chainpermit peer0.orgs.example.com`；
@@ -188,6 +188,7 @@ Linux 主机可直接用 unix socket 跑标准流程；在 Docker Desktop（Wind
 - `node_modules` 不必入库：构建脚本会删除它，nodeenv 构建镜像时再 `npm install --omit=dev`。
 - 部署示例：`DEPLOY_NAME=chainpermit DEPLOY_VERSION=1.0 DEPLOY_SEQUENCE=1 DEPLOY_PATH=/work/chaincode/授权侧目录 DEPLOY_HOST_PATH=$PWD/../chaincode/<目录> DEPLOY_BUILD=1 bash scripts/71-deploy-chaincode.sh`。
 - 业务链码已封装为 `scripts/72-deploy-business.sh`：容器内 `npm ci && npm run stage` → 自动定位 `network/artifacts/chainpermit-*` → 调 71 部署；升级用 `CC_VERSION=1.2 CC_SEQUENCE=2 bash scripts/72-deploy-business.sh`（已实测）。
+- 72 在容器内执行 `npm ci` 后会删除 `chaincode/node_modules`（避免 Linux 布局污染宿主机构建）；在 Windows 上跑 `chaincode` 的 `npm run build` 或 3/4 号 smoke 前，先自行 `npm ci`。
 
 ## 10. 已知限制与待联调
 

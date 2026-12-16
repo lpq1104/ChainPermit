@@ -1,6 +1,6 @@
 # ChainPermit 身份映射（真实值）
 
-生成时间：2026-12-16T03:07:07.893Z
+生成时间：2026-12-16T03:12:46.465Z
 来源：chaincode cpnetcheck WhoAmI (ClientIdentity.getID)
 
 | alias | MSP | cp.role | cp.supplierId | canonicalIdentity |

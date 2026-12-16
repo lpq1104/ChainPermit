@@ -17,7 +17,10 @@ STAGE=$(docker run --rm -v "$REPO_ROOT:/repo" -w /repo/chaincode \
   --entrypoint sh "hyperledger/fabric-nodeenv:${NODEENV_VERSION}" -c '
     set -e
     npm ci --no-audit --no-fund >/dev/null 2>&1
-    npm run --silent stage | tail -n 1
+    STAGE=$(npm run --silent stage | tail -n 1)
+    # 容器内 npm ci 会生成 Linux 布局的 node_modules，删掉避免污染宿主机构建
+    rm -rf node_modules
+    echo "$STAGE"
   ')
 
 case "$STAGE" in
