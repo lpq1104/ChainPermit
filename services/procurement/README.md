@@ -1,6 +1,6 @@
 # 采购服务：OrgP Gateway与授权输入流程
 
-负责人：1号lpq。代码路径：`services/procurement/`。接口依据：[统一接口契约](../../docs/api-contract.md)。已实现Task/Plan、OrgP双身份、Gateway适配及Grant创建/查询/撤销；尚无团队真实Fabric闭环验收，审批、发证及消费HTTP接口待后续接入。
+负责人：1号lpq。代码路径：`services/procurement/`。接口依据：[统一接口契约](../../docs/api-contract.md)。已实现Task/Plan、OrgP双身份、Gateway、授权、人工审批、发证/撤证、消费及订单查询；尚无团队真实Fabric闭环验收。采购端证据接口与后台恢复协调仍待接入。
 
 2026-12-16已完成采购端接口缺口核查、测试基线恢复及OrgP连接配置和独立签名器：[逐项实现清单](IMPLEMENTATION-CHECKLIST.md)。本目录`.node-version`记录验证版本22.13.1，未更改全局Node。复验命令和结果统一在本文第7节维护。
 
@@ -15,16 +15,17 @@
 | Operation创建、参数冲突、归属查询、txId绑定、重启待查 | 内部仓储已实现；HTTP只提供归属查询 |
 | `/health`、`GET /api/v1/operations/:operationId` | 已实现 |
 | POST/GET Task、POST/GET Plan | 已实现；新Plan须通过Grant及报价查询校验 |
-| 审批唯一关联 | 内部事务仓储已实现；HTTP审批仍503，不生成Approval |
+| 审批与凭证 | 已实现审批唯一预留、显式发证、撤证及关联查询；GET Plan按原交易恢复关联 |
 | POST/GET Grant与撤销 | 已实现Task绑定校验、Operation、SDK提交与原txId恢复；待团队真链联调 |
-| 其余链上采购业务接口 | 审批、发证、消费及证据接口仍为占位，合法角色调用503 |
+| 消费与订单 | 已实现agent消费、按requestId/执行ID恢复及订单查询；UNKNOWN不重发 |
+| 采购端证据接口 | 仍为占位，合法角色调用503 |
 | mock/real账本边界 | mock禁用链上写；real使用SDK，不回退mock |
 | OrgP连接配置、主管/agent独立签名器 | 已实现本地加载、证书及私钥核验；临时证书签名测试通过 |
 | Gateway查询/提交/状态追查 | 已实现SDK、TLS、双组织背书与按txId查提交；团队真实身份待验收 |
 
 mock健康200只表示本地基础设施可用，Fabric仍为NOT_CONFIGURED。real健康使用两个身份实时查询WhoAmI及业务链码ListRecords；全部可读才为UP/200，否则DOWN或NOT_CONFIGURED/503。健康不证明交易可有效提交。real的Plan从OrgP Gateway查询Grant、从配置的供应商HTTP查询原版本报价。不得用mock或测试端点做正式实验。
 
-SQLite不保存可供执行的Grant/Permit/Order权威副本，不在本地扣链上预算。未来的`recordCommit`只能由真实Gateway观察结果驱动；测试中的合成交易状态不是运行证据。
+SQLite不保存可供执行的Grant/Permit/Order权威副本，不在本地扣链上预算。`recordCommit`由Gateway提交状态观察驱动；测试端点的构造结果不是团队Fabric运行证据。
 
 ## 2. 环境与启动
 
@@ -99,7 +100,19 @@ Grant写入先持久化Operation，背书后通过beforeBroadcast回调绑定txI
 
 Grant未知提交后重试同一POST时，先按原txId查询提交状态；VALID则回读当前Grant并返回replayed，UNKNOWN仍202。重启保留该行为。GET /operations只查询已保存结果，尚未自动触发追查；没有txId的中断仍保守待查。
 
-真实联调准备：由2号挂载匹配的OrgP凭据并部署chainpermit及cpnetcheck；采购服务使用real、独立数据库和SUPPLIER_BASE_URL/SUPPLIER_AGENT_TOKEN。启动后GET /health检查，再用新编号依次创建Task、创建Grant、提交Plan。最后应为PendingApproval，审批后续开发。
+真实联调准备：由2号挂载匹配的OrgP凭据并部署chainpermit及cpnetcheck；采购服务使用real、独立数据库和SUPPLIER_BASE_URL/SUPPLIER_AGENT_TOKEN。启动后GET /health检查，用新编号依次创建Task、Grant、Plan，由主管显式审批及发证，再由agent消费。最终应得到Consumed Permit、190000分占用及PendingSupplier订单；供应商独立确认需另行联调。
+
+### 审批、凭证与Plan恢复（第6项）
+
+POST /approvals只接受approvalId、planId，快照从不可变Plan读取。Plan与Approval的唯一预留和Operation在同一SQLite事务内完成；另一approvalId竞争同Plan返回冲突。发证必须显式POST；GET /approvals/:id/permit没有发证副作用。主管可撤证，agent不能审批、发证或撤证。
+
+审批UNKNOWN时Plan保持PendingApproval及原operationId；发证UNKNOWN时不向Plan暴露未确认permitId。GET Plan按任务所属主管的受控签名器追查原txId，确认VALID后核对链上快照并修复关联。审批已VALID但本地关联更新失败时，保留有效提交证据，后续GET可修复，不重新审批。撤证或消费不会把Plan退回PendingApproval。
+
+### 消费与订单（第7项）
+
+POST /executions仅agent可用，按真实身份＋requestId保存输入摘要；同requestId改变关键参数报IDEMPOTENCY_CONFLICT。原操作仍待查时只查原txId，UNKNOWN/404都不能触发换号购买。已成功请求在后续撤销Grant后仍可重放原执行与当前订单，不再占预算。
+
+执行和订单查询核对确定性ID、所属Task、审批快照、planHash/payloadHash、凭证Consumed状态、executionId及创建/消费交易号。订单状态与确认结构也须一致；多次查询期间订单发生变化时返回依赖错误，调用方重新查询。所有预算与订单写入仍由链码原子完成。
 
 ## 4. 当前可调用接口
 
@@ -118,10 +131,17 @@ Invoke-RestMethod http://127.0.0.1:3101/health
 | POST /api/v1/grants/:grantId/revoke | 所属主管；同目标与动作幂等，撤销结果必须有效提交 |
 | POST /api/v1/plans | agent；校验任务、Grant、所有引用报价及摘要后保存PendingApproval |
 | GET /api/v1/plans/:planId | 所属主管/绑定agent；不把本地预留当作已审批 |
+| POST/GET /api/v1/approvals[/:approvalId] | 主管审批；所属主管/agent读取，审批只使用存储快照 |
+| POST/GET /api/v1/approvals/:approvalId/permit | 主管显式发证；所属主管/agent只读已有凭证 |
+| GET /api/v1/permits/:permitId | 所属主管/agent；核对审批与绑定 |
+| POST /api/v1/permits/:permitId/revoke | 所属主管撤证；保留有效提交和原操作 |
+| POST /api/v1/executions | 绑定agent；提交与原requestId恢复 |
+| GET /api/v1/executions/by-request/:requestId | 原agent作用域，优先恢复路径 |
+| GET /api/v1/executions/:executionId、/api/v1/orders/:orderId | 所属主管/agent，交叉核对关联记录 |
 
 同ID同不可变输入返回replayed=true，不同输入409，跨任务查询404。quoteRefs顺序不影响幂等；改变rationale也须使用新planId。已存Plan重试直接返回原结果，不因依赖离线而创建第二份方案；这不意味着当前Grant仍有效，执行仍须链上重新检查。
 
-没有公开Operation创建接口；HTTP审批仍不可用，不能通过当前路由创建批准结果。不要为了页面演示添加能自报VALID或txId的入口。
+没有公开Operation创建接口；Operation由业务写接口内部创建，不接受调用方自报VALID或txId。
 
 其余链上采购路由已按契约预留：错误角色403，正确角色503/DEPENDENCY_UNAVAILABLE；它们不是已完成的链上业务实现。未知路由404、无效会话401、非法ID/JSON/query400、超过请求上限413。响应统一封套，mock附`meta.mode=mock`。
 
@@ -135,7 +155,7 @@ MOCK_READ_MODEL_PATH=./fixtures/plan-read-model.example.json
 
 重启后，使用共享fixture的demo01_task/demo01_grant和接口契约C1/C3请求。样例身份必须与setup:dev默认mock身份一致。先用主管创建Task，再用agent提交Plan，预期PendingApproval及meta.mode=mock；重复请求返回原对象。样例Grant只是只读开发输入，不会写入账本，也不产生有效授权、预算变化或订单。样例只覆盖demo01编号；换编号时须同步修改自己的本地只读样例和摘要，不改共享fixture来覆盖既有业务。
 
-默认不启用mock读模型，新Plan在没有真实Grant查询入口时返回503。真实模式禁止该配置。HTTP供应商适配器已可按版本查询报价，但真实端到端Plan提交仍等待第三批Grant查询入口；配置HTTP供应商不会自动绕过Grant检查。
+默认不启用mock读模型，未配置Gateway时新Plan因无法查询Grant而503。真实模式禁止mock读模型，使用OrgP查询Grant及供应商HTTP原版本报价，不绕过Grant校验。
 
 ## 5. 代码组织
 
@@ -154,9 +174,9 @@ src/
   check-orgp.ts   本地身份检查命令；不探测网络或提交交易
   domain/         Task/Plan/Quote/Grant严格类型及摘要兼容入口
   repositories/   不可变输入、审批唯一预留
-  services/       方案校验与保存编排
+  services/       方案校验、公共提交恢复、审批关联及执行订单核验
   integrations/   只读mock及供应商HTTP适配
-  routes/         Task/Plan HTTP处理器
+  routes/         Task/Plan、Grant、审批凭证及执行订单HTTP处理器
 scripts/
   setup-dev.mjs   本地随机mock凭据初始化
 test/            配置、接口、仓储、真实进程重启测试
@@ -186,9 +206,11 @@ npm.cmd run check
 npm.cmd test
 ```
 
-测试使用临时文件数据库及临时证书，不读取本地`.env`，不清空业务数据。原19项基础测试、5项身份测试以外，增加3项SDK TLS协议测试和3项授权HTTP测试；覆盖单JSON参数、实际签名、双组织背书参数、提交前落盘、三类提交状态、Task→Grant→Plan、撤销、重放及UNKNOWN重启。临时文件在关闭连接后清理，证书不入库。测试端点返回构造记录，不产生Fabric区块，不计正式样本。
+测试使用临时文件数据库及临时证书，不读取本地`.env`，不清空业务数据。现有30项基线外，新增4项审批/凭证与Plan恢复测试、2项消费/订单测试，覆盖同Plan并发审批、显式唯一发证、撤证、UNKNOWN恢复、有效提交后本地关联失败、关联篡改、一次性消费、参数冲突、404待查、消费后撤销重放及对象归属保护。临时文件在关闭连接后清理，证书不入库。测试端点返回构造记录，不产生Fabric区块，不计正式样本。
 
-第3项基线在Node 22.13.1下24/24通过，第4项SDK接入后27/27通过。第5项完成后，类型检查、格式检查及编译通过，30/30项测试通过，失败、跳过和取消均为0。本批仍没有团队真实Fabric验收证据。
+Node 22.13.1基线依次为第3项24/24、第4项27/27、第5项30/30、第6项34/34；第6、7项联合回归36/36通过，类型、格式和编译检查通过，失败、跳过和取消均为0。本批仍没有团队真实Fabric验收证据。
+
+默认按测试文件串行运行，减少多套TLS/SDK测试端点争用资源；用例内部的Promise.all并发审批及消费仍保留，原启动及提交超时配置未放宽。公共测试环境统一到procurement-fixture.ts，Grant、审批和消费共享Transactions提交恢复逻辑。
 
 默认终端为Node 26.5.0、npm 11.13.0时，可临时使用Node 22复验而不改变全局安装（首次需要访问npm源）：
 
@@ -196,7 +218,7 @@ npm.cmd test
 npm.cmd exec --yes --package=node@22.13.1 --cache "$env:TEMP/chainpermit-npm-cache" --call "node --version && npm run check && npm test"
 ```
 
-基线历史：第一轮修复前，正常报价请求与故意挂起的响应共用200ms时限，Node 26/22均曾18/19通过；调整为正常请求5000ms、挂起响应1000ms并确认响应头已发送后19/19通过。第3项扩展至24项，本轮扩展至30项。生产超时配置未改。
+基线历史：第一轮修复前，正常报价请求与故意挂起的响应共用200ms时限，Node 26/22均曾18/19通过；调整为正常请求5000ms、挂起响应1000ms并确认响应头已发送后19/19通过。随后扩展至24、30、36项。生产超时配置未改。
 
 本轮先修正了Windows测试清理时SQLite仍打开的问题；随后全套测试曾因mock进程加载Gateway依赖而触发原15秒启动时限。改为仅配置真实身份时加载SDK、gRPC及protobuf后，保持原时限并通过完整回归。测试证书生成逻辑提取到orgp-fixture.ts，两个失败轮次遗留的临时目录已清理。
 

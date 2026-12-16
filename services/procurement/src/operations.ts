@@ -190,6 +190,35 @@ export class OperationRepository {
     if (!row) throw new AppError("NOT_FOUND", "Operation not found.");
     return output(row);
   }
+  assertSameInput(
+    ownerIdentity: string,
+    action: string,
+    businessKey: string,
+    parameterHash: string,
+  ): void {
+    const rows = this.db
+      .prepare(
+        "SELECT parameter_hash FROM operations WHERE owner_identity=? AND action=? AND business_key=?",
+      )
+      .all(ownerIdentity, action, businessKey);
+    if (rows.some((row) => row.parameter_hash !== parameterHash))
+      throw new AppError(
+        "IDEMPOTENCY_CONFLICT",
+        "Original operation input differs.",
+      );
+  }
+  latest(
+    ownerIdentity: string,
+    action: string,
+    businessKey: string,
+  ): Operation | undefined {
+    const row = this.db
+      .prepare(
+        "SELECT * FROM operations WHERE owner_identity=? AND action=? AND business_key=? ORDER BY rowid DESC LIMIT 1",
+      )
+      .get(ownerIdentity, action, businessKey);
+    return row ? output(row) : undefined;
+  }
 
   attachTransaction(
     operationId: string,
@@ -282,11 +311,19 @@ export class OperationRepository {
         ownerIdentity,
         result.txId,
       );
-    if (!changed.changes)
+    if (!changed.changes) {
+      const current = this.getOwned(operationId, ownerIdentity);
+      if (
+        current.txId === result.txId &&
+        current.status === result.status &&
+        current.validationCode === result.validationCode
+      )
+        return;
       throw new AppError(
         "INVALID_STATE",
         "Commit does not match the pending transaction.",
       );
+    }
   }
 
   recoverInterrupted(): number {

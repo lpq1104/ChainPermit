@@ -133,6 +133,85 @@ export type Plan = PlanInput & {
 export type PlanSnapshot = z.infer<typeof snapshotSchema>;
 export type Grant = z.infer<typeof grantSchema>;
 export type Quote = z.infer<typeof quoteSchema>;
+const ledgerFields = {
+  schemaVersion: z.literal(1),
+  createTxId: z.string().min(1),
+  lastTxId: z.string().min(1).optional(),
+};
+const hash = z.string().regex(/^[a-f0-9]{64}$/);
+const optionalId = z.union([z.literal(""), businessId]);
+export const approvalSchema = z.strictObject({
+  ...ledgerFields,
+  approvalId: businessId,
+  grantId: businessId,
+  planSnapshot: snapshotSchema,
+  planHash: hash,
+  supplierId: businessId,
+  amount: positive,
+  approverIdentity: z.string().min(1),
+  permitId: optionalId,
+  status: z.literal("Approved"),
+});
+export const permitSchema = z.strictObject({
+  ...ledgerFields,
+  permitId: businessId,
+  approvalId: businessId,
+  grantId: businessId,
+  planHash: hash,
+  supplierId: businessId,
+  amount: positive,
+  action: z.literal("CREATE_ORDER"),
+  agentIdentity: z.string().min(1),
+  executionId: optionalId,
+  status: z.enum(["Active", "Consumed", "Revoked"]),
+});
+export type Approval = z.infer<typeof approvalSchema>;
+export type Permit = z.infer<typeof permitSchema>;
+export const consumeSchema = z.strictObject({
+  requestId: businessId,
+  permitId: businessId,
+  planSnapshot: snapshotSchema,
+  planHash: hash,
+  supplierId: businessId,
+  amount: positive,
+  action: z.literal("CREATE_ORDER"),
+});
+export const executionSchema = z.strictObject({
+  ...ledgerFields,
+  executionId: businessId,
+  orderId: businessId,
+  requestId: businessId,
+  callerIdentity: z.string().min(1),
+  payloadHash: hash,
+  permitId: businessId,
+  grantId: businessId,
+  approvalId: businessId,
+  planHash: hash,
+  consumeTxId: z.string().min(1),
+});
+export const orderSchema = z.strictObject({
+  ...ledgerFields,
+  orderId: businessId,
+  executionId: businessId,
+  permitId: businessId,
+  supplierId: businessId,
+  planSnapshot: snapshotSchema,
+  planHash: hash,
+  amount: positive,
+  supplierConfirmation: z
+    .strictObject({
+      confirmationId: businessId,
+      supplierIdentity: z.string().min(1),
+      confirmTxId: z.string().min(1),
+    })
+    .nullable(),
+  status: z.enum(["PendingSupplier", "Confirmed"]),
+});
+export const executionPairSchema = z.strictObject({
+  execution: executionSchema,
+  order: orderSchema,
+});
+export type ConsumptionInput = z.infer<typeof consumeSchema>;
 
 export function parseInput<T>(schema: z.ZodType<T>, raw: unknown): T {
   const result = schema.safeParse(raw);

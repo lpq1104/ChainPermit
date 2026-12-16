@@ -1,3 +1,4 @@
+import { Transactions } from "../services/transactions.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import type { Principal } from "../config.js";
@@ -9,11 +10,7 @@ import {
 } from "../domain/inputs.js";
 import { AppError, unavailable } from "../errors.js";
 import type { createLedgerBoundary } from "../ledger.js";
-import {
-  fingerprint,
-  type Operation,
-  type OperationRepository,
-} from "../operations.js";
+import { fingerprint, type OperationRepository } from "../operations.js";
 import type { InputRepository } from "../repositories/inputs.js";
 
 const grantInput = z.strictObject({
@@ -30,21 +27,6 @@ const grantInput = z.strictObject({
   policyVersion: z.literal("v1"),
 });
 type Ledger = ReturnType<typeof createLedgerBoundary>;
-function pending(reply: FastifyReply, operation: Operation) {
-  return reply.code(202).send({
-    ok: false,
-    error: {
-      code: "COMMIT_TIMEOUT",
-      message: "Transaction outcome is pending; query the original operation.",
-      retryable: true,
-    },
-    transaction: {
-      ...(operation.txId ? { txId: operation.txId } : {}),
-      status: "UNKNOWN",
-    },
-    recovery: { operationId: operation.operationId },
-  });
-}
 export function registerGrantRoutes(
   app: FastifyInstance,
   inputs: InputRepository,
@@ -82,6 +64,7 @@ export function registerGrantRoutes(
       );
     return result.data;
   }
+  const transactions = new Transactions(ledger, operations);
   async function write(
     principal: Principal,
     action: "CreateGrant" | "RevokeGrant",
@@ -90,142 +73,36 @@ export function registerGrantRoutes(
     reply: FastifyReply,
   ) {
     if (ledger.mode !== "real" || !ledger.identities) return unavailable();
-    const ownerIdentity = principal.canonicalIdentity;
     const begun = operations.begin({
-      ownerIdentity,
+      ownerIdentity: principal.canonicalIdentity,
       action,
       businessKey: grantId,
       parameterHash: fingerprint(payload),
       resourceType: "Grant",
       resourceId: grantId,
     });
-    let operation = begun.operation;
-    if (begun.replayed) {
-      if (operation.status === "UNKNOWN" || operation.status === "PENDING") {
-        if (operation.txId) {
-          const status = await ledger.supervisor
-            .checkCommit({ ...principal, role: "supervisor" }, operation.txId)
-            .catch(() => ({
-              status: "UNKNOWN" as const,
-              txId: operation.txId!,
-            }));
-          if (status.status !== "UNKNOWN")
-            operations.recordCommit(
-              operation.operationId,
-              ownerIdentity,
-              status.status === "VALID" ? { ...status, data: null } : status,
-            );
-          operation = operations.getOwned(operation.operationId, ownerIdentity);
-        }
-        if (["PENDING", "UNKNOWN"].includes(operation.status))
-          return pending(reply, operation);
-      }
-      if (operation.status === "VALID")
-        return {
-          ok: true,
-          data: await query(grantId, principal),
-          replayed: true,
-          originalTxId: operation.txId,
-        };
-      return reply.code(409).send({
-        ok: false,
-        operationId: operation.operationId,
-        error: {
-          code: "COMMIT_INVALID",
-          message:
-            "Original transaction was invalid; reconcile before retrying.",
-          retryable: false,
-        },
-        transaction: {
-          txId: operation.txId,
-          status: "INVALID",
-          validationCode: operation.validationCode,
-        },
-      });
-    }
-    try {
-      const result = await ledger.supervisor.submit(
-        { ...principal, role: "supervisor" },
-        action,
-        payload,
-        {
-          beforeBroadcast(txId) {
-            operations.attachTransaction(
-              operation.operationId,
-              ownerIdentity,
-              txId,
-            );
-          },
-        },
-      );
-      if (result.status === "UNKNOWN") {
-        operations.markUnknown(operation.operationId, ownerIdentity);
-        return pending(
-          reply,
-          operations.getOwned(operation.operationId, ownerIdentity),
-        );
-      }
-      operations.recordCommit(operation.operationId, ownerIdentity, result);
-      if (result.status === "INVALID")
-        return reply.code(409).send({
-          ok: false,
-          operationId: operation.operationId,
-          error: {
-            code: "COMMIT_INVALID",
-            message: "Transaction was invalid.",
-            retryable: false,
-          },
-          transaction: {
-            txId: result.txId,
-            status: "INVALID",
-            validationCode: result.validationCode,
-          },
-        });
-      const checked = grantSchema.safeParse(result.data);
-      if (!checked.success || checked.data.grantId !== grantId)
-        throw new AppError(
-          "INTERNAL_ERROR",
-          "Committed result requires reconciliation; query the operation.",
-        );
-      return {
-        ok: true,
-        data: checked.data,
-        operationId: operation.operationId,
-        transaction: {
-          txId: result.txId,
-          status: "VALID",
-          validationCode: "VALID",
-        },
-      };
-    } catch (error) {
-      const safe =
-        error instanceof AppError
-          ? error
-          : new AppError("INTERNAL_ERROR", "Operation could not be completed.");
-      const current = operations.getOwned(operation.operationId, ownerIdentity);
-      if (!current.txId)
-        operations.recordNotSubmittedFailure(
-          operation.operationId,
-          ownerIdentity,
-          safe,
-        );
-      else if (["PENDING", "UNKNOWN"].includes(current.status)) {
-        operations.markUnknown(operation.operationId, ownerIdentity);
-        return pending(
-          reply,
-          operations.getOwned(operation.operationId, ownerIdentity),
-        );
-      }
-      return reply.code(safe.statusCode).send({
-        ok: false,
-        operationId: operation.operationId,
-        error: {
-          code: safe.code,
-          message: safe.message,
-          retryable: safe.retryable,
-        },
-      });
-    }
+    return transactions.run(
+      principal,
+      begun,
+      reply,
+      (beforeBroadcast) =>
+        ledger.supervisor.submit(
+          { ...principal, role: "supervisor" },
+          action,
+          payload,
+          { beforeBroadcast },
+        ),
+      () => query(grantId, principal),
+      (raw) => {
+        const checked = grantSchema.safeParse(raw);
+        if (!checked.success || checked.data.grantId !== grantId)
+          throw new AppError(
+            "INTERNAL_ERROR",
+            "Committed Grant requires reconciliation.",
+          );
+        return checked.data;
+      },
+    );
   }
   app.post(
     "/api/v1/grants",

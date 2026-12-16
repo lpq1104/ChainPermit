@@ -13,6 +13,10 @@ import { PlanService } from "./services/plans.js";
 import { createPlanSources } from "./integrations/plan-sources.js";
 import { registerInputRoutes } from "./routes/inputs.js";
 import { registerGrantRoutes } from "./routes/grants.js";
+import { registerAuthorizationRoutes } from "./routes/authorization.js";
+import { AuthorizationService } from "./services/authorization.js";
+import { ExecutionService } from "./services/executions.js";
+import { registerExecutionRoutes } from "./routes/executions.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -216,22 +220,23 @@ export async function buildApp(config: Config) {
     };
   });
 
-  registerInputRoutes(app, config, inputs, plans);
+  const authorization = new AuthorizationService(
+    config,
+    ledger,
+    inputs,
+    approvals,
+    operations,
+  );
+  registerInputRoutes(app, config, inputs, plans, authorization);
   registerGrantRoutes(app, inputs, operations, ledger);
+  registerAuthorizationRoutes(app, authorization);
+  registerExecutionRoutes(
+    app,
+    new ExecutionService(ledger, operations, inputs, authorization),
+  );
 
-  // Approval, permit, consumption and evidence handlers are the next work items.
-  // Their role boundaries remain enforced while disconnected.
+  // Only evidence upload/download remain disconnected, with role checks intact.
   const routes: ["GET" | "POST", string, readonly Role[]][] = [
-    ["POST", "/approvals", ["supervisor"]],
-    ["GET", "/approvals/:approvalId", ["supervisor", "agent"]],
-    ["POST", "/approvals/:approvalId/permit", ["supervisor"]],
-    ["GET", "/approvals/:approvalId/permit", ["supervisor", "agent"]],
-    ["GET", "/permits/:permitId", ["supervisor", "agent"]],
-    ["POST", "/permits/:permitId/revoke", ["supervisor"]],
-    ["POST", "/executions", ["agent"]],
-    ["GET", "/executions/by-request/:requestId", ["agent"]],
-    ["GET", "/executions/:executionId", ["supervisor", "agent"]],
-    ["GET", "/orders/:orderId", ["supervisor", "agent"]],
     ["POST", "/orders/:orderId/evidence", ["supervisor"]],
     ["GET", "/evidence/:evidenceId/content", ["supervisor", "agent"]],
   ];

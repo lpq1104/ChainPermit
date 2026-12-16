@@ -1,6 +1,6 @@
 # 1号采购服务：接口缺口与实现清单
 
-核查日期：2026-12-16。第3项本地身份验证已完成，第4项Gateway与第5项授权接口已完成代码及本地联合回归，Node 22.13.1下30/30项通过；不代表团队真实Fabric验收通过。
+核查日期：2026-12-16。第6项人工审批、发证/撤证及Plan关联恢复、第7项消费与订单查询已完成代码和本地联合回归，Node 22.13.1下36/36通过。不代表团队真实Fabric验收通过。
 基线：[接口契约](../../docs/api-contract.md) A3/A4/A8、当前chaincode与shared。
 
 ## 当前接口逐项核查
@@ -15,22 +15,22 @@
 | GET /grants/:grantId | 已实现，待团队真链验收 | QueryGrant，核对本地Task归属与链上绑定 |
 | POST /grants/:grantId/revoke | 已实现，待团队真链验收 | RevokeGrant，提交与原txId恢复 |
 | POST /plans | 已接通Gateway Grant来源 | QueryGrant＋按版本读供应商报价；摘要仍为已交叉校验的兼容入口 |
-| GET /plans/:planId | 已实现本地查询 | 补已确认审批/发证关联恢复；不得提前Approved |
-| POST /approvals | 角色门禁后503；内部唯一预留已实现 | 从存储Plan取快照，ApprovePlan；有效提交后同步本地状态 |
-| GET /approvals/:approvalId | 角色门禁后503 | QueryApproval |
-| POST /approvals/:approvalId/permit | 角色门禁后503 | IssuePermit；按approvalId幂等 |
-| GET /approvals/:approvalId/permit | 角色门禁后503 | QueryApproval取permitId，再QueryPermit；无关联404，不能发证 |
-| GET /permits/:permitId | 角色门禁后503 | QueryPermit |
-| POST /permits/:permitId/revoke | 角色门禁后503 | RevokePermit |
-| POST /executions | 角色门禁后503 | ConsumePermitAndCreateOrder；真实agent＋requestId幂等 |
-| GET /executions/by-request/:requestId | 角色门禁后503 | QueryExecution，作用域为签名agent |
-| GET /executions/:executionId | 角色门禁后503 | QueryExecutionById |
-| GET /orders/:orderId | 角色门禁后503 | QueryOrder |
+| GET /plans/:planId | 已实现原txId追查及关联修复 | 未确认审批保持PendingApproval；未确认发证不暴露permitId |
+| POST /approvals | 已实现唯一预留与提交 | 只使用存储快照；同Plan双approvalId冲突 |
+| GET /approvals/:approvalId | 已实现 | 核对所属Plan、身份、金额及快照 |
+| POST /approvals/:approvalId/permit | 已实现 | 显式发证，按approvalId幂等 |
+| GET /approvals/:approvalId/permit | 已实现只读查询 | 无关联404，绝不隐式发证 |
+| GET /permits/:permitId | 已实现 | 核对确定性ID及审批、agent关联 |
+| POST /permits/:permitId/revoke | 已实现 | 主管提交与原txId恢复，Plan不回退 |
+| POST /executions | 已接入 | 真实agent＋requestId幂等，原操作优先恢复 |
+| GET /executions/by-request/:requestId | 已接入 | 签名agent作用域；核对执行、订单及原交易号 |
+| GET /executions/:executionId | 已接入 | 查询并交叉核对审批与凭证 |
+| GET /orders/:orderId | 已接入 | QueryOrder与执行查询互相核对 |
 | GET /operations/:operationId | 已实现归属查询 | 当前只读SQLite；补真实提交追查及关联修复 |
 | POST /orders/:orderId/evidence | 角色门禁后503 | 严格解码、大小限制、原始文件持久化与摘要；RegisterEvidence |
 | GET /evidence/:evidenceId/content | 角色门禁后503 | 按归属读取本服务材料及摘要；缺文件404 |
 
-A4共20项：8项有处理器（其中Plan查询仍有审批/发证关联恢复缺口），12项占位。
+A4共20项：18项已有处理器，剩余2项采购端证据上传/下载仍占位；实际真链验收待团队环境。
 另有GET /health：mock只报告本地健康；real实时探测双身份和业务链码查询。
 
 ## 采购端实现顺序及验收点
@@ -39,9 +39,9 @@ A4共20项：8项有处理器（其中Plan查询仍有审批/发证关联恢复�
 2. 已实现Gateway适配器：单JSON参数、CP_ERROR安全映射、TLS、签名、双组织背书及提交状态处理。本地SDK协议测试通过，团队环境待验收。
 3. 已实现广播前持久化回调及原txId提交状态查询；Grant路由在提交前创建Operation，超时保留UNKNOWN不重发。
 4. 已实现Grant路由与真实Plan来源；共享摘要兼容入口保持fixture比对，后续接共享函数时不改变算法。
-5. Approval/Permit路由：沿用ApprovalRepository.reserve唯一预留，审批待查不暴露未确认关联；有效提交后同步Plan，恢复可补齐本地更新失败。
-6. Execution/Order路由：原requestId查回，同参数重放；不同参数冲突；单peer的404不能证明未提交。
-7. Operation恢复：Grant同参数请求可按原txId追查；已记录确定未广播的失败可显式重试；中断不明者保持UNKNOWN。尚需后台追查、审批/发证关联修复及重读链上状态后的受控INVALID新尝试。
+5. 已实现Approval/Permit路由及Plan关联修复；同Plan并发审批、UNKNOWN重启、VALID后本地关联失败及账本关联不符均有本地回归。
+6. 已实现Execution/Order路由；按原requestId查回、同参数重放、参数冲突、UNKNOWN重启和消费后撤销重放均通过本地回归。
+7. 下一项为完整Operation恢复协调：后台追查、无txId中断的受控处置、INVALID后重读业务再允许新尝试，以及各资源统一恢复。当前相关能力为按请求触发，尚无后台任务。
 8. 证据上传/下载：本地文件及元数据唯一性、5MiB解码限制、8MiB请求限制、登记Operation及恢复。
 9. 交付HTTP冒烟脚本及真实环境预跑；再组织供应商确认、OrgA独立查询、AI和页面联调。
 
@@ -56,4 +56,4 @@ A4共20项：8项有处理器（其中Plan查询仍有审批/发证关联恢复�
 随后以临时Node 22.13.1执行check及重新编译后的全套测试：19/19通过，失败、跳过和取消均为0。
 第3项后新增5项身份测试，Node 22.13.1下24/24通过，类型、格式及编译检查通过。完整配置、命令与基线历史统一在[README](README.md)维护。
 
-第4、5项后增加SDK TLS协议及授权HTTP回归，最终30/30项通过，类型、格式及编译检查通过。下一项为人工审批、发证与撤证，以及Plan关联恢复。团队真链冒烟、后台Operation协调及INVALID受控新尝试仍待后续完成。
+第4、5项后增加SDK TLS协议及授权HTTP回归，30/30项通过。第6、7项后36/36项通过，类型、格式及编译检查通过；公共提交恢复及测试环境已去重。下一项为完整Operation恢复协调。团队真链冒烟、后台追查及INVALID受控新尝试仍待完成。
