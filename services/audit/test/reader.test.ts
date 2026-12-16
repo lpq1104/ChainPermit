@@ -4,6 +4,7 @@ import ledger from "../fixtures/ledger.json" with { type: "json" };
 import { AuditError, type AuditPeer, type Query } from "../src/contract.ts";
 import { mockPeer } from "../src/mock.ts";
 import { AuditReader } from "../src/reader.ts";
+import { confirmedTrace } from "../src/confirmed.ts";
 
 const { orderId, evidenceId } = ledger.evidence;
 const unavailable = { code: "DEPENDENCY_UNAVAILABLE" };
@@ -39,6 +40,21 @@ test("订单不存在时三个入口都停止，不扫描或返回其他订单",
     await assert.rejects(run, { code: "NOT_FOUND" });
   }
   assert.deepEqual(calls, Array(3).fill("QueryOrder"));
+});
+
+test("严格复查识别缺少初态、历史交易号重复、跨单历史和当前状态与历史不一致", async () => {
+  const data = await setup().reader.audit(orderId);
+  assert.equal(confirmedTrace(data), true);
+  for (const change of ["initial", "duplicate", "wrong-id", "amount", "grant"]) {
+    const copy = structuredClone(data);
+    const items = copy.history.find(g => g.type === "Order")!.items;
+    if (change === "initial") items.shift();
+    if (change === "duplicate") items.push(items[0]!);
+    if (change === "wrong-id") items[0]!.value!.orderId = "another";
+    if (change === "amount") items[1]!.value!.amount = 1;
+    if (change === "grant") copy.grant!.budgetUsed = 0;
+    assert.equal(confirmedTrace(copy), false, change);
+  }
 });
 
 test("缺执行时仍从凭证追到审批，缺凭证时仍可从执行追溯", async () => {
@@ -94,6 +110,34 @@ test("订单存在而关联查询网络故障时不返回部分成功", async ()
   await assert.rejects(setup({ QueryHistory: down }).reader.audit(orderId), unavailable);
   await assert.rejects(setup({ QueryGrant: down }).reader.audit(orderId), unavailable);
   await assert.rejects(setup({ QueryEvidence: down }).reader.verify(orderId, evidenceId), unavailable);
+});
+
+test("按 B5 复算编号并交叉检查发证、消费、确认各自的交易号", async () => {
+  const { order, execution, permit, approval } = ledger;
+  for (const handlers of [
+    { QueryOrder: () => ({ ...order, executionId: "e_changed" }) },
+    { QueryOrder: () => ({ ...order, lastTxId: "other" }) },
+    { QueryOrder: () => ({ ...order, supplierConfirmation: { ...order.supplierConfirmation, confirmationId: "other" } }) },
+    { QueryExecutionById: () => ({ execution: { ...execution, requestId: "other" }, order }) },
+    { QueryExecutionById: () => ({ execution: { ...execution, createTxId: "other" }, order }) },
+    { QueryExecutionById: () => ({ execution: { ...execution, createTxId: "other", consumeTxId: "other" }, order }) },
+    { QueryExecutionById: missing, QueryPermit: () => ({ ...permit, approvalId: "other" }), QueryApproval: missing },
+    { QueryPermit: () => ({ ...permit, lastTxId: "other" }) },
+    { QueryApproval: () => ({ ...approval, lastTxId: "other" }) },
+  ]) await assert.rejects(setup(handlers).reader.audit(orderId), unavailable);
+});
+
+test("累计占用可高于本单，低于本单、超出预算或授权范围错误均拒绝", async () => {
+  const { grant } = ledger;
+  for (const change of [
+    { budgetUsed: grant.budgetUsed - 1 }, { budgetUsed: grant.budgetLimit + 1 },
+    { allowedActions: [] }, { allowedSuppliers: ["supplier_02"] },
+  ]) {
+    const { reader } = setup({ QueryGrant: () => ({ ...grant, ...change }) });
+    await assert.rejects(reader.audit(orderId), unavailable);
+  }
+  const later = { ...grant, lastTxId: "later", budgetUsed: grant.budgetLimit };
+  assert.deepEqual((await setup({ QueryGrant: () => later }).reader.audit(orderId)).grant, later);
 });
 
 test("即使多个字段相互一致，仍独立复算计划和消费摘要", async () => {

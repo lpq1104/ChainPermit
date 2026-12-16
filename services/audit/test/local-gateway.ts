@@ -1,7 +1,8 @@
 // 局域回环测试专用。证书只在当前进程和临时目录使用，绝不加载个人 .env。
 import "reflect-metadata";
 import assert from "node:assert/strict";
-import { createHash, createPrivateKey, verify } from "node:crypto";
+import { createHash, createPrivateKey, randomBytes, verify } from "node:crypto";
+import { once } from "node:events";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -9,7 +10,8 @@ import type { TestContext } from "node:test";
 import * as grpc from "@grpc/grpc-js";
 import { gateway, peer } from "@hyperledger/fabric-protos";
 import { BasicConstraintsExtension, SubjectAlternativeNameExtension, X509CertificateGenerator } from "@peculiar/x509";
-import { AuditError, type Query } from "../src/contract.ts";
+import { AuditError, type AuditPeer, type Query } from "../src/contract.ts";
+import { createAuditServer } from "../src/server.ts";
 import { mockPeer } from "../src/mock.ts";
 
 const alias = "peer.test.invalid";
@@ -44,7 +46,7 @@ async function temporaryCertificates() {
   };
 }
 
-export async function localGateway(t: TestContext) {
+export async function localGateway(t: TestContext, backend: AuditPeer = mockPeer()) {
   const certificates = await temporaryCertificates();
   const root = mkdtempSync(join(tmpdir(), "cp-audit-test-"));
   const server = new grpc.Server();
@@ -60,7 +62,6 @@ export async function localGateway(t: TestContext) {
   }
   const calls: string[] = [];
   const state = { role: "auditor", fail: "", block: "", broken: "" };
-  const backend = mockPeer();
   const evaluate: grpc.handleUnaryCall<gateway.EvaluateRequest, gateway.EvaluateResponse> = async (call, callback) => {
     try {
       const request = call.request;
@@ -131,4 +132,32 @@ export async function localGateway(t: TestContext) {
   write("test/keys/auditor_sk", certificates.userKey);
   write("test/ca.crt", certificates.ca);
   return { env, calls, state, profile, write, wrongKey: certificates.serverKey, server };
+}
+
+export async function auditHttp(t: TestContext, env: NodeJS.ProcessEnv) {
+  const token = randomBytes(32).toString("hex");
+  const server = createAuditServer({ ...env, AUDITOR_TOKEN: token });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => { server.close(); server.closeAllConnections(); });
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const base = "http://127.0.0.1:" + address.port;
+  async function request(path: string, status: number, body?: object, authorized = true) {
+    const response = await fetch(base + path, {
+      method: body ? "POST" : "GET",
+      headers: { "content-type": "application/json", ...authorized && { authorization: "Bearer " + token } },
+      ...(body && { body: JSON.stringify(body) }),
+      signal: AbortSignal.timeout(10000),
+    });
+    const raw = await response.text();
+    assert.equal(response.status, status, path + " " + raw.slice(0, 100));
+    assert.ok(!raw.includes(token));
+    assert.doesNotMatch(raw, /private-diagnostic|mock-orga|PRIVATE KEY|stack/);
+    const data = JSON.parse(raw);
+    assert.equal(data.meta.mode, "real");
+    assert.equal(data.ok, status === 200);
+    return data;
+  }
+  return request;
 }

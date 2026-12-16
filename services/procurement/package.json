@@ -8,11 +8,16 @@
   },
   "scripts": {
     "setup:dev": "node scripts/setup-dev.mjs",
+    "call": "node --env-file-if-exists=.env scripts/client.mjs",
+    "smoke": "node --env-file-if-exists=.env scripts/smoke.mjs",
+    "delivery": "npm run build && node scripts/delivery.mjs",
+    "verify:delivery": "node scripts/verify-delivery.mjs",
+    "check:orgp": "npm run build && node --env-file-if-exists=.env dist/src/check-orgp.js",
     "dev": "node --env-file=.env --watch dist/src/server.js",
     "start": "node --env-file=.env dist/src/server.js",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test dist/test/*.test.js",
+    "test": "npm run build && node --test --test-concurrency=1 dist/test/*.test.js && node --test --test-concurrency=1 test/*.test.mjs",
     "format": "prettier --write src test scripts package.json tsconfig.json",
     "format:check": "prettier --check src test scripts package.json tsconfig.json",
     "build:watch": "tsc -p tsconfig.json --watch",
@@ -20,10 +25,16 @@
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",
+    "@fidm/x509": "1.2.1",
+    "@grpc/grpc-js": "1.14.7",
+    "@hyperledger/fabric-gateway": "1.13.0",
+    "@hyperledger/fabric-protos": "0.3.7",
     "fastify": "5.12.9",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@peculiar/x509": "1.14.3",
+    "@types/google-protobuf": "3.15.12",
     "@types/node": "22.20.8",
     "prettier": "3.10.2",
     "typescript": "5.9.3"

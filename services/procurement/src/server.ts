@@ -17,7 +17,6 @@ async function main() {
       mode: config.mode,
       port: config.port,
       unresolvedOperations: operations.listUnresolved().length,
-      ledgerConnected: false,
     }),
   );
   let stopping = false;

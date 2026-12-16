@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T14:09:30.947Z",
+  "generatedAt": "2026-12-16T03:12:46.465Z",
   "channel": "chainpermit",
   "source": "chaincode cpnetcheck WhoAmI (ClientIdentity.getID)",
   "note": "canonicalIdentity 由证书 DN 决定，重新生成证书后仍保持一致；私钥不入库。",
@@ -18,7 +18,7 @@
       },
       "certificatePath": "organizations/peerOrganizations/orgp.example.com/users/orgp-supervisor@orgp.example.com/msp/signcerts/cert.pem",
       "privateKeyDir": "organizations/peerOrganizations/orgp.example.com/users/orgp-supervisor@orgp.example.com/msp/keystore",
-      "certificateSha256": "a95d61cd70899ccff6b41fdce81276e618b8d5e0484fe81249d820c1919ee745"
+      "certificateSha256": "ce17f7deefcf4841885b7b2a0b1927bd0509f7ccf901a142f14d410401714e3d"
     },
     {
       "alias": "orgp-agent-01",
@@ -33,7 +33,7 @@
       },
       "certificatePath": "organizations/peerOrganizations/orgp.example.com/users/orgp-agent-01@orgp.example.com/msp/signcerts/cert.pem",
       "privateKeyDir": "organizations/peerOrganizations/orgp.example.com/users/orgp-agent-01@orgp.example.com/msp/keystore",
-      "certificateSha256": "afa37c661551f1aacf9f0b37a6053d5a3b823dce72e1501e5aa56df46072fc1f"
+      "certificateSha256": "55f0bac2c9e7445b483f668d5cf58534e18ef7b684932954cb3e43d35389ad1f"
     },
     {
       "alias": "orgs-supplier-01",
@@ -48,7 +48,7 @@
       },
       "certificatePath": "organizations/peerOrganizations/orgs.example.com/users/orgs-supplier-01@orgs.example.com/msp/signcerts/cert.pem",
       "privateKeyDir": "organizations/peerOrganizations/orgs.example.com/users/orgs-supplier-01@orgs.example.com/msp/keystore",
-      "certificateSha256": "7fe64158bfa3a1c2a7e1537b3940cae4863205ad05b7c8898be3d42e001004e1"
+      "certificateSha256": "76825d63ee1643d949f106e59b6a2ac733f12ca494babbcb9099e44beb999be7"
     },
     {
       "alias": "orga-auditor",
@@ -63,7 +63,7 @@
       },
       "certificatePath": "organizations/peerOrganizations/orga.example.com/users/orga-auditor@orga.example.com/msp/signcerts/cert.pem",
       "privateKeyDir": "organizations/peerOrganizations/orga.example.com/users/orga-auditor@orga.example.com/msp/keystore",
-      "certificateSha256": "581ee49658036a345b3110bbb79063a9f904b8a16f8cc78cc54227f9d3b0d8c0"
+      "certificateSha256": "a49ee8583b8c6be07fe745c7590b310fbd8aadd4acd0fb7f76eafdc9ae2186e7"
     }
   ]
 }

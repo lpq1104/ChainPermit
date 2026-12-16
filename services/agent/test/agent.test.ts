@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import test, { type TestContext } from 'node:test';
 import { configuration } from '../src/config.js';
+import { payloadHash } from '../src/generated/chainpermit.js';
 import { record, taskSchema, type Consumption, type Mode, type PlanInput, type Quote, type Snapshot } from '../src/contracts.js';
 import type { Fetch } from '../src/dependencies.js';
 import { planDigest, quoteSnapshot, selectQuote } from '../src/planning.js';
@@ -36,6 +37,7 @@ function json(status: number, body: object, mode: Mode = 'real') {
 class Dependencies {
   mode: Mode = 'mock';
   executionTx = txId;
+  mismatchedPayload = false;
   gatewayStatus = 'UP';
   procurementUnavailable = false;
   approve = false;
@@ -50,7 +52,7 @@ class Dependencies {
   operationReads = 0;
   planReads = 0;
   commit: 'UNKNOWN' | 'VALID' | 'INVALID' = 'UNKNOWN';
-  immediate: 'UNKNOWN' | 'VALID' | 'INVALID' | 'OK_ONLY' = 'UNKNOWN';
+  immediate: 'UNKNOWN' | 'VALID' | 'INVALID' | 'OK_ONLY' | 'REPLAY' = 'UNKNOWN';
   quotes = fixture.quotes.map((quote) => ({ ...quote, description: descriptionMarker }));
 
   execution(input: Consumption) {
@@ -58,6 +60,7 @@ class Dependencies {
       execution: {
         executionId: 'example_execution', orderId: 'example_order', requestId: input.requestId, permitId,
         approvalId, grantId: input.planSnapshot.grantId, planHash: input.planHash, consumeTxId: this.executionTx,
+        payloadHash: payloadHash(this.mismatchedPayload ? { ...input, amount: input.amount + 1 } : input),
       },
       order: {
         orderId: 'example_order', executionId: 'example_execution', permitId, supplierId: input.supplierId,
@@ -130,6 +133,7 @@ class Dependencies {
         operationId, transaction: { status: 'VALID', validationCode: 'VALID', txId },
       });
       if (this.immediate === 'OK_ONLY') return ok(this.execution(payload));
+      if (this.immediate === 'REPLAY') return ok(this.execution(payload), { replayed: true, originalTxId: txId });
       if (this.immediate === 'INVALID') return json(409, { ok: false, error: { code: 'COMMIT_INVALID' },
         operationId, transaction: { status: 'INVALID', validationCode: 'MVCC_READ_CONFLICT', txId } }, this.mode);
       return json(202, { ok: false, error: { code: 'COMMIT_TIMEOUT' },
@@ -361,6 +365,38 @@ test('recovery waits for the original transaction even if a different execution 
   await until(() => sources.recoveryReads.length, (count) => count >= 2);
   assert.equal((await agent.run()).reason, 'EXECUTION_PENDING');
   sources.executionTx = txId;
+  await until(agent.run, (run) => run.status === 'Completed');
+  assert.equal(sources.consumptionRequests.length, 1);
+});
+
+test('replayed consumption pins originalTxId while querying the existing execution', async (t) => {
+  const sources = new Dependencies();
+  sources.mode = 'real';
+  sources.approve = true;
+  sources.commit = 'VALID';
+  sources.immediate = 'REPLAY';
+  sources.executionTx = 'another_tx';
+  const agent = await startServer(t, sources);
+  await agent.post();
+  await until(() => sources.recoveryReads.length, (count) => count >= 2);
+  assert.equal((await agent.run()).reason, 'EXECUTION_PENDING');
+  sources.executionTx = txId;
+  await until(agent.run, (run) => run.status === 'Completed');
+  assert.equal(sources.consumptionRequests.length, 1);
+});
+
+test('VALID with a different consumption digest stays pending until a matching read', async (t) => {
+  const sources = new Dependencies();
+  sources.mode = 'real';
+  sources.approve = true;
+  sources.commit = 'VALID';
+  sources.immediate = 'VALID';
+  sources.mismatchedPayload = true;
+  const agent = await startServer(t, sources);
+  await agent.post();
+  await until(() => sources.recoveryReads.length, (count) => count >= 2);
+  assert.equal((await agent.run()).reason, 'EXECUTION_PENDING');
+  sources.mismatchedPayload = false;
   await until(agent.run, (run) => run.status === 'Completed');
   assert.equal(sources.consumptionRequests.length, 1);
 });

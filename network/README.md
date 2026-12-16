@@ -13,8 +13,9 @@
 - 三份组织连接配置与 Fabric Gateway 冒烟客户端，四个业务身份均已实测连接、查询；agent 身份实测双组织背书写入成功。
 - 自检链码已改为 **TypeScript 版**并按升级流程部署（sequence 递增、双组织批准），等于提前验证了 3/4 号业务链码的 TS 打包路径。
 - 已实测：单组织升级不生效、双组织升级生效；排序/peer 离线时写不可用但读可用；OrgA 审计身份在采购 peer 停机时仍可独立查询。
+- **业务链码 `chainpermit` 已部署并跑通非 AI 闭环**：3/4 号的授权/审批/发证/撤销与消费/预算/订单/确认/证据，在真实三组织网络上全部 `VALID`（双组织背书），详见 §8.9。
 
-未完成（见 §10）：业务链码 `chainpermit` 的部署（包由 3/4 号提供）、1/5/7 号服务的真实业务联调、离线/重启/升级的完整证据（D6–10）。
+未完成（见 §10）：1/5/6/7 号 HTTP 服务与页面的真实业务联调、AI 流程、正式实验证据（D8–10）。
 
 ## 2. 版本与镜像（实测）
 
@@ -28,6 +29,8 @@
 | 宿主 | Windows 11 + Docker Desktop 29.9.3（linux/amd64）+ WSL2 Ubuntu 24.04 | — | — |
 
 Docker Hub 在本机不可直连，`scripts/00-pull-images.sh` 经 `IMAGE_MIRROR`（默认 `docker.m.daocloud.io`）拉取后重打标准标签；仓库中的 compose 只写标准镜像名。
+
+已提交的链码定义（2026-12-16 干净重建后的当前实例）：业务链码 `chainpermit` **version 1.1 / sequence 1**（3/4 号共用包，TS 构建），网络自检链码 `cpnetcheck` **version 1.0 / sequence 1**。升级路径已实测到 `chainpermit 1.2 / sequence 2` 与 `cpnetcheck 1.2 / sequence 2`（见 §8）。
 
 ## 3. 拓扑
 
@@ -64,6 +67,7 @@ orga-auditor      x509::/O=OrgA/OU=client/CN=orga-auditor::/C=US/ST=North Caroli
 - **3/4 号的 `Grant.agentIdentity` 必须使用上述字符串**（不是 alias）。DN 固定，重新生成证书后 canonicalIdentity 不变。
 - 证书与私钥在 `network/organizations/`（`.gitignore` 排除，不入库）；CA 引导管理员口令 `admin:adminpw`、各身份登记密钥在 `organizations/.enroll-secrets`，均只用于本机开发。
 - NodeOUs 已启用（admin/client/peer/orderer），因此只有 `*-admin` 身份具备组织管理员权限。
+- `identities/identity-map.json` 中的 `certificateSha256` 是**本机登记实例**的证书指纹，重新执行 `20-enroll.sh`/`05-bootstrap.sh` 后会变化；跨机器或重登记后请重跑 `node scripts/85-identity-map.mjs`（`05-bootstrap.sh` 已自动包含该步）。跨机器一致性以 `canonicalIdentity` 为准（由 DN 决定，不随重新登记变化）。
 
 ## 5. 背书与治理策略
 
@@ -95,6 +99,7 @@ bash scripts/40-up-network.sh        # 启动 orderer 与三个 peer
 bash scripts/50-create-channel.sh    # osnadmin 建通道 + 三 peer 加入
 bash scripts/60-identities.sh        # 四个业务身份（含证书属性）
 bash scripts/70-deploy-selfcheck.sh  # 部署 cpnetcheck（三组织安装、双组织提交）
+bash scripts/72-deploy-business.sh   # 部署业务链码 chainpermit（容器内 npm ci + stage + 71；CC_VERSION/CC_SEQUENCE 可覆盖）
 bash scripts/71-deploy-chaincode.sh  # 通用链码部署（参数化，支持 TS 构建与升级；70 内部调用它）
 bash scripts/80-verify-identity.sh   # WhoAmI：真实身份与属性
 bash scripts/81-verify-endorsement.sh# AND 背书：停 OrgS peer → 写入失败 → 恢复
@@ -148,6 +153,15 @@ Linux 主机可直接用 unix socket 跑标准流程；在 Docker Desktop（Wind
 6. Gateway 冒烟：四个身份 `WhoAmI` 全部成功；agent 身份 `submitTransaction(Put, …)` 双组织背书写入成功。
 7. TypeScript 链码与升级（`71`/`86`）：`cpnetcheck` 由 JS 版升级为 TS 版（`npm ci && npm run build` → 打包 → 三组织安装/批准 → 双组织提交），提交后身份查询正常；仅 OrgP 批准并背书提交下一 sequence → `ENDORSEMENT_POLICY_FAILURE`，定义保持原 sequence；OrgP+OrgS 双批准双背书 → `VALID` 生效。
 8. 离线与读独立（`83`/`84`）：停排序节点 → 写交易不能提交，恢复后写入 `VALID`；停 OrgP peer、只用 OrgS 背书 → `ENDORSEMENT_POLICY_FAILURE`，恢复后 `VALID`；停 OrgP peer 或停排序节点时，OrgA 审计身份仍可查询；停/启 OrgS peer 后三个 peer 高度一致（连续测试中实测 31/31/31，干净重建后复验 14/14/14）。
+9. 业务链码闭环（`72` + 3/4 号脚本，2026-12-16）：
+   - `chainpermit` 由 `72-deploy-business.sh` 在 nodeenv 容器内 `npm ci && npm run stage` 后部署：干净网络首次为 version 1.1 / sequence 1，并实测升级到 version 1.2 / sequence 2；两次均为三组织批准、OrgP+OrgS 双背书提交 `VALID`；
+   - 授权侧 `node chaincode/scripts/smoke.cjs` 通过：CreateGrant→ApprovePlan→并发 IssuePermit（仅产生一张凭证）→RevokePermit→RevokeGrant，撤销后新审批被 `GRANT_REVOKED` 拒绝、重放仍为 Revoked；agent 调 IssuePermit 被 `CP_ERROR:FORBIDDEN` 拒绝；
+   - 消费侧 `node chaincode/scripts/consume-smoke.cjs --supplier` 通过：同 requestId 幂等、预算争用只产生一个订单（budgetUsed=190000）、供应商用 OrgS 身份确认（`ConfirmationId` 固定派生）、撤销凭证后消费被 `PERMIT_REVOKED` 拒绝且无预算/订单残留、OrgA 可查执行与订单；
+   - 以上均为真实三组织网络上的 `VALID` 提交，不是 mock；干净重建后已用新的编译产物复跑授权与消费 smoke，均通过。
+10. 跨模块连接验证（2026-12-16）：
+   - 7 号审计服务：`npm run check:orga` → `IDENTITY_OK cpnetcheck.WhoAmI OrgAMSP auditor`；`npm run check:ledger` → `LEDGER_OK ListRecords(Order) 可读`（用 OrgA 身份经本机 peer 读业务链码）；
+   - 5 号供应商服务：`node scripts/check-profile.mjs ../../network` → `5号 public mapping OK OrgSMSP chainpermit chainpermit peer0.orgs.example.com`；
+   - 期间发现并修复：身份映射的 `certificateSha256` 在 12-14 重建后过期，导致 7 号 `CERT_DIGEST_MISMATCH`；重跑 `85-identity-map.mjs` 后通过，且 `05-bootstrap.sh` 已自动包含该步。
 
 原始日志在 `network/evidence/`（本机生成，含登记过程输出，**不入库**）；可复现命令即 §6。
 
@@ -173,6 +187,8 @@ Linux 主机可直接用 unix socket 跑标准流程；在 Docker Desktop（Wind
 - 提交 `package-lock.json`（容器内用 `npm ci`；缺失时脚本会先生成）。
 - `node_modules` 不必入库：构建脚本会删除它，nodeenv 构建镜像时再 `npm install --omit=dev`。
 - 部署示例：`DEPLOY_NAME=chainpermit DEPLOY_VERSION=1.0 DEPLOY_SEQUENCE=1 DEPLOY_PATH=/work/chaincode/授权侧目录 DEPLOY_HOST_PATH=$PWD/../chaincode/<目录> DEPLOY_BUILD=1 bash scripts/71-deploy-chaincode.sh`。
+- 业务链码已封装为 `scripts/72-deploy-business.sh`：容器内 `npm ci && npm run stage` → 自动定位 `network/artifacts/chainpermit-*` → 调 71 部署；升级用 `CC_VERSION=1.2 CC_SEQUENCE=2 bash scripts/72-deploy-business.sh`（已实测）。
+- 72 在容器内执行 `npm ci` 后会删除 `chaincode/node_modules`（避免 Linux 布局污染宿主机构建）；在 Windows 上跑 `chaincode` 的 `npm run build` 或 3/4 号 smoke 前，先自行 `npm ci`。
 
 ## 10. 已知限制与待联调
 
@@ -188,9 +204,10 @@ Linux 主机可直接用 unix socket 跑标准流程；在 Docker Desktop（Wind
 
 待联调（下一步）：
 
-- 3/4 号交付业务链码包后，用 `71-deploy-chaincode.sh` 的参数部署 `chainpermit`（安装→三组织批准→双组织背书提交），再复验业务背书与 §9.1 的打包约定。
-- 1/5/7 号按 `connections/{orgp,orgs,orga}.json` 接入各自 peer；5/7 号在真实订单对象产生后联调确认与审计查询。
-- 9 号用 `81/82/83/84/86` 复现“缺背书组织”“单组织治理失败”“离线/重启/升级”，原始日志由各脚本写到 `evidence/`。
+- 1 号采购服务把 `ledger.ts` 的 disconnected port 换成真实 Gateway 适配：可直接复用 `connections/orgp.json`（含 supervisor/agent 两套证书路径）与 `verify/gateway-smoke.mjs` 的调用方式。
+- 5 号供应商服务以 `ORGS_*` 环境变量接真链（其 `profile.ts` 已能读取 `connections/orgs.json` 与 `identity-map.json`）；7 号审计服务以 `ORGA_CONNECTION_PROFILE` 接 `connections/orga.json`（注意 `pathBase: repo-root`）。
+- 6 号 AI 与 8 号页面接入后，按 §8.9 的同一闭环复验；9 号用 `81/82/83/84/86` 复现“缺背书组织”“单组织治理失败”“离线/重启/升级”。
+- 正式实验前需把网络迁到“网络主机”，用 `95-export-credentials.sh` 线下交付各组织材料（主机仍待 1 号确认）。
 
 ## 11. 目录说明
 
@@ -206,6 +223,7 @@ network/
   verify/                   Fabric Gateway 冒烟客户端（含 package-lock.json）
   connections/              组织连接配置（由 90-gen-connections.sh 生成）
   identities/               身份映射表（真实值，可入库；无密钥）
+  artifacts/                业务链码 stage 产物（构建用，不入库）
   organizations/            生成的证书与私钥（不入库）
   evidence/                 本机原始验证日志（不入库）
   export/                   组织凭据包（含私钥，仅线下交付，不入库）

@@ -1,11 +1,12 @@
 import { AuditError } from "./contract.ts";
 import { readProfile } from "./profile.ts";
 import { AuditReader } from "./reader.ts";
+import { confirmedTrace } from "./confirmed.ts";
 
 async function main() {
   const target = process.argv[2];
-  if (!["profile", "identity", "ledger", "grant"].includes(target ?? "")) throw new AuditError("INVALID_ARGUMENT");
-  if (target === "grant" && !process.argv[3]) throw new AuditError("INVALID_ARGUMENT");
+  if (!["profile", "identity", "ledger", "grant", "order"].includes(target ?? "")) throw new AuditError("INVALID_ARGUMENT");
+  if ((target === "grant" || target === "order") && !process.argv[3]) throw new AuditError("INVALID_ARGUMENT");
   const config = readProfile(process.env);
   const { profile } = config;
   console.log("PROFILE_OK", profile.mspId, config.identity.alias, profile.peerHostAlias,
@@ -23,6 +24,17 @@ async function main() {
     if (target === "grant") {
       const result = await new AuditReader(peer).inspectGrant(process.argv[3]!);
       console.log("GRANT_OK", JSON.stringify(result));
+    }
+    if (target === "order") {
+      const data = await new AuditReader(peer).audit(process.argv[3]!);
+      const { order, source, missing, history } = data;
+      console.log("ORDER_TRACE", JSON.stringify({
+        orderId: order.orderId, status: order.status, amount: order.amount, source, missing,
+        histories: Object.fromEntries(history.map(group => [group.type, group.items.length])),
+        consumeTxId: data.execution?.consumeTxId, confirmTxId: order.supplierConfirmation?.confirmTxId,
+      }));
+      if (!confirmedTrace(data)) throw new AuditError("INVALID_STATE", "CONFIRMED_HISTORY_REQUIRED");
+      console.log("ORDER_OK", "已确认订单及五类历史核对通过");
     }
   } finally {
     peer.close();

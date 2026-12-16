@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { randomUUID } from "node:crypto";
 
 // These tables are application inputs/recovery metadata, not a ledger mirror.
 const migrations = [
@@ -63,6 +64,43 @@ const migrations = [
       BEGIN SELECT RAISE(ABORT,'Plan inputs are immutable'); END;
     `,
   },
+  {
+    version: 3,
+    sql: `ALTER TABLE operations ADD COLUMN not_submitted INTEGER NOT NULL DEFAULT 0
+      CHECK(not_submitted IN (0,1));
+      ALTER TABLE operations ADD COLUMN error_json TEXT CHECK(error_json IS NULL OR json_valid(error_json));`,
+  },
+  {
+    version: 4,
+    sql: `ALTER TABLE operations ADD COLUMN input_json TEXT CHECK(input_json IS NULL OR json_valid(input_json));
+      ALTER TABLE operations ADD COLUMN submission_protocol INTEGER NOT NULL DEFAULT 0 CHECK(submission_protocol IN (0,1));
+      ALTER TABLE operations ADD COLUMN sync_pending INTEGER NOT NULL DEFAULT 1 CHECK(sync_pending IN (0,1));
+      ALTER TABLE operations ADD COLUMN recovery_checked_at TEXT;
+      CREATE TABLE runtime_owner(singleton INTEGER PRIMARY KEY CHECK(singleton=1),pid INTEGER NOT NULL CHECK(pid>0),nonce TEXT NOT NULL) STRICT;
+      CREATE TRIGGER operations_input_immutable BEFORE UPDATE OF owner_identity,action,business_key,parameter_hash,input_json,submission_protocol ON operations
+        BEGIN SELECT RAISE(ABORT,'Operation inputs are immutable'); END;
+      CREATE TRIGGER operations_tx_immutable BEFORE UPDATE OF tx_id ON operations
+        WHEN OLD.tx_id IS NOT NULL AND NEW.tx_id IS NOT OLD.tx_id
+        BEGIN SELECT RAISE(ABORT,'Transaction identity is immutable'); END;
+      CREATE TRIGGER operations_terminal_immutable BEFORE UPDATE OF status,validation_code ON operations
+        WHEN OLD.status IN ('VALID','INVALID') AND (NEW.status IS NOT OLD.status OR NEW.validation_code IS NOT OLD.validation_code)
+        BEGIN SELECT RAISE(ABORT,'Terminal commit evidence is immutable'); END;`,
+  },
+  {
+    version: 5,
+    sql: `CREATE TABLE evidence_files (
+      evidence_id TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL,
+      kind TEXT NOT NULL CHECK(kind IN ('QUOTE_SNAPSHOT','AGENT_TRACE','EXECUTION_LOG')),
+      sha256 TEXT NOT NULL CHECK(length(sha256)=64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
+      owner_identity TEXT NOT NULL,
+      content BLOB NOT NULL CHECK(length(content)<=5242880),
+      created_at TEXT NOT NULL
+    ) STRICT;
+    CREATE INDEX evidence_files_order ON evidence_files(order_id);
+    CREATE TRIGGER evidence_files_immutable BEFORE UPDATE ON evidence_files
+      BEGIN SELECT RAISE(ABORT,'Evidence bytes and metadata are immutable'); END;`,
+  },
 ];
 
 export function openStorage(path: string): DatabaseSync {
@@ -103,6 +141,40 @@ export function openStorage(path: string): DatabaseSync {
   }
 }
 
+// Serialize ownership changes in SQLite; no filesystem lock-file deletion races.
+export function claimStorage(db: DatabaseSync): () => void {
+  const nonce = randomUUID();
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const previous = db
+      .prepare("SELECT pid FROM runtime_owner WHERE singleton=1")
+      .get();
+    if (previous) {
+      let alive = true;
+      try {
+        process.kill(Number(previous.pid), 0);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ESRCH") alive = false;
+      }
+      if (alive)
+        throw new Error("Another procurement process owns this database.");
+    }
+    db.prepare("INSERT OR REPLACE INTO runtime_owner VALUES(1,?,?)").run(
+      process.pid,
+      nonce,
+    );
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+  return () => {
+    db.prepare("DELETE FROM runtime_owner WHERE singleton=1 AND nonce=?").run(
+      nonce,
+    );
+  };
+}
+
 // Bind a database to one trust mode. Never treat persisted mock inputs or
 // recovery records as real data merely by changing an environment variable.
 export function bindStorageMode(db: DatabaseSync, mode: "mock" | "real"): void {
@@ -114,7 +186,7 @@ export function bindStorageMode(db: DatabaseSync, mode: "mock" | "real"): void {
     if (stored && stored.mode !== mode)
       throw new Error("Database mode differs. Use a separate database.");
     if (!stored) {
-      const populated = ["tasks", "plans", "operations"].some(
+      const populated = ["tasks", "plans", "operations", "evidence_files"].some(
         (table) =>
           Number(db.prepare(`SELECT COUNT(*) n FROM ${table}`).get()!.n) > 0,
       );

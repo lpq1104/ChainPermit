@@ -8,6 +8,8 @@ test("configuration rejects missing, duplicate and placeholder credentials witho
   try {
     assert.throws(() => loadConfig({}), /Invalid procurement configuration/);
     assert.throws(() => loadConfig({ ...f.env, PORT: "3101oops" }));
+    assert.throws(() => loadConfig({ ...f.env, RECOVERY_INTERVAL_MS: "0" }));
+    assert.throws(() => loadConfig({ ...f.env, RECOVERY_BATCH_SIZE: "1000" }));
     assert.throws(() => loadConfig({ ...f.env, DATABASE_PATH: ":memory:" }));
     assert.throws(() =>
       loadConfig({ ...f.env, DEFAULT_AGENT_ALIAS: "not-registered" }),

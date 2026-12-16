@@ -6,16 +6,47 @@ import { AppError } from "../errors.js";
 import { fingerprint, type OperationRepository } from "../operations.js";
 import type { InputRepository } from "./inputs.js";
 
-// Internal reservation only: not an approval, not a Fabric commit. HTTP approval
-// stays disconnected until a real Gateway can submit and reconcile this record.
+// A reservation is never an approval or a Fabric commit.
 export class ApprovalRepository {
   constructor(
     private readonly db: DatabaseSync,
     private readonly inputs: InputRepository,
     private readonly operations: OperationRepository,
   ) {}
+  link(planId: string, principal: Principal) {
+    this.inputs.getPlan(planId, principal);
+    const row = this.db
+      .prepare(
+        "SELECT approval_id,operation_id FROM approval_links WHERE plan_id=?",
+      )
+      .get(planId);
+    return row
+      ? {
+          approvalId: String(row.approval_id),
+          operationId: String(row.operation_id),
+        }
+      : undefined;
+  }
+  planForApproval(approvalId: string, principal: Principal) {
+    const row = this.db
+      .prepare("SELECT plan_id FROM approval_links WHERE approval_id=?")
+      .get(approvalId);
+    if (!row) throw new AppError("NOT_FOUND", "Approval not found.");
+    return this.inputs.getPlan(String(row.plan_id), principal);
+  }
+  markApproved(planId: string) {
+    this.db
+      .prepare("UPDATE plans SET status='Approved' WHERE plan_id=?")
+      .run(planId);
+  }
 
-  reserve(planId: string, approvalId: string, principal: Principal) {
+  reserve(
+    planId: string,
+    approvalId: string,
+    principal: Principal,
+    retryOf?: string,
+    storePayload = false,
+  ) {
     requireRole(principal, ["supervisor"]);
     parseInput(businessId, planId);
     parseInput(businessId, approvalId);
@@ -34,6 +65,7 @@ export class ApprovalRepository {
         parameterHash: fingerprint(payload),
         resourceType: "Approval",
         resourceId: approvalId,
+        ...(storePayload ? { payload } : {}),
       },
       (operation) => {
         this.inputs.getPlan(planId, principal);
@@ -42,6 +74,20 @@ export class ApprovalRepository {
             "SELECT * FROM approval_links WHERE plan_id=? OR approval_id=?",
           )
           .all(planId, approvalId);
+        if (
+          retryOf &&
+          existing.length === 1 &&
+          existing[0]!.plan_id === planId &&
+          existing[0]!.approval_id === approvalId &&
+          existing[0]!.operation_id === retryOf
+        ) {
+          this.db
+            .prepare(
+              "UPDATE approval_links SET operation_id=? WHERE plan_id=? AND approval_id=? AND operation_id=?",
+            )
+            .run(operation.operationId, planId, approvalId, retryOf);
+          return;
+        }
         if (
           existing.some(
             (row) =>
@@ -60,6 +106,7 @@ export class ApprovalRepository {
             .prepare("INSERT INTO approval_links VALUES(?,?,?)")
             .run(planId, approvalId, operation.operationId);
       },
+      retryOf,
     );
   }
 }

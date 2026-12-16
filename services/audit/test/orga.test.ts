@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
-import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import ledger from "../fixtures/ledger.json" with { type: "json" };
 import { type Query } from "../src/contract.ts";
 import { connectOrgA, translateGatewayError } from "../src/orga.ts";
 import { readProfile } from "../src/profile.ts";
-import { createAuditServer } from "../src/server.ts";
-import { localGateway } from "./local-gateway.ts";
+import { auditHttp, localGateway } from "./local-gateway.ts";
 
 const { orderId, evidenceId } = ledger.evidence;
 const orderPath = "/api/v1/audit/orders/" + orderId;
@@ -70,30 +67,7 @@ test("WhoAmI 拒绝错误角色，可重试，任何写方法均在本地拒绝"
 
 test("TLS 回环端点校验真实 SDK 的签名、目标组织和 B5/B6 单 JSON 参数", async t => {
   const { env, calls, state } = await localGateway(t);
-  const token = randomBytes(32).toString("hex");
-  const server = createAuditServer({ ...env, AUDITOR_TOKEN: token });
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  t.after(() => { server.close(); server.closeAllConnections(); });
-  const address = server.address();
-  assert.ok(address && typeof address !== "string");
-  const base = "http://127.0.0.1:" + address.port;
-  async function request(path: string, status: number, body?: object, authorized = true) {
-    const response = await fetch(base + path, {
-      method: body ? "POST" : "GET",
-      headers: { "content-type": "application/json", ...authorized && { authorization: "Bearer " + token } },
-      ...(body && { body: JSON.stringify(body) }),
-      signal: AbortSignal.timeout(10000),
-    });
-    const raw = await response.text();
-    assert.equal(response.status, status, path + " " + raw.slice(0, 100));
-    assert.ok(!raw.includes(token));
-    assert.doesNotMatch(raw, /private-diagnostic|mock-orga|PRIVATE KEY|stack/);
-    const data = JSON.parse(raw);
-    assert.equal(data.meta.mode, "real");
-    assert.equal(data.ok, status === 200);
-    return data;
-  }
+  const request = await auditHttp(t, env);
 
   await request(orderPath, 401, undefined, false);
   assert.deepEqual(calls, []);
