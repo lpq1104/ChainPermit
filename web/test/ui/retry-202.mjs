@@ -104,7 +104,9 @@ try {
   const postsBeforeHold = posts().length
   double.state.startQueue.push({ status: 'hold' })
   await clickBtn('按原参数重试')
-  await waitFor(() => posts().length === postsBeforeHold + 1, { label: 'C 重试请求已发出' })
+  // 屏障：替身已收到并挂起该请求，确认重试确实在途后才刷新页面。
+  await waitFor(() => double.heldCount() === 1 && posts().length === postsBeforeHold + 1, { label: 'C 重试请求在途' })
+  report.check('C0 在途重试与首次同参数', posts()[postsBeforeHold].postData === posts()[postsBeforeHold - 1].postData, posts().slice(postsBeforeHold - 1).map((p) => p.postData).join(' | '))
   await cdp.send('Page.reload', { ignoreCache: true })
   await mounted()
   await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { timeout: 8000, label: 'C 刷新后横幅' })
@@ -157,6 +159,28 @@ try {
   await mounted()
   await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { timeout: 8000, label: 'F 二次刷新横幅' })
   report.check('F2 旧格式二次刷新仍显示原 operationId', (await pendingOps()).includes('op_pending_001'))
+
+  // ---- G：已有操作号后重试断连 → 刷新仍保留原操作号，只查原 Run ----
+  const RUN_G = 'run_reset_g'
+  await reset()
+  await startRun(RUN_G)
+  await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { label: 'G 首次 202 待查横幅' })
+  double.state.resetAll = true
+  await clickBtn('按原参数重试')
+  await waitFor(() => ev(`document.body.innerText.includes('NETWORK_ERROR')`), { timeout: 10000, label: 'G 重试断连' })
+  double.state.resetAll = false
+  const savedG = await stored()
+  report.check('G1 重试断连后仍保留原操作号', savedG?.attempt?.runId === RUN_G && savedG?.attempt?.operationId === 'op_pending_001', JSON.stringify(savedG?.attempt))
+  const postsAfterG = posts().length
+  const getsBeforeG = runGets(RUN_G).length
+  await cdp.send('Page.reload', { ignoreCache: true })
+  await mounted()
+  await waitFor(() => runGets(RUN_G).length > getsBeforeG, { timeout: 8000, label: 'G 刷新后按原 ID 查询' })
+  await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { timeout: 8000, label: 'G 刷新后待查横幅' })
+  report.check('G2 刷新后只查原 Run，不重发启动 POST', posts().length === postsAfterG && runGets(RUN_G).length > getsBeforeG, `POST=${posts().length} GET=${runGets(RUN_G).length}`)
+  report.check('G3 刷新后仍显示原 operationId', (await pendingOps()).includes('op_pending_001'))
+  report.check('G4 不用主管会话代查 agent 专属 Operation', reqs.every((r) => !r.url.includes('/operations')), reqs.filter((r) => r.url.includes('/operations')).map((r) => r.url).join(' | '))
+
   report.check('无 JS 异常', exceptions.length === 0, exceptions.join(' | '))
 } catch (err) {
   report.check('场景执行完成', false, err.message)

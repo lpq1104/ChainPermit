@@ -1,21 +1,28 @@
 // 前端浏览器回归总入口：real 模式跑 202/重试场景，再 mock 模式跑主流程。
-// 隔离约束：类型检查与构建用测试专用配置，Vite 只从临时 envDir 读 .env*，
-// 产物写入临时 outDir，因此不会读取 web/.env，也不会覆盖 web/dist。
-// 前置：web/ 已 npm install；本机有 Edge/Chrome（EDGE_PATH 可覆盖）；端口 4180–4182、4199、9333–9335 空闲。
+// 隔离约束：每次运行在临时目录下自建独享的 out/env 目录，Vite 只从该 envDir 读 .env*，
+// 产物写入该 outDir；不读取 web/.env，不覆盖 web/dist，运行结束清理临时目录。
+// 前置：web/ 已 npm install；本机有 Edge/Chrome（EDGE_PATH 可覆盖）；端口 4180–4183、4199、9333–9335 空闲。
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { WEB_ROOT, startStatic } from './servers.mjs'
 
-const outDir = join(tmpdir(), 'chainpermit-ui-dist')
-const envDir = join(tmpdir(), 'chainpermit-ui-env')
 const SENTINEL = 'chainpermit_env_dir_sentinel_ok'
 const TEST_TOKEN = 'ui_regression_token_0001'
 const TEST_AGENT_URL = 'http://127.0.0.1:4199'
 const DEFAULT_PROCUREMENT_URL = 'http://localhost:3101'
+const GUARD_PORT = 4183
+const OUTSIDE_SECRET = 'outside_root_fixture_must_not_be_served'
+
+const runRoot = mkdtempSync(join(tmpdir(), 'chainpermit-ui-'))
+const dirs = {
+  real: { out: join(runRoot, 'dist-real'), env: join(runRoot, 'env-real') },
+  mock: { out: join(runRoot, 'dist-mock'), env: join(runRoot, 'env-mock') },
+}
 
 const vueTsc = join(WEB_ROOT, 'node_modules', 'vue-tsc', 'bin', 'vue-tsc.js')
 const viteBin = join(WEB_ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
@@ -24,35 +31,59 @@ if (!existsSync(vueTsc) || !existsSync(viteBin)) {
   process.exit(1)
 }
 
-// 测试构建目录与 envDir 均为临时目录；哨兵 .env 只写在这里，
-// 若它出现在产物中即证明该目录被当作 envDir，web/.env 不可能参与测试构建。
-rmSync(outDir, { recursive: true, force: true })
-rmSync(envDir, { recursive: true, force: true })
-mkdirSync(envDir, { recursive: true })
-writeFileSync(join(envDir, '.env'), `VITE_ENV_DIR_SENTINEL=${SENTINEL}\n`)
-process.env.CHAINPERMIT_UI_OUT = outDir
-process.env.CHAINPERMIT_UI_ENVDIR = envDir
+/** 每个模式独立的 envDir：写入哨兵 .env，产物若含哨兵即证明该目录被当作 envDir。 */
+function prepareEnvDir(mode) {
+  const { env } = dirs[mode]
+  rmSync(env, { recursive: true, force: true })
+  mkdirSync(env, { recursive: true })
+  writeFileSync(join(env, '.env'), `VITE_ENV_DIR_SENTINEL=${SENTINEL}\n`)
+}
 
-const scenarios = [
-  { label: 'real 模式：202 待查与刷新恢复', file: 'pending202.mjs', build: 'real' },
-  { label: 'real 模式：待查操作号 / 重试 / 冲突 / 响应丢失', file: 'retry-202.mjs', build: null },
-  { label: 'mock 模式：Task → Run → 只读 Plan', file: 'mock-flow.mjs', build: 'mock' },
-]
-
-const results = []
-const distIndex = join(WEB_ROOT, 'dist', 'index.html')
-const distSnapshot = () => (existsSync(distIndex) ? `${statSync(distIndex).size}:${statSync(distIndex).mtimeMs}` : 'absent')
-const distBefore = distSnapshot()
-
-function build(mode) {
-  const env = { ...process.env, VITE_USE_MOCK: mode === 'real' ? 'false' : 'true' }
+/**
+ * 构建用环境：先剔除调用方 shell 继承的 VITE_*（可能来自本机 .env 导出），
+ * 再只注入显式测试值，保证测试构建不夹带真实地址或令牌。
+ */
+function testEnv(mode) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('VITE_')))
+  env.VITE_USE_MOCK = mode === 'real' ? 'false' : 'true'
   if (mode === 'real') {
-    // 仅用于本机 HTTP 替身的占位值，不是任何真实服务凭据。
     env.VITE_AGENT_BASE_URL = TEST_AGENT_URL
     env.VITE_PROCUREMENT_BASE_URL = TEST_AGENT_URL
     env.VITE_SUPERVISOR_TOKEN = TEST_TOKEN
   }
-  console.log(`\n== 构建（${mode}，输出 ${outDir}）==`)
+  env.CHAINPERMIT_UI_OUT = dirs[mode].out
+  env.CHAINPERMIT_UI_ENVDIR = dirs[mode].env
+  return env
+}
+
+const scenarios = [
+  { label: 'real 模式：202 待查与刷新恢复', file: 'pending202.mjs', mode: 'real' },
+  { label: 'real 模式：待查操作号 / 重试 / 冲突 / 响应丢失', file: 'retry-202.mjs', mode: 'real' },
+  { label: 'mock 模式：Task → Run → 只读 Plan', file: 'mock-flow.mjs', mode: 'mock' },
+]
+
+const results = []
+
+/** web/dist 的内容快照：文件清单 + 摘要，避免只看 mtime 漏掉内容变化。 */
+function distSnapshot() {
+  const dist = join(WEB_ROOT, 'dist')
+  if (!existsSync(dist)) return 'absent'
+  const hash = createHash('sha256')
+  for (const rel of readdirSync(dist, { recursive: true }).map(String).sort()) {
+    const full = join(dist, rel)
+    const s = statSync(full)
+    hash.update(`${rel}:${s.isDirectory() ? 'dir' : s.size}\n`)
+    if (s.isFile()) hash.update(readFileSync(full))
+  }
+  return hash.digest('hex')
+}
+
+const distBefore = distSnapshot()
+
+function build(mode) {
+  prepareEnvDir(mode)
+  const env = testEnv(mode)
+  console.log(`\n== 构建（${mode}，输出 ${dirs[mode].out}）==`)
   const check = spawnSync(process.execPath, [vueTsc, '-b'], { cwd: WEB_ROOT, env, stdio: 'inherit' })
   if (check.status !== 0) return false
   const bundle = spawnSync(process.execPath, [viteBin, 'build', '--config', 'test/ui/vite.test.config.mjs'], {
@@ -61,48 +92,115 @@ function build(mode) {
   return bundle.status === 0
 }
 
-function bundleText() {
-  return readdirSync(outDir, { recursive: true })
+function bundleText(mode) {
+  return readdirSync(dirs[mode].out, { recursive: true })
     .filter((f) => typeof f === 'string' && /\.(js|css|html)$/.test(f))
-    .map((f) => readFileSync(join(outDir, f), 'utf8'))
+    .map((f) => readFileSync(join(dirs[mode].out, f), 'utf8'))
     .join('\n')
 }
 
-/** 静态服务只应返回测试产物：用原始请求行验证目录穿越被拒绝。 */
+/**
+ * 静态服务只应提供测试产物：用根外 fixture 验证越界路径、坏编码与符号链接都不被读取，
+ * 同时确认根内资产与 SPA 回退可用。
+ */
 async function staticGuardCheck() {
-  const srv = await startStatic(outDir, 4183)
-  const rawGet = (path) => new Promise((resolveLine) => {
-    const sock = connect(4183, '127.0.0.1', () => {
+  const guardRoot = join(runRoot, 'guard-dist')
+  mkdirSync(join(guardRoot, 'assets'), { recursive: true })
+  writeFileSync(join(guardRoot, 'index.html'), '<!doctype html><title>guard</title>')
+  writeFileSync(join(guardRoot, 'assets', 'app.js'), 'export const ok = 1\n')
+  const secret = join(runRoot, 'outside-secret.json')
+  writeFileSync(secret, JSON.stringify({ secret: OUTSIDE_SECRET }))
+  // 根内符号链接指向根外文件：服务若跟随链接就会泄漏，用于验证实际路径校验。
+  const link = join(guardRoot, 'linked.json')
+  let linkCreated = false
+  try {
+    symlinkSync(secret, link, 'file')
+    linkCreated = true
+  } catch {
+    linkCreated = false // Windows 未开启开发者模式时无创建符号链接权限，跳过该子项。
+  }
+
+  const srv = await startStatic(guardRoot, GUARD_PORT)
+  const rawGet = (path) => new Promise((resolveResponse) => {
+    const sock = connect(GUARD_PORT, '127.0.0.1', () => {
       sock.write(`GET ${path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n`)
     })
     let data = ''
     sock.on('data', (c) => { data += c })
-    sock.on('end', () => resolveLine(data.split('\r\n')[0]))
-    sock.on('error', (err) => resolveLine(`ERR ${err.message}`))
+    sock.on('end', () => {
+      const split = data.indexOf('\r\n\r\n')
+      resolveResponse({ line: data.split('\r\n')[0], body: split >= 0 ? data.slice(split + 4) : '' })
+    })
+    sock.on('error', (err) => resolveResponse({ line: `ERR ${err.message}`, body: '' }))
   })
-  const lines = []
-  for (const path of ['/../package.json', '/%2e%2e/package.json', '/assets/../../package.json']) {
-    lines.push(await rawGet(path))
+
+  const index = await rawGet('/')
+  const asset = await rawGet('/assets/app.js')
+  const route = await rawGet('/supervisor')
+  const escapes = []
+  for (const path of ['/../outside-secret.json', '/%2e%2e/outside-secret.json', '/assets/../../outside-secret.json', '/..%2foutside-secret.json']) {
+    escapes.push(await rawGet(path))
   }
-  const index = await rawGet('/supervisor')
+  const badEncoding = await rawGet('/bad%zz')
+  const linked = linkCreated ? await rawGet('/linked.json') : null
   await srv.close()
-  return lines.every((line) => /HTTP\/1\.1 (403|404)/.test(line)) && /HTTP\/1\.1 200/.test(index)
+  rmSync(guardRoot, { recursive: true, force: true })
+
+  const denied = (r) => /HTTP\/1\.1 (400|403|404)/.test(r.line) && !r.body.includes(OUTSIDE_SECRET)
+  return {
+    servesAssets: /HTTP\/1\.1 200/.test(index.line) && index.body.includes('guard')
+      && /HTTP\/1\.1 200/.test(asset.line) && asset.body.includes('export const ok')
+      && /HTTP\/1\.1 200/.test(route.line),
+    blocksEscape: escapes.every(denied) && (!linked || denied(linked)),
+    blocksBadEncoding: /HTTP\/1\.1 400/.test(badEncoding.line),
+    linkChecked: linkCreated,
+  }
 }
 
-for (const scenario of scenarios) {
-  if (scenario.build && !build(scenario.build)) {
-    console.error('构建失败，终止回归')
-    process.exit(1)
+try {
+  // 每个模式只构建并自检一次：两个 real 场景共用同一份测试产物。
+  const prepared = new Set()
+  for (const scenario of scenarios) {
+    if (!prepared.has(scenario.mode)) {
+      if (!build(scenario.mode)) {
+        console.error(`构建失败（${scenario.mode}），终止回归`)
+        process.exitCode = 1
+        break
+      }
+      prepared.add(scenario.mode)
+      if (scenario.mode === 'real') {
+        const text = bundleText('real')
+        results.push({ label: '隔离自检：测试配置生效（哨兵 envDir）', ok: text.includes(SENTINEL) })
+        results.push({
+          label: '隔离自检：real 产物只含显式测试地址与占位令牌',
+          ok: text.includes(TEST_AGENT_URL) && text.includes(TEST_TOKEN) && !text.includes(DEFAULT_PROCUREMENT_URL),
+        })
+        const guard = await staticGuardCheck()
+        results.push({ label: '隔离自检：静态服务提供测试资产与 SPA 回退', ok: guard.servesAssets })
+        results.push({
+          label: `隔离自检：根外 fixture 不被返回${guard.linkChecked ? '（含符号链接）' : '（无符号链接权限，跳过链接子项）'}`,
+          ok: guard.blocksEscape,
+        })
+        results.push({ label: '隔离自检：坏编码请求被拒绝', ok: guard.blocksBadEncoding })
+      } else {
+        const text = bundleText('mock')
+        results.push({
+          label: '隔离自检：mock 产物不含测试令牌与替身地址',
+          ok: text.includes(SENTINEL) && !text.includes(TEST_TOKEN) && !text.includes(TEST_AGENT_URL),
+        })
+      }
+    }
+    console.log(`\n== ${scenario.label} ==`)
+    const run = spawnSync(process.execPath, [fileURLToPath(new URL(scenario.file, import.meta.url))], {
+      stdio: 'inherit',
+      env: { ...process.env, CHAINPERMIT_UI_OUT: dirs[scenario.mode].out },
+    })
+    results.push({ label: scenario.label, ok: run.status === 0 })
+    if (run.status !== 0) process.exitCode = 1
   }
-  if (scenario.build === 'real') {
-    const text = bundleText()
-    results.push({ label: '隔离自检：测试配置生效', ok: text.includes(SENTINEL) })
-    results.push({ label: '隔离自检：使用显式测试地址与占位令牌', ok: text.includes(TEST_AGENT_URL) && text.includes(TEST_TOKEN) && !text.includes(DEFAULT_PROCUREMENT_URL) })
-    results.push({ label: '隔离自检：静态服务拒绝目录穿越', ok: await staticGuardCheck() })
-  }
-  console.log(`\n== ${scenario.label} ==`)
-  const run = spawnSync(process.execPath, [fileURLToPath(new URL(scenario.file, import.meta.url))], { stdio: 'inherit' })
-  results.push({ label: scenario.label, ok: run.status === 0 })
+} finally {
+  // 无论成功、失败还是中断，都清理本次运行独享的临时目录。
+  rmSync(runRoot, { recursive: true, force: true })
 }
 
 results.push({ label: '隔离自检：web/dist 未被测试构建覆盖', ok: distSnapshot() === distBefore })

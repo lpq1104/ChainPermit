@@ -1,6 +1,6 @@
 // 浏览器回归：静态服务 + HTTP 替身。不属于产品代码，仅用于前端验收复跑。
 import { createServer } from 'node:http'
-import { readFile, stat } from 'node:fs/promises'
+import { readFile, realpath, stat } from 'node:fs/promises'
 import { join, resolve, sep, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -18,8 +18,8 @@ const TYPES = {
   '.woff2': 'font/woff2',
 }
 
-export function startStatic(dir, port) {
-  const root = resolve(dir)
+export async function startStatic(dir, port) {
+  const root = await realpath(resolve(dir)).catch(() => resolve(dir))
   const server = createServer(async (req, res) => {
     const deny = (code) => {
       res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' })
@@ -36,16 +36,24 @@ export function startStatic(dir, port) {
     // 解析后的文件必须仍在 root 内，越界路径一律拒绝。
     const relative = extname(pathname) ? pathname : '/index.html'
     const file = resolve(root, '.' + relative)
-    if (!file.startsWith(root + sep)) return deny(403)
+    if (file !== root && !file.startsWith(root + sep)) return deny(403)
+    // 解析链接后再校验一次：实际文件仍在 root 内才允许读取，避免经符号链接读到根外文件。
+    let actual
     try {
-      const s = await stat(file)
-      if (s.isDirectory()) return deny(403)
+      actual = await realpath(file)
+    } catch {
+      return deny(404)
+    }
+    if (actual !== root && !actual.startsWith(root + sep)) return deny(403)
+    try {
+      const s = await stat(actual)
+      if (!s.isFile()) return deny(403)
     } catch {
       return deny(404)
     }
     try {
-      const buf = await readFile(file)
-      res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' })
+      const buf = await readFile(actual)
+      res.writeHead(200, { 'Content-Type': TYPES[extname(actual)] || 'application/octet-stream', 'Cache-Control': 'no-store' })
       res.end(buf)
     } catch {
       deny(404)
@@ -180,6 +188,8 @@ export function startDouble(port) {
   return new Promise((resolveListen) => server.listen(port, '127.0.0.1', () => resolveListen({
     state,
     stats,
+    /** 已收到但尚未响应的启动请求数：用于确认“重试确实在途”后再刷新页面。 */
+    heldCount: () => state.held.length,
     /** 释放“在途”请求：直接断开连接，模拟页面刷新后原请求被中止。 */
     releaseHeld: () => { for (const r of state.held.splice(0)) { try { r.destroy() } catch {} } },
     close: () => new Promise((r) => {
