@@ -10,12 +10,12 @@ const BUSINESS_ID = /^[A-Za-z0-9_-]{1,96}$/
 export interface SavedIds {
   runId: string
   taskId: string
+  /** 202 / COMMIT_TIMEOUT 返回的原链上操作号：同一尝试重试时沿用，确认或丢弃后随尝试一起清除。 */
+  operationId?: string
 }
 
 interface StoredSession {
   attempt: SavedIds | null
-  /** 未确认启动尝试的链上操作号：202 / COMMIT_TIMEOUT 时记录，刷新后仍可展示原 operationId。 */
-  attemptOperationId: string | null
   confirmed: SavedIds | null
   taskId: string | null
   planId: string | null
@@ -32,27 +32,32 @@ function businessId(value: unknown): string | null {
 function load(): StoredSession {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { attempt: null, attemptOperationId: null, confirmed: null, taskId: null, planId: null }
-    const parsed = JSON.parse(raw) as Partial<StoredSession> & Partial<SavedIds>
+    if (!raw) return { attempt: null, confirmed: null, taskId: null, planId: null }
+    const parsed = JSON.parse(raw) as Partial<StoredSession> & Partial<SavedIds> & { attemptOperationId?: unknown }
     // 兼容旧格式 {runId, taskId}：视为已确认记录，不影响新建 Run。
     if (parsed.runId && parsed.taskId) {
       return {
         attempt: null,
-        attemptOperationId: null,
         confirmed: { runId: parsed.runId, taskId: parsed.taskId },
         taskId: null,
         planId: null,
       }
     }
+    const attempt = valid(parsed.attempt)
+    // 兼容上一版把操作号单独存放的格式：并入尝试，避免刷新后丢失原 operationId。
+    // 非法操作号直接丢弃，恢复仍只依赖 runId / taskId。
+    const attemptOperationId = businessId(parsed.attempt?.operationId ?? parsed.attemptOperationId)
+    const restoredAttempt = attempt
+      ? (attemptOperationId ? { runId: attempt.runId, taskId: attempt.taskId, operationId: attemptOperationId } : { runId: attempt.runId, taskId: attempt.taskId })
+      : null
     return {
-      attempt: valid(parsed.attempt),
-      attemptOperationId: businessId(parsed.attemptOperationId),
+      attempt: restoredAttempt,
       confirmed: valid(parsed.confirmed),
       taskId: businessId(parsed.taskId),
       planId: businessId(parsed.planId),
     }
   } catch {
-    return { attempt: null, attemptOperationId: null, confirmed: null, taskId: null, planId: null }
+    return { attempt: null, confirmed: null, taskId: null, planId: null }
   }
 }
 
@@ -61,26 +66,27 @@ export const session = reactive<StoredSession>(load())
 function persist() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     attempt: session.attempt,
-    attemptOperationId: session.attemptOperationId,
     confirmed: session.confirmed,
     taskId: session.taskId,
     planId: session.planId,
   }))
 }
 
-/** 发送启动请求前调用：先持久化原编号与原参数（契约 A3）。新尝试尚无操作号。 */
+/** 发送启动请求前调用：先持久化原编号与原参数（契约 A3）。
+ *  同一 runId+taskId 的重试沿用原操作号；换号或换任务视为新尝试，操作号清空。 */
 export function saveAttempt(ids: SavedIds) {
-  session.attempt = { ...ids }
-  session.attemptOperationId = null
+  const prev = session.attempt
+  const sameAttempt = !!prev && prev.runId === ids.runId && prev.taskId === ids.taskId
+  session.attempt = sameAttempt && prev.operationId ? { ...ids, operationId: prev.operationId } : { ...ids }
   persist()
 }
 
-/** 收到 202 / COMMIT_TIMEOUT 时调用：把原 operationId 与本次尝试一起保存，
- *  刷新后仍可显示“结果待查 + 原操作号”。只做展示，不用主管会话代查 agent 专属操作。 */
+/** 收到 202 / COMMIT_TIMEOUT 时调用：把原 operationId 记在该次尝试上，刷新或同参数重试后仍可显示。
+ *  只做展示追溯，不用主管会话代查 agent 专属 Operation；响应缺少操作号时保留已知值。 */
 export function recordAttemptOperation(runId: string, operationId?: string) {
   const id = businessId(operationId)
   if (!session.attempt || session.attempt.runId !== runId || !id) return
-  session.attemptOperationId = id
+  session.attempt.operationId = id
   persist()
 }
 
@@ -92,14 +98,12 @@ export function confirmRun(runId: string, taskId: string) {
   if (!a || a.runId !== runId) return
   if (a.taskId === taskId) session.confirmed = { runId, taskId }
   session.attempt = null
-  session.attemptOperationId = null
   persist()
 }
 
-/** 明确拒绝时丢弃尝试，保留已确认记录。 */
+/** 明确拒绝时丢弃尝试（含原操作号），保留已确认记录。 */
 export function discardAttempt() {
   session.attempt = null
-  session.attemptOperationId = null
   persist()
 }
 
@@ -128,7 +132,6 @@ export function savePlan(planId: string) {
 export function clearSession() {
   localStorage.removeItem(STORAGE_KEY)
   session.attempt = null
-  session.attemptOperationId = null
   session.confirmed = null
   session.taskId = null
   session.planId = null

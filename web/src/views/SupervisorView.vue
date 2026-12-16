@@ -38,7 +38,13 @@ const traces = ref<Trace[]>([])
 const busy = ref(false)
 const tracesLoading = ref(false)
 const errorMsg = ref('')
-const pendingInfo = ref<{ runId: string; operationId: string } | null>(null)
+// 待查横幅的唯一状态来源：未确认尝试上的原 operationId（202 / COMMIT_TIMEOUT 时记录）。
+// 尝试被确认或明确丢弃后横幅自动消失，避免横幅与持久化记录各自维护出现矛盾提示。
+const pendingInfo = computed(() =>
+  session.attempt?.operationId
+    ? { runId: session.attempt.runId, operationId: session.attempt.operationId }
+    : null,
+)
 const pollError = ref('')
 const lastMetaMode = ref<'' | 'mock' | 'real'>('')
 const pollFailures = ref(0)
@@ -90,10 +96,9 @@ function applyRun(runId: string, data: Run): boolean {
   }
   run.value = data
   followRunPlan(data.planId)
-  // 成功取到该 Run（runId+taskId 匹配）即确认：清除未确认尝试、更新已确认记录，
-  // 不依赖临时待查横幅（刷新后横幅会丢，恢复记录不会）。
+  // 成功取到该 Run（runId+taskId 匹配）即确认：清除未确认尝试（连同原操作号），
+  // 待查横幅随尝试一起消失，不依赖临时横幅状态。
   confirmRun(runId, data.taskId)
-  if (pendingInfo.value?.runId === runId) pendingInfo.value = null
   return true
 }
 
@@ -101,10 +106,8 @@ function applyError(err: unknown, runId?: string) {
   if (err instanceof ApiError) {
     errorMsg.value = `${err.code}（HTTP ${err.httpStatus}）：${err.message}`
     if (err.pending && runId) {
-      // 结果待查：记录本次尝试的原 runId，只能按该 ID 查询，不查其他 Run。
-      // 原 operationId 随未确认尝试一起持久化，刷新后仍能显示原操作号（不用主管会话代查 agent 专属操作）。
-      pendingInfo.value = { runId, operationId: err.operationId ?? err.recovery?.operationId ?? '' }
-      recordAttemptOperation(runId, pendingInfo.value.operationId)
+      // 结果待查：原 operationId 记在本次未确认尝试上（横幅据此展示），只能按该 ID 查询。
+      recordAttemptOperation(runId, err.operationId ?? err.recovery?.operationId)
     }
     // 404 只表示“当前查询未查到”，不能证明启动未生效（可能尚未持久化或尚未生效），
     // 因此不清除未确认尝试：可稍后继续按原 ID 查询或按原参数重试。
@@ -304,7 +307,6 @@ function onClearSession() {
   planBusy.value = false
   followedPlanId = ''
   planInflight = null
-  pendingInfo.value = null
   errorMsg.value = ''
   pollError.value = ''
   pollFailures.value = 0
@@ -419,7 +421,7 @@ async function onStart() {
   }
   runIdInput.value = runId // 写回输入框：后续重试不再换号
   // 发送前先持久化原编号与原参数：响应丢失或结果待查时可按原 ID 恢复（契约 A3）。
-  if (pendingInfo.value && pendingInfo.value.runId !== runId) pendingInfo.value = null
+  // 同 runId+taskId 的重试沿用原操作号，横幅不会因重试而消失。
   const attemptBefore = session.attempt
   saveAttempt({ runId, taskId })
   // 本次 POST 是否为对更早未知结果的同参数重试：重试得到 503 不能证明首次未生效。
@@ -579,10 +581,6 @@ onMounted(() => {
     runIdInput.value = ids.runId
     taskIdInput.value = ids.taskId
     void refreshRun(ids.runId)
-  }
-  // 202 待查后刷新：待查横幅随页面丢失，但原操作号已随未确认尝试保存，恢复展示并继续按原 ID 查询。
-  if (session.attempt && session.attemptOperationId) {
-    pendingInfo.value = { runId: session.attempt.runId, operationId: session.attemptOperationId }
   }
   if (session.planId) {
     planIdInput.value = session.planId
