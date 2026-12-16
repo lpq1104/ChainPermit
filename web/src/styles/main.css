@@ -381,6 +381,11 @@ body {
   text-decoration: underline;
 }
 
+.btn-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* ---- 状态徽标 ---- */
 .badge {
   display: inline-flex;

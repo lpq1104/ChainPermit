@@ -48,6 +48,7 @@ const pollFailures = ref(0)
 let taskSeq = 0
 let planSeq = 0
 let followedPlanId = ''
+let planInflight: { seq: number; planId: string } | null = null
 
 function newRunId() {
   return `run_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`
@@ -59,14 +60,21 @@ function noteMode(res: ApiSuccess<unknown>) {
 }
 
 /** Run 返回的 planId 变化时同步 Plan 输入框：用户手工改过的值不覆盖；
- *  上一条自动跟随的方案已不属于新目标时清除，避免误读成当前 Run 的方案。 */
+ *  上一条自动跟随的方案已不属于新目标时清除，并让针对旧 Run 方案的在途查询失效。 */
 function followRunPlan(next?: string) {
   const id = next ?? ''
   if (id === followedPlanId) return
   const prev = followedPlanId
   if (!planIdInput.value || planIdInput.value === prev) planIdInput.value = id
   followedPlanId = id
-  if (plan.value && plan.value.planId === prev && prev !== id) {
+  if (!prev || prev === id) return
+  if (planInflight?.planId === prev) {
+    // 旧 Run 的方案响应晚到时不得改写输入框、卡片或本地记录。
+    planSeq++
+    planInflight = null
+    planBusy.value = false
+  }
+  if (plan.value?.planId === prev) {
     plan.value = null
     planError.value = ''
   }
@@ -233,6 +241,7 @@ async function loadPlan(planId: string, manual = true) {
     return
   }
   const seq = ++planSeq
+  planInflight = { seq, planId: id }
   if (manual) {
     planBusy.value = true
     planError.value = ''
@@ -246,8 +255,12 @@ async function loadPlan(planId: string, manual = true) {
       return
     }
     plan.value = res.data
-    planIdInput.value = id
-    savePlan(id)
+    // 自动恢复不覆盖用户已改的输入，也不把旧编号写回本地记录。
+    const current = planIdInput.value.trim()
+    if (manual || !current || current === id) {
+      planIdInput.value = id
+      savePlan(id)
+    }
   } catch (err) {
     if (seq !== planSeq) return
     planError.value = describeError(err, '采购服务')
@@ -255,6 +268,7 @@ async function loadPlan(planId: string, manual = true) {
       planError.value += '（未查到该方案；Run 可能尚未提交 Plan，或编号有误）'
     }
   } finally {
+    if (planInflight?.seq === seq) planInflight = null
     if (manual && seq === planSeq) planBusy.value = false
   }
 }
@@ -268,6 +282,13 @@ function onOpenRunPlan() {
 }
 
 function onClearSession() {
+  const attempt = session.attempt
+  if (attempt && isUnconfirmedAttempt()) {
+    // 未确认尝试的唯一恢复依据是原 runId / taskId；清除本地记录会让后续提交换号，
+    // 无法再按契约 A3 恢复，因此确认前不提供清除。
+    errorMsg.value = `存在未确认的启动尝试（runId=${attempt.runId}，taskId=${attempt.taskId}）：请先按原 ID 查询确认结果，或按原参数重试；确认前保留原编号`
+    return
+  }
   clearSession()
   // 使在途 Task / Plan / Run 查询与轮询过期：清除后旧响应不得把业务 ID 写回本地。
   taskSeq++
@@ -278,6 +299,7 @@ function onClearSession() {
   taskBusy.value = false
   planBusy.value = false
   followedPlanId = ''
+  planInflight = null
   pendingInfo.value = null
   errorMsg.value = ''
   pollError.value = ''
@@ -671,7 +693,8 @@ onUnmounted(() => {
         <template v-if="savedIds">已保存{{ savedTag }}：<span class="mono">runId={{ savedIds.runId }}</span>，<span class="mono">taskId={{ savedIds.taskId }}</span>。</template>
         <template v-if="session.taskId">最近 Task：<span class="mono">{{ session.taskId }}</span>。</template>
         <template v-if="session.planId">最近 Plan：<span class="mono">{{ session.planId }}</span>。</template>
-        <button type="button" class="btn-link" @click="onClearSession">清除保存的 ID</button>
+        <button type="button" class="btn-link" :disabled="hasAttempt" @click="onClearSession">清除保存的 ID</button>
+        <span v-if="hasAttempt" class="hint-inline">结果待查时保留原编号，确认后再清除</span>
       </p>
       <p v-else class="hint">尚无保存的 ID。创建 Task、启动 Run 或查询方案成功后会记录原 ID，页面刷新后按原 ID 恢复。</p>
     </div>
