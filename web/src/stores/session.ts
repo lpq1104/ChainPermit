@@ -14,6 +14,8 @@ export interface SavedIds {
 
 interface StoredSession {
   attempt: SavedIds | null
+  /** 未确认启动尝试的链上操作号：202 / COMMIT_TIMEOUT 时记录，刷新后仍可展示原 operationId。 */
+  attemptOperationId: string | null
   confirmed: SavedIds | null
   taskId: string | null
   planId: string | null
@@ -30,20 +32,27 @@ function businessId(value: unknown): string | null {
 function load(): StoredSession {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { attempt: null, confirmed: null, taskId: null, planId: null }
+    if (!raw) return { attempt: null, attemptOperationId: null, confirmed: null, taskId: null, planId: null }
     const parsed = JSON.parse(raw) as Partial<StoredSession> & Partial<SavedIds>
     // 兼容旧格式 {runId, taskId}：视为已确认记录，不影响新建 Run。
     if (parsed.runId && parsed.taskId) {
-      return { attempt: null, confirmed: { runId: parsed.runId, taskId: parsed.taskId }, taskId: null, planId: null }
+      return {
+        attempt: null,
+        attemptOperationId: null,
+        confirmed: { runId: parsed.runId, taskId: parsed.taskId },
+        taskId: null,
+        planId: null,
+      }
     }
     return {
       attempt: valid(parsed.attempt),
+      attemptOperationId: businessId(parsed.attemptOperationId),
       confirmed: valid(parsed.confirmed),
       taskId: businessId(parsed.taskId),
       planId: businessId(parsed.planId),
     }
   } catch {
-    return { attempt: null, confirmed: null, taskId: null, planId: null }
+    return { attempt: null, attemptOperationId: null, confirmed: null, taskId: null, planId: null }
   }
 }
 
@@ -52,15 +61,26 @@ export const session = reactive<StoredSession>(load())
 function persist() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     attempt: session.attempt,
+    attemptOperationId: session.attemptOperationId,
     confirmed: session.confirmed,
     taskId: session.taskId,
     planId: session.planId,
   }))
 }
 
-/** 发送启动请求前调用：先持久化原编号与原参数（契约 A3）。 */
+/** 发送启动请求前调用：先持久化原编号与原参数（契约 A3）。新尝试尚无操作号。 */
 export function saveAttempt(ids: SavedIds) {
   session.attempt = { ...ids }
+  session.attemptOperationId = null
+  persist()
+}
+
+/** 收到 202 / COMMIT_TIMEOUT 时调用：把原 operationId 与本次尝试一起保存，
+ *  刷新后仍可显示“结果待查 + 原操作号”。只做展示，不用主管会话代查 agent 专属操作。 */
+export function recordAttemptOperation(runId: string, operationId?: string) {
+  const id = businessId(operationId)
+  if (!session.attempt || session.attempt.runId !== runId || !id) return
+  session.attemptOperationId = id
   persist()
 }
 
@@ -72,12 +92,14 @@ export function confirmRun(runId: string, taskId: string) {
   if (!a || a.runId !== runId) return
   if (a.taskId === taskId) session.confirmed = { runId, taskId }
   session.attempt = null
+  session.attemptOperationId = null
   persist()
 }
 
 /** 明确拒绝时丢弃尝试，保留已确认记录。 */
 export function discardAttempt() {
   session.attempt = null
+  session.attemptOperationId = null
   persist()
 }
 
@@ -106,6 +128,7 @@ export function savePlan(planId: string) {
 export function clearSession() {
   localStorage.removeItem(STORAGE_KEY)
   session.attempt = null
+  session.attemptOperationId = null
   session.confirmed = null
   session.taskId = null
   session.planId = null

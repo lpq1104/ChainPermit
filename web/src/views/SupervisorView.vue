@@ -6,7 +6,7 @@ import { procurementApi } from '../api/procurement'
 import { ApiError, BUSINESS_ID_RE, type ApiSuccess, type Plan, type Run, type Task, type TaskInput, type Trace } from '../api/types'
 import RunTraces from '../components/RunTraces.vue'
 import StatusBadge from '../components/StatusBadge.vue'
-import { clearSession, confirmRun, discardAttempt, isUnconfirmedAttempt, restoreIds, saveAttempt, savePlan, saveTask, session } from '../stores/session'
+import { clearSession, confirmRun, discardAttempt, isUnconfirmedAttempt, recordAttemptOperation, restoreIds, saveAttempt, savePlan, saveTask, session } from '../stores/session'
 
 // 共享 fixture（shared/fixtures/procurement-v1.json）的 Task 默认值，用于 mock 演示。
 // 金额单位为分；preference 固定 FASTEST_DELIVERY（契约 A4）。
@@ -101,8 +101,10 @@ function applyError(err: unknown, runId?: string) {
   if (err instanceof ApiError) {
     errorMsg.value = `${err.code}（HTTP ${err.httpStatus}）：${err.message}`
     if (err.pending && runId) {
-      // 结果待查：记录本次尝试的原 runId，只能按该 ID 查询，不查其他 Run
+      // 结果待查：记录本次尝试的原 runId，只能按该 ID 查询，不查其他 Run。
+      // 原 operationId 随未确认尝试一起持久化，刷新后仍能显示原操作号（不用主管会话代查 agent 专属操作）。
       pendingInfo.value = { runId, operationId: err.operationId ?? err.recovery?.operationId ?? '' }
+      recordAttemptOperation(runId, pendingInfo.value.operationId)
     }
     // 404 只表示“当前查询未查到”，不能证明启动未生效（可能尚未持久化或尚未生效），
     // 因此不清除未确认尝试：可稍后继续按原 ID 查询或按原参数重试。
@@ -577,6 +579,10 @@ onMounted(() => {
     runIdInput.value = ids.runId
     taskIdInput.value = ids.taskId
     void refreshRun(ids.runId)
+  }
+  // 202 待查后刷新：待查横幅随页面丢失，但原操作号已随未确认尝试保存，恢复展示并继续按原 ID 查询。
+  if (session.attempt && session.attemptOperationId) {
+    pendingInfo.value = { runId: session.attempt.runId, operationId: session.attemptOperationId }
   }
   if (session.planId) {
     planIdInput.value = session.planId

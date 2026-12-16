@@ -33,7 +33,7 @@ npm.cmd run preview  # 预览构建产物
 - 所有响应标注 `meta:{mode:"mock"}`，顶栏显示“mock 模式”徽标；Task 卡另有“默认值来自共享 fixture”标签；不伪造链上 `VALID`。
 - Task（A4）：`POST /api/v1/tasks` 链下创建，`GET /api/v1/tasks/:taskId` 查询；表单字段与 `TaskInput` 一致（金额单位为分，`preference` 固定 `FASTEST_DELIVERY`），身份由服务端按会话绑定，前端不提交。mock 默认值取共享 fixture（`demo01_task` / `demo01_grant` / `keyboard` / 10 件 / 200000 分 / 3 天 / 24 个月）。同 `taskId` 同输入返回原 Task（`replayed`），不同输入返回 409 `IDEMPOTENCY_CONFLICT`；查询不存在的 Task 返回 404 `NOT_FOUND`。创建或查询成功后展示任务关键字段，并把 `taskId` 带入 Run 表单。
 - Plan（A4）：Run 进入 `WaitingApproval` 且返回 `planId` 后，Run 卡出现“查看方案”入口，Run 表单下方同步预填 `planId`；也可手工输入 `planId` 查询。方案卡展示 `status`、选中报价与版本、`supplierId`、数量、单价、总额、交期、保修、`planHash`、说明与 `quoteRefs`。方案查询只读：不审批、不发证、不消费。Run 返回的 `planId` 变化时输入框跟随新 Run；用户手工改过的值不被轮询覆盖，上一条自动跟随的方案会从页面移除。“查看当前 Run 的方案”绑定发起时的 Run，切换后其晚到响应失效；手工按 ID 查询不受切换 Run 影响。
-- 刷新后的 Task / Plan 自动恢复不占用按钮状态，也不覆盖用户随后发起的查询或已改的 Plan 输入：后发请求使慢响应过期。启动尝试未确认（结果待查或请求在途）时，“清除保存的 ID”按钮禁用并提示保留原编号：原 `runId` / `taskId` 是恢复的唯一依据，确认后再清除。确认后清除会停止后续轮询并使在途响应失效（已发送的 HTTP 请求无法取消），旧响应不再把 ID 写回本地。
+- 刷新后的 Task / Plan 自动恢复不占用按钮状态，也不覆盖用户随后发起的查询或已改的 Plan 输入：后发请求使慢响应过期。启动尝试未确认（结果待查或请求在途）时，“清除保存的 ID”按钮禁用并提示保留原编号：原 `runId` / `taskId` 是恢复的唯一依据，确认后再清除。确认后清除会停止后续轮询并使在途响应失效（已发送的 HTTP 请求无法取消），旧响应不再把 ID 写回本地。202 / `COMMIT_TIMEOUT` 返回的原 `operationId` 与未确认尝试一起保存在本地，刷新后待查横幅仍显示原操作号并按原 `runId` 查询；确认或丢弃尝试后一并清除。该操作号只用于展示追溯，页面不使用主管会话代查 agent 专属 Operation。
 - mock 的 Task / Plan 保存在 `localStorage`（`chainpermit.mock.procurement.v1`）；Run 进入等待审批时生成 mock Plan，`planId` 与 `planHash` 沿用 6 号服务的算法（B2.4 有序数组 SHA-256），但只是本地演示数据，不代表链上审批或发证。`demo01` 默认快照的 `planHash` 与共享 fixture 一致；改编号或数量会重算。
 - 启动 Run：`Running` → 约 1.2 秒后推进为 `WaitingApproval`。状态推进按 `createdAt` 在查询时补算（不依赖页面定时器），`Running` 中刷新或恢复查询也能自动补上推进；页面在 `Running` 期间每 2 秒自动轮询状态与轨迹，轮询连续失败会提示“显示的可能是上次成功查询的结果”。
 - 发送启动请求前即保存“未确认的启动尝试”（原 `runId` / `taskId`），并写回输入框：响应丢失或结果待查时按原 ID 恢复；存在未确认尝试时不得换号启动其他任务（页面会提示先“按保存的 ID 恢复”），重试 POST 也只能复用原 `runId` / `taskId`。此时表单主按钮为“按保存的 ID 恢复”（提交按钮，输入框回车同样只做**按原 ID 查询 GET**），“按原参数重试”（重发 POST）为次要按钮，须显式点击。结果未知（网络错误 / 202）保留尝试；仅当本次请求是该尝试的首次发送时，400（明确拒绝）或 503（确定未发送）丢弃尝试且不覆盖已确认记录；对更早的未知结果做同参数重试得到 400 / 503 不清除该尝试（重试失败不能证明首次未生效）；409 `IDEMPOTENCY_CONFLICT`（编号已绑定不同输入）无论第几次都丢弃本次尝试。
@@ -75,6 +75,7 @@ npm.cmd run preview  # 预览构建产物
 - 环境备注：本机 mock 回归首次运行遇到一次开发服务器启动竞态（页面骨架未挂载，0/3），重跑为 18/18；真实服务 mock 回归 19/19、待查竞态 23/23 均一次通过。
 - 服务端环境说明：本机仅有 Node v24.16.0，`services/*` 的 `engines` 声明为 `>=22.13 <23`，`npm.cmd ci` 给出 EBADENGINE 警告但构建与本次 mock 联调均通过；正式验收仍按各服务 README 使用 Node 22。
 - 契约核对：A3/A4/A7 的路径、封套、Task/Plan 字段与当前实现一致，未发现需 1 号裁决的冲突。Task 响应不含所属主管/agent 字段（A4 由会话绑定），页面不展示身份；Plan 只能在 agent 提交后按 `planId` 查询，页面不构造 `planId`。
+- 合并 `main` 后复验（2026-12-16，Node v24.16.0）：`npm.cmd run build` 通过。临时 HTTP 替身 + Edge headless/CDP 回归 22/22：202 显示原 `operationId`、待查时真实 Enter 只发原 ID GET、刷新不重发启动 POST 且恢复待查横幅与原操作号、原 Run 暂时 404 时保留尝试、恢复 200 后确认并清除。mock 流程 17/17：Task → Run → 只读 Plan、刷新按原 ID 恢复、零 `/api/v1` 请求。回归脚本放在临时目录，未入库；真实 Fabric 与真实模型仍未联调。
 
 ## 历史验证记录（2026-12-15，首轮 mock）
 
