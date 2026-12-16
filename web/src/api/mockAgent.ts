@@ -1,8 +1,9 @@
-// AI 服务（6号）mock 适配器：行为与 services/agent/examples/http.json 一致。
+﻿// AI 服务（6号）mock 适配器：行为与 services/agent/examples/http.json 一致。
 // 全部响应附 meta:{mode:"mock"}，不伪造链上 VALID；状态推进保存在 localStorage，
 // 页面刷新后按原 runId 恢复查询。
 
 import { ApiError, BUSINESS_ID_RE, type ApiSuccess, type Run, type RunTracePage, type Trace } from './types'
+import { buildMockPlan, markMockPlanApproved } from './mockProcurement'
 
 const STORAGE_KEY = 'chainpermit.mock.runs.v1'
 
@@ -56,19 +57,22 @@ function trace(
   }
 }
 
-/** 启动 1.2 秒后应推进到 WaitingApproval。按 createdAt 补算：刷新或恢复查询时也能推进，不依赖页面内定时器。 */
+/** 启动 1.2 秒后应推进到 WaitingApproval。按 createdAt 补算：刷新或恢复查询时也能推进，不依赖页面内定时器。
+ * 同时生成 mock Plan（契约 A4 GET /plans/:planId 可查），planId / planHash 与 6 号服务同算法。 */
 const ADVANCE_DELAY_MS = 1200
 
-function ensureAdvanced(run: MockRun): boolean {
+async function ensureAdvanced(run: MockRun): Promise<boolean> {
   if (run.status !== 'Running') return false
   if (Date.now() - Date.parse(run.createdAt) < ADVANCE_DELAY_MS) return false
+  const plan = await buildMockPlan(run.runId, run.taskId)
+  const { quoteId, quoteVersion, amount, productId, quantity } = plan.planSnapshot
   const t = nowIso()
   run.status = 'WaitingApproval'
-  run.planId = `${run.runId}_plan`
+  run.planId = plan.planId
   run.updatedAt = t
   run.traces.push(
-    trace(2, 'GetQuote', t, 18, { productId: 'keyboard', quantity: 2 }, { quoteId: 'C', quoteVersion: 'v1', amount: 2998 }, { runId: run.runId, taskId: run.taskId, quoteId: 'C' }),
-    trace(3, 'SubmitPlan', t, 25, { planId: `${run.runId}_plan`, quoteId: 'C' }, { planId: `${run.runId}_plan`, status: 'PendingApproval' }, { runId: run.runId, taskId: run.taskId, planId: `${run.runId}_plan` }),
+    trace(2, 'GetQuote', t, 18, { productId, quantity }, { quoteId, quoteVersion, amount }, { runId: run.runId, taskId: run.taskId, quoteId }),
+    trace(3, 'SubmitPlan', t, 25, { planId: plan.planId, quoteId }, { planId: plan.planId, status: plan.status }, { runId: run.runId, taskId: run.taskId, planId: plan.planId }),
   )
   return true
 }
@@ -126,7 +130,7 @@ export const mockAgentApi = {
     if (!run) {
       fail(404, 'NOT_FOUND', '未查到该 Run 或不属于当前会话', false)
     }
-    if (ensureAdvanced(run)) persist(store)
+    if (await ensureAdvanced(run)) persist(store)
     return { ok: true, data: snapshot(run), meta: { mode: 'mock' } }
   },
 
@@ -138,7 +142,7 @@ export const mockAgentApi = {
     if (!run) {
       fail(404, 'NOT_FOUND', '未查到该 Run 或不属于当前会话', false)
     }
-    if (ensureAdvanced(run)) persist(store)
+    if (await ensureAdvanced(run)) persist(store)
     const items = [...run.traces].sort((a, b) => a.sequence - b.sequence)
     return { ok: true, data: { runId, items }, meta: { mode: 'mock' } }
   },
@@ -160,6 +164,7 @@ export const mockAgentApi = {
     const requestId = `${runId}_req`
     run.approvalId = approvalId
     run.permitId = permitId
+    if (run.planId) markMockPlanApproved(run.planId, approvalId, permitId)
     run.requestId = requestId
     run.executionId = `${runId}_exec`
     run.updatedAt = t

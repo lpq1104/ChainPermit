@@ -37,6 +37,64 @@ export interface RunTracePage {
   items: Trace[]
 }
 
+// 契约 A4：TaskInput / Task。金额单位为分；preference 固定 FASTEST_DELIVERY。
+// 主管与绑定 agent 由采购服务按会话确定，TaskInput 不包含身份字段。
+export type TaskPreference = 'FASTEST_DELIVERY'
+
+export interface TaskInput {
+  taskId: string
+  grantId: string
+  requirementText: string
+  productId: string
+  quantity: number
+  budgetLimit: number
+  maxDeliveryDays: number
+  minWarrantyMonths: number
+  preference: TaskPreference
+}
+
+export interface Task extends TaskInput {
+  schemaVersion: 1
+  createdAt: string
+}
+
+// 契约 A4 / B2.3：PlanSnapshot 不含 description；Plan 由 PlanInput + 状态与创建时间组成。
+export interface PlanSnapshot {
+  schemaVersion: 1
+  taskId: string
+  grantId: string
+  quoteId: string
+  quoteVersion: string
+  supplierId: string
+  productId: string
+  quantity: number
+  unitPrice: number
+  amount: number
+  deliveryDays: number
+  warrantyMonths: number
+}
+
+export interface QuoteRef {
+  quoteId: string
+  quoteVersion: string
+}
+
+export type PlanStatus = 'PendingApproval' | 'Approved'
+
+export interface Plan {
+  planId: string
+  planSnapshot: PlanSnapshot
+  planHash: string
+  rationale: string
+  quoteRefs: QuoteRef[]
+  schemaVersion: 1
+  status: PlanStatus
+  createdAt: string
+  approvalId?: string
+  permitId?: string
+  operationId?: string
+}
+
 export type ApiMode = 'mock' | 'real'
 
 export interface ApiErrorBody {

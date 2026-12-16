@@ -1,9 +1,11 @@
-// 主管会话本地记录：区分“未确认的启动尝试”与“最近确认的 Run”。
+// 主管会话本地记录：区分“未确认的启动尝试”与“最近确认的 Run”，
+// 并保存最近创建/查询的 Task 与 Plan，刷新后按原业务 ID 恢复查询。
 // 结果待查 / 响应丢失时按未确认尝试的原 ID 恢复；被拒绝（400）的尝试不覆盖已确认记录。
 
 import { reactive } from 'vue'
 
 const STORAGE_KEY = 'chainpermit.supervisor.session.v1'
+const BUSINESS_ID = /^[A-Za-z0-9_-]{1,96}$/
 
 export interface SavedIds {
   runId: string
@@ -13,31 +15,47 @@ export interface SavedIds {
 interface StoredSession {
   attempt: SavedIds | null
   confirmed: SavedIds | null
+  taskId: string | null
+  planId: string | null
 }
 
 function valid(ids?: SavedIds | null): SavedIds | null {
   return ids && ids.runId && ids.taskId ? ids : null
 }
 
+function businessId(value: unknown): string | null {
+  return typeof value === 'string' && BUSINESS_ID.test(value) ? value : null
+}
+
 function load(): StoredSession {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { attempt: null, confirmed: null }
+    if (!raw) return { attempt: null, confirmed: null, taskId: null, planId: null }
     const parsed = JSON.parse(raw) as Partial<StoredSession> & Partial<SavedIds>
     // 兼容旧格式 {runId, taskId}：视为已确认记录，不影响新建 Run。
     if (parsed.runId && parsed.taskId) {
-      return { attempt: null, confirmed: { runId: parsed.runId, taskId: parsed.taskId } }
+      return { attempt: null, confirmed: { runId: parsed.runId, taskId: parsed.taskId }, taskId: null, planId: null }
     }
-    return { attempt: valid(parsed.attempt), confirmed: valid(parsed.confirmed) }
+    return {
+      attempt: valid(parsed.attempt),
+      confirmed: valid(parsed.confirmed),
+      taskId: businessId(parsed.taskId),
+      planId: businessId(parsed.planId),
+    }
   } catch {
-    return { attempt: null, confirmed: null }
+    return { attempt: null, confirmed: null, taskId: null, planId: null }
   }
 }
 
 export const session = reactive<StoredSession>(load())
 
 function persist() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ attempt: session.attempt, confirmed: session.confirmed }))
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    attempt: session.attempt,
+    confirmed: session.confirmed,
+    taskId: session.taskId,
+    planId: session.planId,
+  }))
 }
 
 /** 发送启动请求前调用：先持久化原编号与原参数（契约 A3）。 */
@@ -73,8 +91,22 @@ export function isUnconfirmedAttempt(): boolean {
   return !!session.attempt
 }
 
+/** Task 创建或查询成功后保存；刷新时按该 taskId 重新 GET。 */
+export function saveTask(taskId: string) {
+  session.taskId = taskId
+  persist()
+}
+
+/** Plan 查询成功后保存；刷新时按该 planId 重新 GET。 */
+export function savePlan(planId: string) {
+  session.planId = planId
+  persist()
+}
+
 export function clearSession() {
   localStorage.removeItem(STORAGE_KEY)
   session.attempt = null
   session.confirmed = null
+  session.taskId = null
+  session.planId = null
 }

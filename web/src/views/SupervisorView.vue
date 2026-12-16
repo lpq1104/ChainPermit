@@ -1,11 +1,35 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { agentApi, simulateApproval } from '../api/client'
 import { USE_MOCK } from '../api/config'
-import { ApiError, BUSINESS_ID_RE, type ApiSuccess, type Run, type Trace } from '../api/types'
+import { procurementApi } from '../api/procurement'
+import { ApiError, BUSINESS_ID_RE, type ApiSuccess, type Plan, type Run, type Task, type TaskInput, type Trace } from '../api/types'
 import RunTraces from '../components/RunTraces.vue'
 import StatusBadge from '../components/StatusBadge.vue'
-import { clearSession, confirmRun, discardAttempt, isUnconfirmedAttempt, restoreIds, saveAttempt, session } from '../stores/session'
+import { clearSession, confirmRun, discardAttempt, isUnconfirmedAttempt, restoreIds, saveAttempt, savePlan, saveTask, session } from '../stores/session'
+
+// 共享 fixture（shared/fixtures/procurement-v1.json）的 Task 默认值，用于 mock 演示。
+// 金额单位为分；preference 固定 FASTEST_DELIVERY（契约 A4）。
+const DEFAULT_TASK: TaskInput = {
+  taskId: 'demo01_task',
+  grantId: 'demo01_grant',
+  requirementText: '采购十个键盘，总价不超过两千元，三天内到货，至少两年保修；优先更快到货。',
+  productId: 'keyboard',
+  quantity: 10,
+  budgetLimit: 200000,
+  maxDeliveryDays: 3,
+  minWarrantyMonths: 24,
+  preference: 'FASTEST_DELIVERY',
+}
+
+const taskForm = reactive<TaskInput>({ ...DEFAULT_TASK })
+const task = ref<Task | null>(null)
+const taskBusy = ref(false)
+const taskError = ref('')
+const planIdInput = ref('')
+const plan = ref<Plan | null>(null)
+const planBusy = ref(false)
+const planError = ref('')
 
 const taskIdInput = ref('')
 const runIdInput = ref('')
@@ -36,6 +60,7 @@ function applyRun(runId: string, data: Run): boolean {
     return false
   }
   run.value = data
+  if (data.planId && !planIdInput.value) planIdInput.value = data.planId
   // 成功取到该 Run（runId+taskId 匹配）即确认：清除未确认尝试、更新已确认记录，
   // 不依赖临时待查横幅（刷新后横幅会丢，恢复记录不会）。
   confirmRun(runId, data.taskId)
@@ -55,6 +80,167 @@ function applyError(err: unknown, runId?: string) {
   } else {
     errorMsg.value = '请求失败：未知错误'
   }
+}
+
+function money(fen: number) {
+  return `${(fen / 100).toFixed(2)} 元（${fen} 分）`
+}
+
+function describeError(err: unknown, service: string) {
+  return err instanceof ApiError
+    ? `${err.code}（HTTP ${err.httpStatus}）：${err.message}`
+    : `${service}请求失败：未知错误`
+}
+
+function taskInputError(message: string): null {
+  taskError.value = `INVALID_ARGUMENT：${message}`
+  return null
+}
+
+/** 从表单读取 TaskInput 并按 A4 做本地校验；金额单位为分，身份字段由服务端确定。 */
+function readTaskInput(): TaskInput | null {
+  const taskId = taskForm.taskId.trim()
+  const grantId = taskForm.grantId.trim()
+  const productId = taskForm.productId.trim()
+  const requirementText = taskForm.requirementText.trim()
+  const quantity = Number(taskForm.quantity)
+  const budgetLimit = Number(taskForm.budgetLimit)
+  const maxDeliveryDays = Number(taskForm.maxDeliveryDays)
+  const minWarrantyMonths = Number(taskForm.minWarrantyMonths)
+  if (!BUSINESS_ID_RE.test(taskId)) return taskInputError('taskId 需为 1—96 位 ASCII 字母数字、下划线或短横线')
+  if (!BUSINESS_ID_RE.test(grantId)) return taskInputError('grantId 需为 1—96 位 ASCII 字母数字、下划线或短横线')
+  if (!BUSINESS_ID_RE.test(productId)) return taskInputError('productId 需为 1—96 位 ASCII 字母数字、下划线或短横线')
+  const textLength = Array.from(requirementText).length
+  if (textLength < 1 || textLength > 4000) return taskInputError('requirementText 需为 1—4000 字符且非全空白')
+  if (!Number.isSafeInteger(quantity) || quantity < 1) return taskInputError('quantity 需为不小于 1 的整数')
+  if (!Number.isSafeInteger(budgetLimit) || budgetLimit < 1) return taskInputError('budgetLimit 需为不小于 1 的整数（分）')
+  if (!Number.isSafeInteger(maxDeliveryDays) || maxDeliveryDays < 0) {
+    return taskInputError('maxDeliveryDays 需为不小于 0 的整数')
+  }
+  if (!Number.isSafeInteger(minWarrantyMonths) || minWarrantyMonths < 0) {
+    return taskInputError('minWarrantyMonths 需为不小于 0 的整数')
+  }
+  return {
+    taskId,
+    grantId,
+    requirementText,
+    productId,
+    quantity,
+    budgetLimit,
+    maxDeliveryDays,
+    minWarrantyMonths,
+    preference: 'FASTEST_DELIVERY',
+  }
+}
+
+/** 采纳 Task 响应：taskId 必须与请求一致；成功后带入 Run 表单并保存业务 ID。 */
+function applyTask(taskId: string, data: Task, syncRunForm = true): boolean {
+  if (data.taskId !== taskId) {
+    taskError.value = `响应的 taskId（${data.taskId}）与请求（${taskId}）不一致，已忽略该响应`
+    return false
+  }
+  task.value = data
+  taskError.value = ''
+  taskForm.taskId = taskId
+  if (syncRunForm) taskIdInput.value = taskId
+  saveTask(taskId)
+  return true
+}
+
+async function onCreateTask() {
+  if (taskBusy.value) return
+  taskError.value = ''
+  const input = readTaskInput()
+  if (!input) return
+  taskBusy.value = true
+  try {
+    const res = await procurementApi.createTask(input)
+    noteMode(res)
+    applyTask(input.taskId, res.data)
+  } catch (err) {
+    taskError.value = describeError(err, '采购服务')
+  } finally {
+    taskBusy.value = false
+  }
+}
+
+async function onQueryTask() {
+  if (taskBusy.value) return
+  taskError.value = ''
+  const taskId = taskForm.taskId.trim()
+  if (!BUSINESS_ID_RE.test(taskId)) {
+    taskError.value = 'INVALID_ARGUMENT：taskId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
+    return
+  }
+  taskBusy.value = true
+  try {
+    const res = await procurementApi.getTask(taskId)
+    noteMode(res)
+    applyTask(taskId, res.data)
+  } catch (err) {
+    taskError.value = describeError(err, '采购服务')
+    if (err instanceof ApiError && err.httpStatus === 404) {
+      taskError.value += '（当前查询未查到；可先创建该 Task，或确认编号与所属主管）'
+    }
+  } finally {
+    taskBusy.value = false
+  }
+}
+
+/** 按 A4 GET /plans/:planId 查询方案；只读，不审批、不发证、不消费。 */
+async function loadPlan(planId: string) {
+  const id = planId.trim()
+  if (!BUSINESS_ID_RE.test(id)) {
+    planError.value = 'INVALID_ARGUMENT：planId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
+    return
+  }
+  planBusy.value = true
+  planError.value = ''
+  try {
+    const res = await procurementApi.getPlan(id)
+    noteMode(res)
+    if (res.data.planId !== id) {
+      planError.value = `响应的 planId（${res.data.planId}）与请求（${id}）不一致，已忽略该响应`
+      return
+    }
+    plan.value = res.data
+    planIdInput.value = id
+    savePlan(id)
+  } catch (err) {
+    planError.value = describeError(err, '采购服务')
+    if (err instanceof ApiError && err.httpStatus === 404) {
+      planError.value += '（未查到该方案；Run 可能尚未提交 Plan，或编号有误）'
+    }
+  } finally {
+    planBusy.value = false
+  }
+}
+
+function onQueryPlan() {
+  if (!planBusy.value) void loadPlan(planIdInput.value)
+}
+
+function onOpenRunPlan() {
+  if (run.value?.planId && !planBusy.value) void loadPlan(run.value.planId)
+}
+
+async function loadSavedTask(taskId: string, syncRunForm: boolean) {
+  try {
+    const res = await procurementApi.getTask(taskId)
+    noteMode(res)
+    applyTask(taskId, res.data, syncRunForm)
+  } catch (err) {
+    taskError.value = describeError(err, '采购服务')
+  }
+}
+
+function onClearSession() {
+  clearSession()
+  task.value = null
+  plan.value = null
+  planIdInput.value = ''
+  taskError.value = ''
+  planError.value = ''
 }
 
 let querySeq = 0
@@ -221,6 +407,8 @@ async function onSimulateApproval() {
     noteMode(res)
     run.value = res.data
     await loadTraces(run.value.runId, ++querySeq)
+    // 模拟审批仅用于 mock 演示：若已加载该方案，按原 planId 重新查询以同步状态。
+    if (run.value.planId && plan.value?.planId === run.value.planId) void loadPlan(run.value.planId)
   } catch (err) {
     applyError(err)
   } finally {
@@ -249,6 +437,54 @@ const kvItems = computed(() => {
     .map(([k, v]) => ({ k, v: v as string }))
 })
 
+const taskKvItems = computed(() => {
+  const t = task.value
+  if (!t) return []
+  return [
+    { k: 'taskId', v: t.taskId },
+    { k: 'grantId', v: t.grantId },
+    { k: 'productId', v: t.productId },
+    { k: 'quantity', v: `${t.quantity} 件` },
+    { k: 'budgetLimit', v: money(t.budgetLimit) },
+    { k: 'maxDeliveryDays', v: `${t.maxDeliveryDays} 天` },
+    { k: 'minWarrantyMonths', v: `${t.minWarrantyMonths} 个月` },
+    { k: 'preference', v: t.preference },
+    { k: 'createdAt', v: t.createdAt },
+  ]
+})
+
+const planKvItems = computed(() => {
+  const p = plan.value
+  if (!p) return []
+  const s = p.planSnapshot
+  const items = [
+    { k: 'planId', v: p.planId },
+    { k: 'status', v: p.status },
+    { k: 'taskId', v: s.taskId },
+    { k: 'grantId', v: s.grantId },
+    { k: 'quoteId', v: s.quoteId },
+    { k: 'quoteVersion', v: s.quoteVersion },
+    { k: 'supplierId', v: s.supplierId },
+    { k: 'productId', v: s.productId },
+    { k: 'quantity', v: `${s.quantity} 件` },
+    { k: 'unitPrice', v: money(s.unitPrice) },
+    { k: 'amount', v: money(s.amount) },
+    { k: 'deliveryDays', v: `${s.deliveryDays} 天` },
+    { k: 'warrantyMonths', v: `${s.warrantyMonths} 个月` },
+    { k: 'planHash', v: p.planHash },
+    { k: 'createdAt', v: p.createdAt },
+  ]
+  if (p.approvalId) items.push({ k: 'approvalId', v: p.approvalId })
+  if (p.permitId) items.push({ k: 'permitId', v: p.permitId })
+  if (p.operationId) items.push({ k: 'operationId', v: p.operationId })
+  return items
+})
+
+const budgetPreview = computed(() => {
+  const value = Number(taskForm.budgetLimit)
+  return Number.isFinite(value) && value > 0 ? money(value) : '预算需为不小于 1 的整数（分）'
+})
+
 const savedIds = computed(() => session.attempt ?? session.confirmed)
 const savedTag = computed(() => (isUnconfirmedAttempt() ? '（启动尝试，未确认）' : ''))
 // 存在未确认尝试时：主按钮为“按原参数重试”（重发 POST），恢复按钮突出为主操作（仅 GET）
@@ -257,10 +493,20 @@ const hasAttempt = computed(() => isUnconfirmedAttempt())
 onMounted(() => {
   alive = true
   const ids = restoreIds()
+  if (session.taskId) {
+    taskForm.taskId = session.taskId
+    // 有已保存的 Run 时以 Run 的 taskId 为准填表单，避免覆盖正在恢复的运行。
+    if (!ids) taskIdInput.value = session.taskId
+    void loadSavedTask(session.taskId, !ids)
+  }
   if (ids) {
     runIdInput.value = ids.runId
     taskIdInput.value = ids.taskId
     void refreshRun(ids.runId)
+  }
+  if (session.planId) {
+    planIdInput.value = session.planId
+    void loadPlan(session.planId)
   }
 })
 
@@ -275,18 +521,88 @@ onUnmounted(() => {
   <section class="stack">
     <header class="page-head">
       <div>
-        <h1>采购主管 · AI Run</h1>
-        <p class="sub">输入 taskId 启动智能体 Run，查看运行状态与工具轨迹。刷新后按保存的 runId 恢复查询；结果待查时沿用原 ID，不重复启动。</p>
+        <h1>采购主管 · Task / AI Run / Plan</h1>
+        <p class="sub">创建或查询 Task，启动或恢复 AI Run，查看待审批方案。刷新后按保存的 taskId、runId、planId 恢复查询；结果待查时沿用原 ID，不重复启动。</p>
       </div>
       <StatusBadge v-if="run" :status="run.status" />
     </header>
 
     <div class="card">
-      <h2>启动 / 恢复 Run</h2>
+      <div class="card-head">
+        <h2>1. 创建 / 查询 Task</h2>
+        <span class="mock-tag">默认值来自共享 fixture</span>
+      </div>
+      <form class="form-grid" @submit.prevent="onCreateTask">
+        <label class="field">
+          <span>taskId（必填）</span>
+          <input v-model="taskForm.taskId" name="taskId" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>grantId（必填）</span>
+          <input v-model="taskForm.grantId" name="grantId" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>productId（必填）</span>
+          <input v-model="taskForm.productId" name="productId" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>quantity（件，≥1）</span>
+          <input v-model.number="taskForm.quantity" name="quantity" type="number" min="1" step="1" />
+        </label>
+        <label class="field">
+          <span>budgetLimit（分，≥1）</span>
+          <input v-model.number="taskForm.budgetLimit" name="budgetLimit" type="number" min="1" step="1" />
+        </label>
+        <label class="field">
+          <span>maxDeliveryDays（天）</span>
+          <input v-model.number="taskForm.maxDeliveryDays" name="maxDeliveryDays" type="number" min="0" step="1" />
+        </label>
+        <label class="field">
+          <span>minWarrantyMonths（月）</span>
+          <input v-model.number="taskForm.minWarrantyMonths" name="minWarrantyMonths" type="number" min="0" step="1" />
+        </label>
+        <label class="field">
+          <span>preference（固定）</span>
+          <input :value="taskForm.preference" name="preference" readonly aria-readonly="true" />
+        </label>
+        <label class="field wide">
+          <span>requirementText（1—4000 字符）</span>
+          <textarea v-model="taskForm.requirementText" name="requirementText" rows="2"></textarea>
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" :disabled="taskBusy">创建 Task</button>
+          <button type="button" class="btn" :disabled="taskBusy" @click="onQueryTask">按 taskId 查询已有任务</button>
+        </div>
+      </form>
+      <p class="hint">
+        金额单位为分，当前预算上限 <span class="mono">{{ budgetPreview }}</span>。创建或查询成功后，taskId 自动带入下方 Run 表单；同 taskId 不同输入会返回 IDEMPOTENCY_CONFLICT。
+      </p>
+      <p v-if="taskError" class="banner banner-error" role="alert">{{ taskError }}</p>
+      <div v-if="taskBusy && !task" class="skeleton-stack section-block" aria-busy="true" aria-label="任务加载中">
+        <div class="skeleton"></div>
+      </div>
+      <div v-else-if="task" class="section-block">
+        <div class="section-head">
+          <h3>任务信息</h3>
+          <span class="hint-inline">schemaVersion {{ task.schemaVersion }}</span>
+        </div>
+        <dl class="kv">
+          <div v-for="item in taskKvItems" :key="item.k">
+            <dt>{{ item.k }}</dt>
+            <dd>{{ item.v }}</dd>
+          </div>
+        </dl>
+        <p class="requirement">需求：{{ task.requirementText }}</p>
+      </div>
+      <p v-else class="empty-note">尚未创建或查询 Task。填写默认值后点“创建 Task”，或输入已有 taskId 查询。</p>
+    </div>
+
+    <div class="card">
+      <h2>2. 启动 / 恢复 Run</h2>
       <form class="form-row" @submit.prevent="onSubmit">
         <label class="field">
           <span>taskId（必填）</span>
-          <input v-model="taskIdInput" name="taskId" placeholder="如 demo01_task" autocomplete="off" />
+          <input v-model="taskIdInput" name="runTaskId" placeholder="如 demo01_task" autocomplete="off" />
         </label>
         <label class="field">
           <span>runId（留空自动生成）</span>
@@ -301,11 +617,13 @@ onUnmounted(() => {
           <button type="button" class="btn" :disabled="busy || !savedIds" @click="onRestore">按保存的 ID 恢复</button>
         </template>
       </form>
-      <p v-if="savedIds" class="hint">
-        已保存{{ savedTag }}：<span class="mono">runId={{ savedIds.runId }}</span>，<span class="mono">taskId={{ savedIds.taskId }}</span>
-        <button type="button" class="btn-link" @click="clearSession">清除</button>
+      <p v-if="savedIds || session.taskId || session.planId" class="hint">
+        <template v-if="savedIds">已保存{{ savedTag }}：<span class="mono">runId={{ savedIds.runId }}</span>，<span class="mono">taskId={{ savedIds.taskId }}</span>。</template>
+        <template v-if="session.taskId">最近 Task：<span class="mono">{{ session.taskId }}</span>。</template>
+        <template v-if="session.planId">最近 Plan：<span class="mono">{{ session.planId }}</span>。</template>
+        <button type="button" class="btn-link" @click="onClearSession">清除保存的 ID</button>
       </p>
-      <p v-else class="hint">尚无保存的 Run。启动或恢复查询成功后会记录 runId，页面刷新后可按原 ID 恢复。</p>
+      <p v-else class="hint">尚无保存的 ID。创建 Task、启动 Run 或查询方案成功后会记录原 ID，页面刷新后按原 ID 恢复。</p>
     </div>
 
     <p v-if="!USE_MOCK && lastMetaMode === 'mock'" class="hint">
@@ -330,9 +648,10 @@ onUnmounted(() => {
 
     <div v-if="run" class="card">
       <div class="card-head">
-        <h2>运行状态</h2>
+        <h2>Run 状态</h2>
         <div class="actions">
           <StatusBadge :status="run.status" />
+          <button v-if="run.planId" type="button" class="btn" :disabled="planBusy" @click="onOpenRunPlan">查看方案</button>
           <button type="button" class="btn" :disabled="busy" @click="refreshRun(run.runId)">刷新</button>
           <button
             v-if="USE_MOCK && run.status === 'WaitingApproval'"
@@ -360,17 +679,64 @@ onUnmounted(() => {
       </p>
     </div>
     <div v-else-if="!busy && !errorMsg" class="card">
-      <h2>运行状态</h2>
-      <p class="empty-note">尚未启动 Run。输入 taskId 后点击“启动 Run”。</p>
+      <h2>Run 状态</h2>
+      <p class="empty-note">尚未启动 Run。先在上方创建或查询 Task，再输入 taskId 点击“启动 Run”。</p>
     </div>
     <div v-else-if="busy && !run" class="card" aria-busy="true" aria-label="加载中">
-      <h2>运行状态</h2>
+      <h2>Run 状态</h2>
       <div class="skeleton-stack" style="margin-top: 12px">
         <div class="skeleton"></div>
       </div>
     </div>
 
     <RunTraces v-if="run" :run-id="run.runId" :items="traces" :loading="tracesLoading" />
+
+    <div class="card">
+      <div class="card-head">
+        <h2>3. 查看 Plan（方案）</h2>
+        <button v-if="run && run.planId" type="button" class="btn" :disabled="planBusy" @click="onOpenRunPlan">
+          查看当前 Run 的方案
+        </button>
+      </div>
+      <form class="form-row" @submit.prevent="onQueryPlan">
+        <label class="field">
+          <span>planId（必填）</span>
+          <input v-model="planIdInput" name="planId" autocomplete="off" placeholder="Run 等待审批后返回的 planId" />
+        </label>
+        <button type="submit" class="btn btn-primary" :disabled="planBusy">查询方案</button>
+      </form>
+      <p v-if="run && run.planId" class="hint">
+        当前 Run 返回 <span class="mono">planId={{ run.planId }}</span>，状态 <span class="mono">{{ run.status }}</span>。方案查询只读：不审批、不发证、不消费。
+      </p>
+      <p v-else class="hint">Run 进入 WaitingApproval 并返回 planId 后可点上方按钮查看；也支持手工输入已知 planId。</p>
+      <p v-if="planError" class="banner banner-error" role="alert">{{ planError }}</p>
+      <div v-if="planBusy && !plan" class="skeleton-stack section-block" aria-busy="true" aria-label="方案加载中">
+        <div class="skeleton"></div>
+      </div>
+      <div v-else-if="plan" class="section-block">
+        <div class="plan-summary">
+          <span class="plan-amount">{{ money(plan.planSnapshot.amount) }}</span>
+          <span class="badge" :class="plan.status === 'Approved' ? 'tone-completed' : 'tone-waiting'">{{ plan.status }}</span>
+          <span class="hint-inline">
+            选中报价 {{ plan.planSnapshot.quoteId }} @ {{ plan.planSnapshot.quoteVersion }} · {{ plan.planSnapshot.supplierId }}
+          </span>
+        </div>
+        <dl class="kv">
+          <div v-for="item in planKvItems" :key="item.k">
+            <dt>{{ item.k }}</dt>
+            <dd>{{ item.v }}</dd>
+          </div>
+        </dl>
+        <p class="requirement">说明：{{ plan.rationale }}</p>
+        <div class="chip-row">
+          <span v-for="ref in plan.quoteRefs" :key="`${ref.quoteId}@${ref.quoteVersion}`" class="chip">{{ ref.quoteId }}@{{ ref.quoteVersion }}</span>
+        </div>
+        <p class="hint">
+          quoteRefs 为本次比较的报价版本（{{ plan.quoteRefs.length }} 条）。mock 方案不代表链上审批或发证结果。
+        </p>
+      </div>
+      <p v-else class="empty-note">尚未查询方案。方案状态、选中报价与金额会显示在这里。</p>
+    </div>
   </section>
 </template>
 

@@ -1,6 +1,6 @@
 # 链证 ChainPermit 前端操作台（web/）
 
-8 号 qz · Vue 3 + Vite + TypeScript 三角色操作台。当前为**首轮 mock 交付**：主管 AI Run 全流程可用，供应商与审计为页面骨架。接口行为以[统一接口契约](../docs/api-contract.md) A1–A3、A7 为准，不自行改字段。
+8 号 qz · Vue 3 + Vite + TypeScript 三角色操作台。当前为 **D3–5 mock 交付**：主管页可完成“创建/查询 Task → 启动/恢复 AI Run → 查看 Plan”，供应商与审计仍为页面骨架。接口行为以[统一接口契约](../docs/api-contract.md) A1–A4、A7 为准，不自行改字段。
 
 ## 安装与运行
 
@@ -30,28 +30,50 @@ npm.cmd run preview  # 预览构建产物
 
 ## mock 模式行为
 
-- 所有响应标注 `meta:{mode:"mock"}`，顶栏显示“mock 模式”徽标；不伪造链上 `VALID`。
+- 所有响应标注 `meta:{mode:"mock"}`，顶栏显示“mock 模式”徽标；Task 卡另有“默认值来自共享 fixture”标签；不伪造链上 `VALID`。
+- Task（A4）：`POST /api/v1/tasks` 链下创建，`GET /api/v1/tasks/:taskId` 查询；表单字段与 `TaskInput` 一致（金额单位为分，`preference` 固定 `FASTEST_DELIVERY`），身份由服务端按会话绑定，前端不提交。mock 默认值取共享 fixture（`demo01_task` / `demo01_grant` / `keyboard` / 10 件 / 200000 分 / 3 天 / 24 个月）。同 `taskId` 同输入返回原 Task（`replayed`），不同输入返回 409 `IDEMPOTENCY_CONFLICT`；查询不存在的 Task 返回 404 `NOT_FOUND`。创建或查询成功后展示任务关键字段，并把 `taskId` 带入 Run 表单。
+- Plan（A4）：Run 进入 `WaitingApproval` 且返回 `planId` 后，Run 卡出现“查看方案”入口，Run 表单下方同步预填 `planId`；也可手工输入 `planId` 查询。方案卡展示 `status`、选中报价与版本、`supplierId`、数量、单价、总额、交期、保修、`planHash`、说明与 `quoteRefs`。方案查询只读：不审批、不发证、不消费。
+- mock 的 Task / Plan 保存在 `localStorage`（`chainpermit.mock.procurement.v1`）；Run 进入等待审批时生成 mock Plan，`planId` 与 `planHash` 沿用 6 号服务的算法（B2.4 有序数组 SHA-256），但只是本地演示数据，不代表链上审批或发证。`demo01` 默认快照的 `planHash` 与共享 fixture 一致；改编号或数量会重算。
 - 启动 Run：`Running` → 约 1.2 秒后推进为 `WaitingApproval`。状态推进按 `createdAt` 在查询时补算（不依赖页面定时器），`Running` 中刷新或恢复查询也能自动补上推进；页面在 `Running` 期间每 2 秒自动轮询状态与轨迹，轮询连续失败会提示“显示的可能是上次成功查询的结果”。
 - 发送启动请求前即保存“未确认的启动尝试”（原 `runId` / `taskId`），并写回输入框：响应丢失或结果待查时按原 ID 恢复；存在未确认尝试时不得换号启动其他任务（页面会提示先“按保存的 ID 恢复”），重试 POST 也只能复用原 `runId` / `taskId`。此时表单主按钮为“按保存的 ID 恢复”（提交按钮，输入框回车同样只做**按原 ID 查询 GET**），“按原参数重试”（重发 POST）为次要按钮，须显式点击。结果未知（网络错误 / 202）保留尝试；仅当本次请求是该尝试的首次发送时，400（明确拒绝）或 503（确定未发送）丢弃尝试且不覆盖已确认记录；对更早的未知结果做同参数重试得到 400 / 503 不清除该尝试（重试失败不能证明首次未生效）；409 `IDEMPOTENCY_CONFLICT`（编号已绑定不同输入）无论第几次都丢弃本次尝试。
 - 确认不依赖临时待查横幅：任何一次按 `runId` + `taskId` 成功取到该 Run（启动响应、待查横幅查询、刷新或离页后自动恢复）都会把匹配的尝试转为已确认记录并清除尝试；待查横幅只对本次尝试的 `runId` 查询。404 只表示“当前查询未查到”（可能尚未持久化），不清除未确认尝试，可稍后继续按原 ID 查询或按原参数重试。响应的 `runId` 与请求不一致时不采纳该响应：不更新页面、不加载轨迹、不确认尝试。
 - `demo02_task`（任意 runId）触发 503 / `DEPENDENCY_UNAVAILABLE` 样例，页面显示错误横幅并保留原 ID。
 - 同 `runId` 再次启动返回原 Run（`replayed`）；同 `runId` 不同 `taskId` 报 409 / `IDEMPOTENCY_CONFLICT`。
-- `WaitingApproval` 时出现“模拟审批通过（mock）”按钮，点击后推进到 `Completed` 并补全审批、发证、消费轨迹（仅 mock，真实审批由主管在采购服务操作）。
-- Run 状态保存在浏览器 `localStorage`（`chainpermit.mock.runs.v1`），刷新后按原 `runId` 恢复查询。清除演示数据可删除该键与 `chainpermit.supervisor.session.v1`。
+- `WaitingApproval` 时出现“模拟审批通过（mock）”按钮，点击后推进到 `Completed` 并补全审批、发证、消费轨迹（仅 mock，真实审批由主管在采购服务操作）。已加载的 mock Plan 会同步为 `Approved` 并补上 `approvalId` / `permitId`，仅用于演示，不代表链上审批。
+- Task / Run / Plan 的最近业务 ID 保存在浏览器 `localStorage`（`chainpermit.supervisor.session.v1` 保存 `taskId`、`runId`、`planId` 与未确认尝试；`chainpermit.mock.runs.v1`、`chainpermit.mock.procurement.v1` 保存 mock 数据），刷新后分别按原 ID 恢复查询。清除演示数据可删除这些键，或点页面“清除保存的 ID”。
 - real 模式下，若 AI 服务响应带 `meta.mode=mock`，主管页会提示“后端运行在 mock 模式”；`/health` 不携带令牌（契约 A1）。健康检查失败时明确显示不可达或 HTTP 状态；服务返回 503 关键依赖故障（A8 允许携带 `data`）时，展示服务返回的依赖明细并提示错误，不用本地样例冒充服务结果。
 
 ## 复验步骤（mock）
 
-1. `npm.cmd run dev` 后打开 `http://localhost:5173/supervisor`，确认顶栏“mock 模式”。
-2. 空 `taskId` 点“启动 Run”，应显示 `INVALID_ARGUMENT` 字段错误。
-3. 输入 `taskId=demo01_task`（`runId` 可留空自动生成），点“启动 Run”：状态从“运行中”自动轮询到“等待审批”，轨迹出现 SearchProducts / GetQuote / SubmitPlan。
-4. 按 F5 刷新：页面按保存的原 `runId` 恢复“等待审批”状态；也可点“按保存的 ID 恢复”。
-5. 点“模拟审批通过（mock）”：状态到“已完成”，`approvalId` / `permitId` / `requestId` / `executionId` 补全，轨迹共 5 条。
-6. 输入 `taskId=demo02_task`、新 `runId` 启动：显示 `DEPENDENCY_UNAVAILABLE` 错误，原 ID 保留。
-7. 用已有 `runId` + 不同 `taskId` 启动：显示 `IDEMPOTENCY_CONFLICT`。
-8. 切到“供应商”“审计”：骨架页 + 健康检查（mock 返回 `NOT_CONFIGURED` 依赖，不代表账本可用）。
+1. `npm.cmd run dev` 后打开 `http://localhost:5173/supervisor`，确认顶栏“mock 模式”和三个卡片：`1. 创建 / 查询 Task`、`2. 启动 / 恢复 Run`、`3. 查看 Plan（方案）`。
+2. 保持默认值（`demo01_task` / `demo01_grant` / `keyboard` / 10 件 / 200000 分 / 3 天 / 24 个月），点“创建 Task”：显示任务信息（含 `2000.00 元（200000 分）`），Run 表单的 `taskId` 自动带入 `demo01_task`。
+3. 把 `taskId` 改成 `demo_unknown_task` 点“按 taskId 查询已有任务”：显示 `NOT_FOUND（HTTP 404）` 与“未查到该 Task”；改成 `bad id!` 再查：显示 `INVALID_ARGUMENT`。改回 `demo01_task` 可再次查询到任务。
+4. Run 表单的 `runId` 可留空自动生成（或填 `run_ui_flow_01`），点“启动 Run”：状态从“运行中”自动轮询到“等待审批”，轨迹出现 SearchProducts / GetQuote / SubmitPlan，Run 返回 `planId`，Run 卡出现“查看方案”。
+5. 点“查看方案”：方案卡显示 `PendingApproval`、`quote_C` @ `v1`、`supplier_01`、`1900.00 元（190000 分）`、`planHash` 与 4 条 `quoteRefs`。
+6. 按 F5 刷新：按保存的原 `taskId` / `runId` / `planId` 恢复任务、Run（等待审批）与方案；恢复期间只发 GET，不重新启动 Run。
+7. 手工把方案 `planId` 改成 `plan_missing_404` 点“查询方案”：显示 `NOT_FOUND（HTTP 404）` 与“未查到该方案”；改成 `bad plan!`：显示 `INVALID_ARGUMENT`。改回原 `planId` 可重新查询。
+8. 把 Task 表单数量改为 11 再点“创建 Task”：同 `taskId` 不同输入返回 `IDEMPOTENCY_CONFLICT（HTTP 409）`。
+9. 输入 `taskId=demo02_task`、新 `runId` 启动：显示 `DEPENDENCY_UNAVAILABLE` 错误并保留原 ID；用已有 `runId` + 不同 `taskId` 启动：显示 `IDEMPOTENCY_CONFLICT`。
+10. 在“等待审批”时点“模拟审批通过（mock）”：Run 到“已完成”，轨迹共 5 条；已加载的 mock 方案同步为 `Approved`（仅演示，真实审批与发证尚未接入）。
+11. 切到“供应商”“审计”：骨架页 + 健康检查（mock 返回 `NOT_CONFIGURED` 依赖，不代表账本可用）。
 
-## 本轮验证记录（2026-12-15，mock）
+> 待查（202/COMMIT_TIMEOUT）时的 GET 语义在 mock 中无法触发，用下方 real 模式 + HTTP 替身回归验证：待查时主操作和回车只发 GET，显式“按原参数重试”才重发 POST 且复用原参数。
+
+## 本轮验证记录（2026-12-16，D3–5）
+
+- `cd web; npm.cmd run build`：vue-tsc 类型检查与 vite 构建通过（Node v24.16.0、npm 11.13.0）。
+- 前端 mock + Edge headless/CDP：18/18 断言通过。覆盖三段流程与 mock 徽标、fixture 默认值、创建 Task 与 `taskId` 带入、查询不存在/非法 Task、Run 到 `WaitingApproval` 并返回 `planId`、查看方案（报价/金额/状态/4 条 `quoteRefs`）、长 ID `break-all`、刷新恢复 Task+Run+Plan、`IDEMPOTENCY_CONFLICT`、不存在/非法 Plan、mock 模式零 `/api/v1` 请求、无 JS 异常。
+- 服务 mock 配置 + real 模式页面：19/19 断言通过。启动方式（临时端口/临时 SQLite/随机令牌，不写本地 `.env`）：
+  - 采购：`SERVICE_MODE=mock`、`MOCK_READ_MODEL_PATH=services/procurement/fixtures/plan-read-model.example.json`、`DEFAULT_AGENT_ALIAS=orgp-agent-01`、`AUTH_SESSIONS_JSON` 含主管与 agent（`mock:` 身份）。
+  - 供应商：`SERVICE_MODE=mock` + 三个随机令牌。
+  - AI：`SERVICE_MODE=mock`、`MODEL_MODE=mock`、`POLL_INTERVAL_MS=300`，指向上述采购/供应商地址，不调用 DeepSeek。
+  - 页面：`VITE_USE_MOCK=false`，`VITE_PROCUREMENT_BASE_URL` / `VITE_AGENT_BASE_URL` / `VITE_SUPERVISOR_TOKEN` 指向上述实例。
+  - 结果：页面创建 Task（POST 200）→ 启动 Run（POST 200）→ 等待审批 → 查看方案（GET `/plans/:planId`，`PendingApproval`、`quote_C`、190000 分、`planHash` 与 fixture `da255b…` 一致）→ 刷新后按原 ID 恢复；整个页面流程（含刷新）只发送 1 次 `POST /api/v1/runs`。直接 HTTP 复验：Task 重放 `replayed`、不同输入 409、未知 Task/Plan 404、Run 重放 `replayed`、轨迹含 SearchProducts / GetQuote / SubmitPlan。
+- real 模式 + HTTP 替身（202 待查回归）：10/10 断言通过。启动得到 202 后显示 `operationId`；输入框回车只发 GET（POST 仍为 1 次）；点“按原参数重试”才发第 2 次 POST，两次请求体完全一致；替身恢复 200 后按原 ID GET 确认并清除待查横幅；方案查询只发 GET；刷新恢复不重发启动请求。
+- 服务端环境说明：本机仅有 Node v24.16.0，`services/*` 的 `engines` 声明为 `>=22.13 <23`，`npm.cmd ci` 给出 EBADENGINE 警告但构建与本次 mock 联调均通过；正式验收仍按各服务 README 使用 Node 22。
+- 契约核对：A3/A4/A7 的路径、封套、Task/Plan 字段与当前实现一致，未发现需 1 号裁决的冲突。Task 响应不含所属主管/agent 字段（A4 由会话绑定），页面不展示身份；Plan 只能在 agent 提交后按 `planId` 查询，页面不构造 `planId`。
+
+## 历史验证记录（2026-12-15，首轮 mock）
 
 - `npm.cmd run build`：vue-tsc 类型检查与 vite 构建通过。
 - Edge headless + CDP 实测 16 项断言全部通过：页面骨架与 mock 徽标、空输入字段错误、启动 Run（含“`Running` 中立即刷新后按原 `runId` 恢复并补算推进”回归）、轨迹内容、等待审批中再次刷新恢复、模拟审批至已完成、503 依赖故障、幂等冲突、供应商/审计骨架与健康检查、浏览器控制台无错误。
@@ -65,14 +87,16 @@ npm.cmd run preview  # 预览构建产物
 
 ## 页面结构
 
-- `src/views/SupervisorView.vue`：主管 AI Run（启动 / 恢复 / 状态 / 轨迹 / mock 审批）。
+- `src/views/SupervisorView.vue`：主管页，含 Task 创建/查询、AI Run 启动/恢复/状态/轨迹、Plan 查询与 mock 审批。
 - `src/views/SupplierView.vue`、`src/views/AuditView.vue`：本轮骨架，含服务配置、健康检查与待联调清单。
-- `src/api/`：契约类型（`types.ts`）、mock 适配器（`mockAgent.ts`）、真实 HTTP 客户端（`client.ts`）、健康检查（`health.ts`）。
+- `src/api/`：契约类型（`types.ts`）、公共封套（`http.ts`）、AI 服务 mock 与真实客户端（`mockAgent.ts` / `client.ts`）、采购服务 mock 与真实客户端（`mockProcurement.ts` / `procurement.ts`）、健康检查（`health.ts`）。
+- `src/stores/session.ts`：保存最近 `taskId` / `runId` / `planId` 与未确认启动尝试，刷新后按原 ID 恢复。
 - `src/components/`：状态徽标、轨迹时间线；`src/styles/main.css`：三角色统一样式令牌。
 
 ## 待联调与已知限制
 
-- 真实服务联调（D6—8）：`VITE_USE_MOCK=false` + 各服务 BASE_URL 与会话令牌就绪后，验证 Task / Grant / Plan 接入、审批发证与 `202` 待查轮询按原 `operationId` 恢复。
-- 供应商、审计业务页面为骨架，待 5 号、7 号接口样例就绪后按契约 A5 / A6 填充。
-- 主管页的 Task 列表、Grant 与 Plan 查询、人工审批入口按节点要求在后续轮次接入，本轮仅覆盖 AI Run。
+- 真实服务联调（D6—8）：需要采购、供应商、AI 服务可达地址，与采购 `AUTH_SESSIONS_JSON` 匹配的主管令牌，以及各服务的 `CORS_ALLOWED_ORIGINS`。本轮仅用各服务自身的 mock 配置验证 HTTP 路径，未接真实 Fabric 与真实模型。
+- 采购的 Grant 创建/查询、审批、发证与消费尚未接入页面；本轮到 Plan 查询为止。真实审批需在采购服务确认链上 `VALID` 后刷新 Plan，页面不会把待查当作成功。
 - mock 的“模拟审批通过”仅用于演示闭环，真实流程中审批与发证由主管在采购服务触发。
+- 供应商、审计业务页面为骨架，待 5 号、7 号接口样例就绪后按契约 A5 / A6 填充。
+- Task 列表、Grant 表单与审批入口按节点要求在后续轮次接入。
