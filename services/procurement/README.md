@@ -4,6 +4,8 @@
 
 2026-12-16已完成采购端接口缺口核查、测试基线恢复及OrgP连接配置和独立签名器：[逐项实现清单](IMPLEMENTATION-CHECKLIST.md)。本目录`.node-version`记录验证版本22.13.1，未更改全局Node。复验命令和结果统一在本文第7节维护。
 
+第10项交付入口：[采购端交付与联调说明](HANDOFF.md)。包含独立运行包、按角色调用工具、非AI采购冒烟及原前缀续跑方式。命令均在本目录执行。
+
 ## 1. 已实现与边界
 
 | 能力 | 当前状态 |
@@ -140,12 +142,14 @@ Invoke-RestMethod http://127.0.0.1:3101/health
 | POST /api/v1/executions | 绑定agent；提交与原requestId恢复 |
 | GET /api/v1/executions/by-request/:requestId | 原agent作用域，优先恢复路径 |
 | GET /api/v1/executions/:executionId、/api/v1/orders/:orderId | 所属主管/agent，交叉核对关联记录 |
+| POST /api/v1/orders/:orderId/evidence | 所属主管，先保存原始字节与摘要再登记 |
+| GET /api/v1/evidence/:evidenceId/content | 所属主管/agent，核对本地完整性及链上登记 |
 
 同ID同不可变输入返回replayed=true，不同输入409，跨任务查询404。quoteRefs顺序不影响幂等；改变rationale也须使用新planId。已存Plan重试直接返回原结果，不因依赖离线而创建第二份方案；这不意味着当前Grant仍有效，执行仍须链上重新检查。
 
 没有公开Operation创建接口；Operation由业务写接口内部创建，不接受调用方自报VALID或txId。
 
-其余链上采购路由已按契约预留：错误角色403，正确角色503/DEPENDENCY_UNAVAILABLE；它们不是已完成的链上业务实现。未知路由404、无效会话401、非法ID/JSON/query400、超过请求上限413。响应统一封套，mock附`meta.mode=mock`。
+以上采购路由均已实现；mock或未接通真实依赖时，链上写返回503/DEPENDENCY_UNAVAILABLE。未知路由404、无效会话401、非法ID/JSON/query400、超过请求上限413。响应统一封套，mock附`meta.mode=mock`。
 
 ### 本地只读mock联调
 
@@ -181,6 +185,10 @@ src/
   routes/         Task/Plan、Grant、审批凭证及执行订单HTTP处理器
 scripts/
   setup-dev.mjs   本地随机mock凭据初始化
+  client.mjs      读取本地会话、按角色调用HTTP；禁止重定向
+  smoke.mjs       非AI采购冒烟、最终状态核对和原前缀续跑
+  delivery.mjs    明确文件清单打包、锁定依赖及SHA-256
+  verify-delivery.mjs 新目录解包、安装、启动与重启持久化验证
 test/            配置、接口、仓储、真实进程重启测试
 ```
 
@@ -241,4 +249,20 @@ npm.cmd exec --yes --package=node@22.13.1 --cache "$env:TEMP/chainpermit-npm-cac
 
 提交失败保留原件。UNKNOWN按原txId追查；重启后的后台只查询和核验，不重新登记。确认VALID后，原始输入、链上登记和本地字节均匹配才完成恢复；缺件或损坏保留待修复诊断。已知未广播错误可显式同输入重试；INVALID仅允许原有冲突白名单重试。落盘后尚未创建Operation即中断时，可显式重传同一文件继续登记。
 
-新增7项测试覆盖二进制及空文件、并发幂等、严格解码、5/8 MiB边界、角色门禁和冲突、广播前原件持久化、UNKNOWN重启恢复、INVALID受控重试、文件缺失与篡改及链上摘要不符。已移除两条占位处理器，消费与证据测试共用审批及发证准备流程。下一项为第10项：采购端交付包、调用脚本和启动/联调说明。
+新增7项测试覆盖二进制及空文件、并发幂等、严格解码、5/8 MiB边界、角色门禁和冲突、广播前原件持久化、UNKNOWN重启恢复、INVALID受控重试、文件缺失与篡改及链上摘要不符。已移除两条占位处理器，消费与证据测试共用审批及发证准备流程。
+
+## 9. 采购端交付包（第10项）
+
+```powershell
+npm.cmd run delivery
+npm.cmd run verify:delivery
+npm.cmd run call -- supervisor GET /health
+# 仅在真实配置和health通过后，以新前缀运行；会写入账本。
+npm.cmd run smoke -- lpq_20261216_a01
+```
+
+运行包生成到被Git忽略的data/delivery；凭据、数据库和冒烟记录不入包。源码scripts/delivery.mjs维护打包清单，独立包使用npm-shrinkwrap.json锁定生产依赖，可在无源码目录中安装运行。启动顺序、请求文件使用、HTTP退出码、UNKNOWN处理、跨成员配置、备份及诊断说明统一在[HANDOFF](HANDOFF.md)。
+
+第10项新增4项交付测试：完整HTTP采购冒烟与重放、独立脚本进程中UNKNOWN后重启续跑、角色会话和重定向拒绝、mock环境拒绝真实冒烟。原有51项与新增4项均已通过（共55项）；类型、格式及编译检查通过。测试使用临时TLS/protobuf端点和证书，不产生团队Fabric区块。
+
+2026-12-16在Node 22.13.1下执行delivery及verify:delivery，返回DELIVERY_PACKED及DELIVERY_RUNTIME_OK：包摘要和文件清单校验、新目录安装锁定生产依赖、独立包mock健康、包内CLI鉴权创建Task、重启后读回均通过。打包及验证临时目录已清理，data/delivery只保留tgz和.sha256。该记录不代表真实Fabric预跑通过。
