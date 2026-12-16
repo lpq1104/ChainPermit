@@ -2,6 +2,8 @@
 
 负责人：1号lpq。代码路径：`services/procurement/`。接口依据：[统一接口契约](../../docs/api-contract.md)。当前已完成第一批基础设施和第二批Task/Plan输入流程，尚未接入真实Fabric及完整采购业务闭环。
 
+2026-12-16已完成采购端接口缺口核查和测试基线复验：[逐项实现清单](IMPLEMENTATION-CHECKLIST.md)、[Node 22复验命令与19项测试结果](BASELINE.md)。本目录`.node-version`记录本次验证版本22.13.1，未更改全局Node。
+
 ## 1. 已实现与边界
 
 | 能力 | 当前状态 |
@@ -128,7 +130,7 @@ SQLite迁移v2新增mock/real模式绑定和不可变输入触发器；迁移v1�
 
 审批仓储reserve将Operation及planId→approvalId关联放在同一SQLite事务中；冲突全部回滚。它只用于后续提交前的预留，不会把Plan改成Approved，也不会暴露未确认approvalId。operationId仅在待查时返回。
 
-3号尚未交付共享摘要实现，目前domain/inputs.ts的planDigest是契约兼容入口，并用共享fixture验证一致；第三批接共享函数时只替换该入口，不改算法或共享目录。
+3/4号链码及共享摘要实现现已交付。目前domain/inputs.ts的planDigest仍是契约兼容入口，并用共享fixture验证一致；第三批接共享函数时只替换该入口，不改算法或共享目录。
 
 ## 6. Operation恢复规则
 
