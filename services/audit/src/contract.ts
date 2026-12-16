@@ -46,16 +46,21 @@ export const orderSchema = z.object({
   supplierConfirmation: z.object({ confirmationId: id, supplierIdentity: text, confirmTxId: text }).nullable(),
 }).refine(o => (o.status === "Confirmed") === (o.supplierConfirmation !== null)
   && o.supplierId === o.planSnapshot.supplierId && o.amount === o.planSnapshot.amount
-  && o.planHash === planDigest(o.planSnapshot));
+  && o.planHash === planDigest(o.planSnapshot)
+  && o.orderId === "o_" + digest(["CP_ORDER_V1", o.executionId])
+  && (!o.supplierConfirmation || (
+    o.supplierConfirmation.confirmationId === "c_" + createHash("sha256").update(o.orderId).digest("hex")
+    && o.supplierConfirmation.confirmTxId === o.lastTxId)));
 export const executionSchema = z.object({
   ...revision, executionId: id, orderId: id, requestId: id, callerIdentity: text,
   payloadHash: hash, permitId: id, grantId: id, approvalId: id, planHash: hash, consumeTxId: text,
-});
+}).refine(e => e.executionId === "e_" + digest(["CP_EXEC_V1", e.callerIdentity, e.requestId])
+  && e.createTxId === e.consumeTxId);
 export const permitSchema = z.object({
   ...revision, permitId: id, approvalId: id, grantId: id, agentIdentity: text, supplierId: id,
   action: z.literal("CREATE_ORDER"), planHash: hash, amount: positive, executionId: z.union([id, z.literal("")]),
   status: z.enum(["Active", "Consumed", "Revoked"]),
-});
+}).refine(p => p.permitId === "p_" + digest(["CP_PERMIT_V1", p.approvalId]));
 export const approvalSchema = z.object({
   ...revision, approvalId: id, grantId: id, planSnapshot: plan, planHash: hash,
   supplierId: id, amount: positive, approverIdentity: text, permitId: z.union([id, z.literal("")]),
@@ -65,7 +70,7 @@ export const grantSchema = z.object({
   ...revision, grantId: id, taskId: id, principalId: text, agentIdentity: text,
   allowedSuppliers: z.array(id), allowedActions: z.array(text), budgetLimit: positive,
   budgetUsed: nonnegative, policyVersion: z.literal("v1"), status: z.enum(["Active", "Revoked"]),
-});
+}).refine(g => g.budgetUsed <= g.budgetLimit);
 export const kinds = ["QUOTE_SNAPSHOT", "AGENT_TRACE", "EXECUTION_LOG"] as const;
 export const evidenceSchema = z.object({
   ...revision, evidenceId: id, orderId: id, kind: z.enum(kinds), sha256: hash, registrantIdentity: text,

@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
 import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
 import { test, type TestContext } from "node:test";
-import { promisify } from "node:util";
+import { run, takeSnapshot } from "./cli-helpers.ts";
 import ledger from "../fixtures/ledger.json" with { type: "json" };
 import { localGateway } from "./local-gateway.ts";
 
@@ -12,20 +10,8 @@ const original = "fixtures/original/quote.json";
 const changed = "fixtures/changed/quote.json";
 const mock = { SERVICE_MODE: "mock", MOCK_SCENARIO: "normal" };
 
-async function run(env: NodeJS.ProcessEnv, name: string, ...args: string[]) {
-  const { stdout } = await promisify(execFile)(process.execPath, ["--import", "tsx", "src/" + name + ".ts", ...args],
-    { env: { ...process.env, ...env }, timeout: 20000 });
-  return stdout.trim();
-}
-
-async function capture(t: TestContext, env: NodeJS.ProcessEnv, file?: string) {
-  const path = await run(env, "snapshot", orderId, "--evidence", evidenceId, ...file ? ["--file", file] : []);
-  assert.equal(dirname(path), resolve("output"));
-  assert.match(path, /(?:real|mock)-[a-f\d-]{36}\.json$/);
-  t.after(() => unlinkSync(path));
-  const text = readFileSync(path, "utf8");
-  assert.doesNotMatch(text, /contentBase64|BEGIN PRIVATE|AUDITOR_TOKEN|Authorization/);
-  return { path, report: JSON.parse(text) };
+function capture(t: TestContext, env: NodeJS.ProcessEnv, file?: string) {
+  return takeSnapshot(t, env, orderId, evidenceId, file);
 }
 
 test("两次相同订单独立导出可复查，同一文件重用或核验不同均失败", async t => {
@@ -39,6 +25,8 @@ test("两次相同订单独立导出可复查，同一文件重用或核验不�
   const result = JSON.parse(await run(mock, "compare", before.path, after.path));
   assert.equal(result.same, true);
   assert.deepEqual(result.changed, []);
+  await assert.rejects(run(mock, "compare", before.path, after.path, "--offline"),
+    { code: 1, stdout: /"offlineReady":false/ });
   await assert.rejects(run(mock, "compare", before.path, before.path), { code: 1 });
   await assert.rejects(run(mock, "compare", before.path, tampered.path),
     { code: 1, stdout: /"changed":\["verification"\]/ });
@@ -87,6 +75,7 @@ test("临时 TLS 端点覆盖两级自检与指定订单导出，脱敏检查后
   assert.doesNotMatch(identity, /LEDGER_OK/);
   assert.match(await run(env, "check", "ledger"), /LEDGER_OK/);
   assert.match(await run(env, "check", "grant", ledger.grant.grantId), /GRANT_OK.*"historyCount":2/);
+  assert.match(await run(env, "check", "order", orderId), /ORDER_TRACE.*"Order":2.*\r?\nORDER_OK/);
   const live = await capture(t, env, original);
   assert.equal(live.report.meta.mode, "real");
   assert.equal(live.report.data.source.peerAlias, "peer.test.invalid");
@@ -94,4 +83,22 @@ test("临时 TLS 端点覆盖两级自检与指定订单导出，脱敏检查后
   assert.equal(live.report.data.history.length, 5);
   const local = await capture(t, mock, original);
   await assert.rejects(run(env, "compare", local.path, live.path), { code: 1 });
+});
+
+test("停服复查要求时间有序、已确认、五类历史齐全且原件与登记摘要一致", async t => {
+  const { env } = await localGateway(t);
+  const a = await capture(t, env, original);
+  const b = await capture(t, env, original);
+  const compare = (left: string, right: string) => run(env, "compare", left, right, "--offline");
+  const reject = { code: 1, stdout: /"offlineReady":false/ };
+  assert.equal(JSON.parse(await compare(a.path, b.path)).offlineReady, true);
+  await assert.rejects(compare(b.path, a.path), reject);
+  for (const report of [a, b]) {
+    report.report.verification.actualHash = "0".repeat(64);
+    writeFileSync(report.path, JSON.stringify(report.report));
+  }
+  await assert.rejects(compare(a.path, b.path), reject);
+  const missing1 = await capture(t, env);
+  const missing2 = await capture(t, env);
+  await assert.rejects(compare(missing1.path, missing2.path), reject);
 });
