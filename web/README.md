@@ -62,13 +62,14 @@ npm.cmd run preview  # 预览构建产物
 
 ## 浏览器回归（`test:ui`）
 
-`npm.cmd run test:ui` 依次构建 real / mock 两种产物，再用 Edge headless（CDP）驱动真实页面，覆盖：
+`npm.cmd run test:ui` 先用测试专用配置构建（`vue-tsc -b` + `vite build --config test/ui/vite.test.config.mjs`），再用 Edge headless（CDP）驱动真实页面：
 
-- real 模式 + HTTP 替身：202 待查显示原 `operationId`；待查时真实 Enter 只发原 ID GET；刷新不重发启动 POST 并恢复待查横幅；原 Run 暂时 404 时保留尝试；恢复 200 后确认并清除。
-- real 模式 + HTTP 替身：同参数重试沿用原操作号（重试 503 后刷新仍显示，POST 计数不变）；409 明确丢弃后尝试与横幅一起清除且主按钮回到“启动 Run”；上一版本地记录自动并入尝试。
-- mock 模式：Task → Run → 只读 Plan，刷新按原 ID 恢复，零 `/api/v1` 请求。
+- **隔离**：Vite 只从临时 `envDir` 读取 `.env*`，产物写入临时目录，因此不读取 `web/.env`、不覆盖 `web/dist`；构建只注入显式测试值（本机替身地址与占位令牌）。自检会验证测试配置生效、默认服务地址未被使用、`web/dist` 未变化、静态服务拒绝目录穿越。
+- **real + HTTP 替身（202 待查）**：202 显示原 `operationId`；待查时真实 Enter 只发原 ID GET；刷新不重发启动 POST 并恢复横幅；原 Run 暂时 404 时保留尝试；恢复 200 后确认并清除。
+- **real + HTTP 替身（边界）**：同参数重试沿用原操作号（重试 503、请求在途、响应丢失后刷新仍显示）；409 丢弃本次尝试但保留上一条已确认 Run；同一待查操作返回不同 `operationId` 时保留首次记录并提示；上一版本地记录自动并入尝试。
+- **mock**：Task → Run → 只读 Plan，刷新按原 ID 恢复，零 `/api/v1` 请求。
 
-前置：`web/` 已 `npm.cmd install`；本机有 Edge/Chrome（用 `EDGE_PATH` 覆盖默认路径）；端口 4180–4182、4199、9333–9335 空闲。脚本只在本机起静态服务和 HTTP 替身，不连真实服务、不写 `.env`；构建产物写入 `dist/`（已忽略）。
+前置：`web/` 已 `npm.cmd install`；本机有 Edge/Chrome（用 `EDGE_PATH` 覆盖默认路径）；端口 4180–4183、4199、9333–9335 空闲。脚本只在本机起静态服务和 HTTP 替身，不连真实服务、不写 `.env`。
 
 ## 本轮验证记录（2026-12-16，D3–5）
 
@@ -85,7 +86,7 @@ npm.cmd run preview  # 预览构建产物
 - 环境备注：本机 mock 回归首次运行遇到一次开发服务器启动竞态（页面骨架未挂载，0/3），重跑为 18/18；真实服务 mock 回归 19/19、待查竞态 23/23 均一次通过。
 - 服务端环境说明：本机系统安装仍为 Node v24.16.0；采购与审计声明 `node >=22.13.0`，供应商与 AI 服务声明 `>=22.13 <23`，团队联调统一按 Node 22。合并 `main` 后复验改用临时便携版 Node v22.24.0（未改系统安装）：采购 55 项（51 + 4）、供应商 17 项、智能体 14 项测试全部通过；采购需先 `npm.cmd ci` 补装缺失的 Fabric SDK 依赖（`@grpc/grpc-js`、`@hyperledger/fabric-gateway`、`@fidm/x509`）。
 - 契约核对：A3/A4/A7 的路径、封套、Task/Plan 字段与当前实现一致，未发现需 1 号裁决的冲突。Task 响应不含所属主管/agent 字段（A4 由会话绑定），页面不展示身份；Plan 只能在 agent 提交后按 `planId` 查询，页面不构造 `planId`。
-- 合并 `main` 后复验（2026-12-16，Node v24.16.0）：`npm.cmd run build` 通过。临时 HTTP 替身 + Edge headless/CDP 回归 22/22：202 显示原 `operationId`、待查时真实 Enter 只发原 ID GET、刷新不重发启动 POST 且恢复待查横幅与原操作号、原 Run 暂时 404 时保留尝试、恢复 200 后确认并清除。另 16/16：同参数重试沿用原操作号（重试 503 后刷新仍显示原 `operationId`、POST 计数不变）、409 明确丢弃后尝试与横幅一起清除且主按钮回到“启动 Run”、上一版本地记录自动并入尝试。mock 流程 17/17：Task → Run → 只读 Plan、刷新按原 ID 恢复、零 `/api/v1` 请求。回归脚本放在临时目录，未入库；真实 Fabric 与真实模型仍未联调。
+- 合并 `main` 后复验（2026-12-16，Node v24.16.0）：`npm.cmd run test:ui` 通过（含 real/mock 两种测试构建与 4 项隔离自检）。real 202 待查场景 22/22：202 显示原 `operationId`、待查时真实 Enter 只发原 ID GET、刷新不重发启动 POST 且恢复待查横幅与原操作号、原 Run 暂时 404 时保留尝试、恢复 200 后确认并清除。real 边界场景 27/27：同参数重试沿用原操作号（重试 503、请求在途、响应丢失后刷新仍显示，POST 计数不变）、409 丢弃本次尝试但保留已确认 Run、同一待查操作返回不同 `operationId` 时保留首次记录并提示、上一版本地记录自动并入。mock 场景 17/17：Task → Run → 只读 Plan、刷新按原 ID 恢复、零 `/api/v1` 请求。测试构建使用临时 `envDir` / `outDir`，不读取 `web/.env`、不覆盖 `web/dist`；真实 Fabric 与真实模型仍未联调。
 
 ## 历史验证记录（2026-12-15，首轮 mock）
 

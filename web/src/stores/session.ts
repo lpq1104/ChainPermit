@@ -82,12 +82,15 @@ export function saveAttempt(ids: SavedIds) {
 }
 
 /** 收到 202 / COMMIT_TIMEOUT 时调用：把原 operationId 记在该次尝试上，刷新或同参数重试后仍可显示。
- *  只做展示追溯，不用主管会话代查 agent 专属 Operation；响应缺少操作号时保留已知值。 */
-export function recordAttemptOperation(runId: string, operationId?: string) {
+ *  只做展示追溯，不用主管会话代查 agent 专属 Operation。
+ *  返回 false 表示服务对同一待查操作返回了不同编号：保留首次记录，由调用方提示异常。 */
+export function recordAttemptOperation(runId: string, operationId?: string): boolean {
   const id = businessId(operationId)
-  if (!session.attempt || session.attempt.runId !== runId || !id) return
+  if (!session.attempt || session.attempt.runId !== runId || !id) return true
+  if (session.attempt.operationId) return session.attempt.operationId === id
   session.attempt.operationId = id
   persist()
+  return true
 }
 
 /** 启动成功、或按原 ID GET 到该 Run 后调用：runId+taskId 同时匹配才算确认。

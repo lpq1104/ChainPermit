@@ -107,7 +107,11 @@ function applyError(err: unknown, runId?: string) {
     errorMsg.value = `${err.code}（HTTP ${err.httpStatus}）：${err.message}`
     if (err.pending && runId) {
       // 结果待查：原 operationId 记在本次未确认尝试上（横幅据此展示），只能按该 ID 查询。
-      recordAttemptOperation(runId, err.operationId ?? err.recovery?.operationId)
+      // 同一待查操作应返回同一 operationId；不一致时保留首次记录并提示，不换号追溯。
+      const consistent = recordAttemptOperation(runId, err.operationId ?? err.recovery?.operationId)
+      if (!consistent) {
+        errorMsg.value += '；服务对同一待查操作返回了不同的 operationId，已保留首次记录的原操作号，请按原 ID 查询确认'
+      }
     }
     // 404 只表示“当前查询未查到”，不能证明启动未生效（可能尚未持久化或尚未生效），
     // 因此不清除未确认尝试：可稍后继续按原 ID 查询或按原参数重试。

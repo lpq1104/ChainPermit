@@ -1,4 +1,4 @@
-// 场景 3：同参数重试保留原 operationId；重试在途/失败后刷新仍可追溯；409 明确丢弃后横幅消失。
+// 场景 3：待查操作号与重试/冲突/响应丢失的边界回归。
 import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,8 +8,6 @@ import { launchEdge, makeEval, makeReport, waitFor, resolveEdge } from './cdp.mj
 const DIST = DIST_DIR
 const EDGE = resolveEdge()
 const PAGE = 'http://127.0.0.1:4182/supervisor'
-const RUN_A = 'run_retry_a'
-const RUN_B = 'run_409_b'
 const TASK_ID = 'task_retry'
 
 const report = makeReport()
@@ -29,85 +27,141 @@ const exceptions = []
 cdp.on('Runtime.exceptionThrown', (p) => exceptions.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text))
 
 const posts = () => reqs.filter((r) => r.method === 'POST' && r.url.endsWith('/api/v1/runs'))
+const runGets = (id) => reqs.filter((r) => r.method === 'GET' && r.url.endsWith(`/api/v1/runs/${id}`))
 const bodyText = () => ev('document.body.innerText')
 const setInput = (name, value) => ev(`(() => { const el = document.querySelector('input[name="${name}"]'); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('input', { bubbles: true })); return el.value })()`)
 const clickBtn = (label) => ev(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); if (!b) return 'MISSING'; b.click(); return 'OK' })()`)
+const hasBtn = (label) => ev(`[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === ${JSON.stringify(label)})`)
 const stored = () => ev(`(() => { const raw = localStorage.getItem('chainpermit.supervisor.session.v1'); return raw ? JSON.parse(raw) : null })()`)
 const hasPending = () => ev(`!!document.querySelector('.banner-pending')`)
+const pendingOps = () => ev(`[...document.querySelectorAll('.banner-pending .pending-op')].map((n) => n.textContent.trim())`)
 const mounted = () => waitFor(() => ev(`!!document.querySelector('input[name="runTaskId"]')`), { label: '主管页挂载' })
+const reset = async () => {
+  await ev('localStorage.clear()')
+  double.state.runGet = '404'
+  await cdp.send('Page.reload', { ignoreCache: true })
+  await mounted()
+}
+const startRun = async (runId) => {
+  await setInput('runTaskId', TASK_ID)
+  await setInput('runId', runId)
+  await clickBtn('启动 Run')
+}
 
 try {
   await cdp.send('Page.navigate', { url: PAGE })
   await mounted()
 
-  // ---- 案例 A：202 → 同参数重试 503 → 刷新后仍保留原操作号 ----
-  await setInput('runTaskId', TASK_ID)
-  await setInput('runId', RUN_A)
-  await clickBtn('启动 Run')
-  await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { label: '首次 202 待查横幅' })
-  report.check('A1 首次 202 展示原 operationId', (await ev(`document.querySelector('.banner-pending').innerText`)).includes('op_pending_001'))
+  // ---- A：202 → 同参数重试 503 → 刷新仍保留原操作号 → 200 确认 ----
+  const RUN_A = 'run_retry_a'
+  await startRun(RUN_A)
+  await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { label: 'A 首次 202 待查横幅' })
+  report.check('A1 首次 202 展示原 operationId', (await pendingOps()).includes('op_pending_001'))
 
   double.state.startQueue.push({ status: 503 })
   await clickBtn('按原参数重试')
-  await waitFor(() => ev(`document.body.innerText.includes('DEPENDENCY_UNAVAILABLE')`), { label: '重试 503 错误' })
+  await waitFor(() => ev(`document.body.innerText.includes('DEPENDENCY_UNAVAILABLE')`), { label: 'A 重试 503' })
   report.check('A2 重试仍为同一请求体', posts().length === 2 && posts()[0].postData === posts()[1].postData, posts().map((p) => p.postData).join(' | '))
-  report.check('A3 重试 503 后保留待查横幅与原操作号', (await hasPending()) && (await ev(`document.querySelector('.banner-pending').innerText`)).includes('op_pending_001'))
+  report.check('A3 重试 503 后保留待查横幅与原操作号', (await hasPending()) && (await pendingOps()).includes('op_pending_001'))
   const savedA = await stored()
   report.check('A4 重试后本地尝试仍带原操作号', savedA?.attempt?.runId === RUN_A && savedA?.attempt?.operationId === 'op_pending_001', JSON.stringify(savedA?.attempt))
 
   await cdp.send('Page.reload', { ignoreCache: true })
   await mounted()
-  await waitFor(() => ev(`document.body.innerText.includes('NOT_FOUND')`), { timeout: 8000, label: '刷新后 404 提示' })
-  const reloadText = await bodyText()
-  report.check('A5 重试后刷新仍显示原 operationId', reloadText.includes('op_pending_001') && (await hasPending()), reloadText.includes('op_pending_001') ? '仍显示' : '已丢失')
+  await waitFor(() => ev(`document.body.innerText.includes('NOT_FOUND')`), { timeout: 8000, label: 'A 刷新后 404' })
+  report.check('A5 重试后刷新仍显示原 operationId', (await pendingOps()).includes('op_pending_001'))
   report.check('A6 刷新不新增启动 POST', posts().length === 2, `POST=${posts().length}`)
 
   double.state.runGet = '200'
   await clickBtn('按保存的 ID 恢复')
-  await waitFor(() => ev(`document.body.innerText.includes('等待审批')`), { timeout: 8000, label: 'Run 确认' })
+  await waitFor(() => ev(`document.body.innerText.includes('等待审批')`), { timeout: 8000, label: 'A Run 确认' })
   const savedA2 = await stored()
   report.check('A7 确认后清除尝试与操作号', savedA2?.attempt === null, JSON.stringify(savedA2?.attempt))
   report.check('A8 确认后待查横幅消失', !(await hasPending()))
   report.check('A9 全程 POST 计数为 2（首次 + 显式重试）', posts().length === 2, `POST=${posts().length}`)
 
-  // ---- 案例 B：202 → 同参数重试 409 → 明确丢弃，横幅与尝试一起清除 ----
-  await ev('localStorage.clear()')
-  double.state.runGet = '404'
-  await cdp.send('Page.reload', { ignoreCache: true })
-  await mounted()
-  await setInput('runTaskId', TASK_ID)
+  // ---- B：202 → 重试 409 → 丢弃本次尝试，但保留上一条已确认 Run ----
+  const RUN_B = 'run_409_b'
   await setInput('runId', RUN_B)
-  const postsBeforeB = posts().length
   await clickBtn('启动 Run')
   await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { label: 'B 首次 202 待查横幅' })
-
+  const postsBeforeB = posts().length
   double.state.startQueue.push({ status: 409 })
   await clickBtn('按原参数重试')
-  await waitFor(() => ev(`document.body.innerText.includes('IDEMPOTENCY_CONFLICT')`), { label: '重试 409 冲突' })
+  await waitFor(() => ev(`document.body.innerText.includes('IDEMPOTENCY_CONFLICT')`), { label: 'B 重试 409' })
   const savedB = await stored()
   report.check('B1 409 后丢弃未确认尝试', savedB?.attempt === null, JSON.stringify(savedB?.attempt))
   report.check('B2 409 后不残留待查横幅', !(await hasPending()))
-  report.check('B3 409 后主按钮回到“启动 Run”', (await ev(`[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === '启动 Run')`)) === true)
-  report.check('B4 409 请求体与首次一致', posts().length === postsBeforeB + 2 && posts()[postsBeforeB].postData === posts()[postsBeforeB + 1].postData, posts().slice(postsBeforeB).map((p) => p.postData).join(' | '))
-  report.check('无 JS 异常', exceptions.length === 0, exceptions.join(' | '))
+  report.check('B3 409 后主按钮回到“启动 Run”', (await hasBtn('启动 Run')) === true)
+  report.check('B4 409 后保留上一条已确认 Run', savedB?.confirmed?.runId === RUN_A, JSON.stringify(savedB?.confirmed))
+  report.check('B5 409 请求体与首次一致', posts().length === postsBeforeB + 1 && posts()[postsBeforeB - 1].postData === posts()[postsBeforeB].postData, posts().slice(postsBeforeB - 1).map((p) => p.postData).join(' | '))
 
-  // ---- 案例 C：兼容上一版把操作号单独存放的本地记录（升级后刷新不丢原操作号） ----
-  double.state.runGet = '404' // 保持待查：Run 仍查不到，尝试不会被确认清除
+  // ---- C：重试在途时刷新 → 保留原操作号，不新增 POST ----
+  const RUN_C = 'run_hold_c'
+  await reset()
+  await startRun(RUN_C)
+  await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { label: 'C 首次 202 待查横幅' })
+  const postsBeforeHold = posts().length
+  double.state.startQueue.push({ status: 'hold' })
+  await clickBtn('按原参数重试')
+  await waitFor(() => posts().length === postsBeforeHold + 1, { label: 'C 重试请求已发出' })
+  await cdp.send('Page.reload', { ignoreCache: true })
+  await mounted()
+  await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { timeout: 8000, label: 'C 刷新后横幅' })
+  const savedC = await stored()
+  report.check('C1 在途重试刷新后仍显示原 operationId', (await pendingOps()).includes('op_pending_001'))
+  report.check('C2 在途重试刷新后不新增 POST', posts().length === postsBeforeHold + 1, `POST=${posts().length}`)
+  report.check('C3 在途重试刷新后保留未确认尝试', savedC?.attempt?.runId === RUN_C && savedC?.attempt?.operationId === 'op_pending_001', JSON.stringify(savedC?.attempt))
+  double.releaseHeld()
+
+  // ---- D：首次启动响应丢失（连接中断）→ 保留原 ID，刷新只 GET ----
+  const RUN_D = 'run_reset_d'
+  await reset()
+  double.state.resetAll = true
+  await startRun(RUN_D)
+  await waitFor(() => ev(`document.body.innerText.includes('NETWORK_ERROR')`), { timeout: 10000, label: 'D 网络错误' })
+  double.state.resetAll = false
+  const savedD = await stored()
+  report.check('D1 响应丢失后保留原 runId/taskId', savedD?.attempt?.runId === RUN_D && savedD?.attempt?.taskId === TASK_ID, JSON.stringify(savedD?.attempt))
+  report.check('D2 无操作号时不误报待查横幅', !(await hasPending()))
+  report.check('D3 主按钮为按保存的 ID 恢复', (await hasBtn('按保存的 ID 恢复')) === true)
+  const postsBeforeD = posts().length
+  const getsBeforeD = runGets(RUN_D).length
+  await cdp.send('Page.reload', { ignoreCache: true })
+  await mounted()
+  await waitFor(() => runGets(RUN_D).length > getsBeforeD, { timeout: 8000, label: 'D 刷新后按原 ID 查询' })
+  report.check('D4 刷新后只发原 ID GET，不重发启动 POST', posts().length === postsBeforeD && runGets(RUN_D).length > getsBeforeD, `POST=${posts().length} GET=${runGets(RUN_D).length}`)
+
+  // ---- E：同一待查操作返回不同 operationId → 保留首次记录并提示 ----
+  const RUN_E = 'run_mismatch_e'
+  await reset()
+  await startRun(RUN_E)
+  await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { label: 'E 首次 202 待查横幅' })
+  double.state.startQueue.push({ status: 202, operationId: 'op_pending_002' })
+  await clickBtn('按原参数重试')
+  await waitFor(() => ev(`document.body.innerText.includes('不同的 operationId')`), { timeout: 8000, label: 'E 操作号不一致提示' })
+  const savedE = await stored()
+  report.check('E1 保留首次记录的原操作号', savedE?.attempt?.operationId === 'op_pending_001', JSON.stringify(savedE?.attempt))
+  report.check('E2 横幅仍显示原操作号', (await pendingOps()).includes('op_pending_001'))
+  report.check('E3 不一致时提示按原 ID 查询', (await bodyText()).includes('按原 ID 查询确认'))
+
+  // ---- F：兼容上一版把操作号单独存放的本地记录 ----
+  double.state.runGet = '404'
   await ev(`localStorage.setItem('chainpermit.supervisor.session.v1', JSON.stringify({ attempt: { runId: 'run_legacy', taskId: 'task_retry' }, attemptOperationId: 'op_pending_001', confirmed: null, taskId: null, planId: null }))`)
   await cdp.send('Page.reload', { ignoreCache: true })
   await mounted()
-  await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { timeout: 8000, label: '旧格式恢复横幅' })
-  const savedC = await stored()
-  const bannerOps = await ev(`[...document.querySelectorAll('.banner-pending .pending-op')].map((n) => n.textContent.trim())`)
-  report.check('C1 旧格式操作号并入尝试（横幅展示原 ID 与操作号）', bannerOps.includes('run_legacy') && bannerOps.includes('op_pending_001'), JSON.stringify(bannerOps))
+  await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { timeout: 8000, label: 'F 旧格式横幅' })
+  const legacyOps = await pendingOps()
+  report.check('F1 旧格式操作号并入尝试', legacyOps.includes('run_legacy') && legacyOps.includes('op_pending_001'), JSON.stringify(legacyOps))
   await cdp.send('Page.reload', { ignoreCache: true })
   await mounted()
-  await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { timeout: 8000, label: '旧格式二次刷新横幅' })
-  report.check('C2 旧格式二次刷新仍显示原 operationId', (await bodyText()).includes('op_pending_001'))
+  await waitFor(() => ev(`!!document.querySelector('.banner-pending')`), { timeout: 8000, label: 'F 二次刷新横幅' })
+  report.check('F2 旧格式二次刷新仍显示原 operationId', (await pendingOps()).includes('op_pending_001'))
+  report.check('无 JS 异常', exceptions.length === 0, exceptions.join(' | '))
 } catch (err) {
   report.check('场景执行完成', false, err.message)
 } finally {
-  const ok = report.summary('场景 3（重试保留操作号 / 409 清理）')
+  const ok = report.summary('场景 3（待查操作号 / 重试 / 冲突 / 响应丢失）')
   edge.kill()
   await staticSrv.close()
   await double.close()
