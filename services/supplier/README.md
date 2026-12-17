@@ -71,7 +71,16 @@ node --env-file=.env scripts/check-live.mjs --confirm-test-order "$ORDER_ID"
 | POST /orders/{orderId}/evidence | 发送 evidenceId、kind、contentBase64，文件最多 5 MiB。文件类型按 A2 枚举 |
 | GET /evidence/{evidenceId}/content | 返回原始文件的 Base64 和 SHA-256，供下载与独立复验 |
 
-写请求返回 202 时保存 recovery.operationId 并轮询，不能换号重发。409 表示确定无效或内容冲突，先核对错误码。接口样例见公共契约 C9 至 C11，已跑场景见 [5 号测试记录](test/verification.md)。
+写请求返回 202 时保存 recovery.operationId 并轮询，不能换号重发。409 表示确定无效或内容冲突，先核对错误码。[5 号 HTTP 请求与响应样例](examples/http.json)覆盖 A5 的 8 条业务接口和健康检查。可在本目录执行 `npm test` 核对全部 25 组输入和输出。
+
+| 样例分组 | 建议先看 | 重点 |
+|---|---|---|
+| mock | `quotes`、`invalid_fields`、`dependency_unavailable` | 商品与数量均必填，指定不存在的版本返回 404，未接链时确认返回 503 |
+| valid | `commit_valid`、`operation_valid`、`replay` | 按原操作号查询，重放返回原交易号。证据同 ID 改内容返回 409，仍能取回原文件 |
+| invalid | `commit_invalid` | 提交无效返回 409，保留失败交易的验证代码 |
+| unknown | `commit_unknown` 到 `operation_recovered` | 202 后保存原操作号。待查时重放不另发交易，结果有效后才接单 |
+
+四组各自使用独立的测试数据库。请求的 role 表示服务端会话角色，none 表示没有令牌。样例中的操作号、交易号和时间已替换，所有样例统一标注 `meta.mode=mock`。交易分支由测试进程注入节点替身，正常启动的 mock 服务不能产生成功的链上写入。实际 Fabric 预跑另见 [5 号测试记录](test/verification.md)和[脱敏交易摘要](test/http-recheck-20261217.json)。
 
 ## 读取 2 号的网络模板
 
