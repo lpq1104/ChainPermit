@@ -9,10 +9,10 @@ import { connect } from 'node:net'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { WEB_ROOT, startStatic } from './servers.mjs'
+import { WEB_ROOT, TEST_TOKENS, startStatic } from './servers.mjs'
 
 const SENTINEL = 'chainpermit_env_dir_sentinel_ok'
-const TEST_TOKEN = 'ui_regression_token_0001'
+const TEST_TOKEN_LIST = Object.values(TEST_TOKENS)
 const TEST_AGENT_URL = 'http://127.0.0.1:4199'
 const TEST_SUPPLIER_URL = 'http://127.0.0.1:4197'
 const TEST_AUDIT_URL = 'http://127.0.0.1:4197'
@@ -76,9 +76,9 @@ function testEnv(mode) {
     env.VITE_PROCUREMENT_BASE_URL = TEST_AGENT_URL
     env.VITE_SUPPLIER_BASE_URL = TEST_SUPPLIER_URL
     env.VITE_AUDIT_BASE_URL = TEST_AUDIT_URL
-    env.VITE_SUPERVISOR_TOKEN = TEST_TOKEN
-    env.VITE_SUPPLIER_TOKEN = TEST_TOKEN
-    env.VITE_AUDITOR_TOKEN = TEST_TOKEN
+    env.VITE_SUPERVISOR_TOKEN = TEST_TOKENS.supervisor
+    env.VITE_SUPPLIER_TOKEN = TEST_TOKENS.supplier
+    env.VITE_AUDITOR_TOKEN = TEST_TOKENS.auditor
   }
   env.CHAINPERMIT_UI_OUT = dirs[mode].out
   env.CHAINPERMIT_UI_ENVDIR = dirs[mode].env
@@ -190,7 +190,7 @@ try {
         results.push({
           label: '隔离自检：real 产物只含显式测试地址与占位令牌',
           ok: text.includes(TEST_AGENT_URL) && text.includes(TEST_SUPPLIER_URL)
-            && text.includes(TEST_AUDIT_URL) && text.includes(TEST_TOKEN)
+            && text.includes(TEST_AUDIT_URL) && TEST_TOKEN_LIST.every((t) => text.includes(t))
             && !text.includes(DEFAULT_PROCUREMENT_URL),
         })
         const guard = await staticGuardCheck()
@@ -204,7 +204,7 @@ try {
         const text = bundleText('mock')
         results.push({
           label: '隔离自检：mock 产物不含测试令牌与替身地址',
-          ok: text.includes(SENTINEL) && !text.includes(TEST_TOKEN) && !text.includes(TEST_AGENT_URL),
+          ok: text.includes(SENTINEL) && !TEST_TOKEN_LIST.some((t) => text.includes(t)) && !text.includes(TEST_AGENT_URL),
         })
       }
     }

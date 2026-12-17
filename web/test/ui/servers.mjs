@@ -9,6 +9,13 @@ import { fileURLToPath } from 'node:url'
 export const WEB_ROOT = fileURLToPath(new URL('../../', import.meta.url))
 export const DIST_DIR = process.env.CHAINPERMIT_UI_OUT || join(WEB_ROOT, 'dist')
 
+/** 三角色各用不同的占位令牌：替身据此断言每个请求确实带的是对应角色的会话。 */
+export const TEST_TOKENS = {
+  supervisor: 'ui_regression_supervisor_0001',
+  supplier: 'ui_regression_supplier_0002',
+  auditor: 'ui_regression_auditor_0003',
+}
+
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -359,6 +366,32 @@ export function startSupplierAuditDouble(port) {
         res.destroy()
         return
       }
+      if (plan && typeof plan === 'object' && plan.status === 'badbody') {
+        // 200 但响应体不是合法 JSON：模拟响应丢失，页面应按结果未知保留原编号。
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': origin || '*' })
+        res.end('not-json')
+        return
+      }
+      if (plan && typeof plan === 'object' && plan.status === 'mismatch') {
+        // 200 但返回的是其他订单：页面不得当作本单确认成功。
+        const other = confirmed(orderState('o_other_order'))
+        return send(res, 200, {
+          ok: true,
+          data: other,
+          operationId: `op_confirm_${orderId}`,
+          transaction: { txId: other.supplierConfirmation.confirmTxId, status: 'VALID', validationCode: 'VALID' },
+          meta: { mode: 'real' },
+        }, origin)
+      }
+      if (plan && typeof plan === 'object' && (plan.status === 500 || plan.status === 503)) {
+        const code = plan.status === 503 ? 'DEPENDENCY_UNAVAILABLE' : 'INTERNAL_ERROR'
+        return send(res, plan.status, {
+          ok: false,
+          error: { code, message: plan.message ?? '供应商提交失败', retryable: plan.status === 503 },
+          ...(plan.transaction ? { transaction: { status: plan.transaction } } : {}),
+          meta: { mode: 'real' },
+        }, origin)
+      }
       if (plan && typeof plan === 'object' && plan.status === '202') {
         const operationId = `op_confirm_${orderId}`
         const operationStatus = plan.operation ?? 'UNKNOWN'
@@ -438,7 +471,7 @@ export function startSupplierAuditDouble(port) {
     }
 
     if (req.method === 'GET') {
-      stats.gets.push({ path })
+      stats.gets.push({ path, authorization: req.headers.authorization })
       const orderMatch = /^\/api\/v1\/orders\/([^/]+)$/.exec(path)
       if (orderMatch) {
         const orderId = decodeURIComponent(orderMatch[1])
@@ -497,6 +530,11 @@ export function startSupplierAuditDouble(port) {
     setOperationStatus: (operationId, status) => {
       const operation = state.operations.get(operationId)
       if (operation) state.operations.set(operationId, { ...operation, status, updatedAt: NOW })
+    },
+    /** 覆盖操作字段：模拟操作号/资源归属与待查订单不一致，验证页面不误当作本单结果。 */
+    setOperationFields: (operationId, patch) => {
+      const operation = state.operations.get(operationId)
+      if (operation) state.operations.set(operationId, { ...operation, ...patch, updatedAt: NOW })
     },
     heldConfirmCount: () => state.heldConfirm.length,
     releaseConfirm: () => { for (const r of state.heldConfirm.splice(0)) { try { r.destroy() } catch {} } },
