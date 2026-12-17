@@ -5,10 +5,21 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# 首次运行时自动从模板生成 .env（.env 不入库）
+if [ ! -f "$ROOT/.env" ] && [ -f "$ROOT/.env.example" ]; then
+  cp "$ROOT/.env.example" "$ROOT/.env"
+  # WSL（Docker Desktop）用代理端点；Linux 主机用 unix socket
+  if grep -qi microsoft /proc/version 2>/dev/null; then
+    sed -i 's#^DOCKER_ENDPOINT=.*#DOCKER_ENDPOINT=tcp://host.docker.internal:2376#' "$ROOT/.env"
+  fi
+  printf '[setup] 已从 .env.example 生成 %s/.env\n' "$ROOT" >&2
+fi
+
 if [ -f "$ROOT/.env" ]; then
   set -a
+  # 容忍 Windows 检出/编辑带来的 CRLF
   # shellcheck disable=SC1091
-  . "$ROOT/.env"
+  . <(tr -d '\r' < "$ROOT/.env")
   set +a
 fi
 
