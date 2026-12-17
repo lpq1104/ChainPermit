@@ -1,0 +1,335 @@
+{
+  "date": "2026-12-17",
+  "scope": "single-host isolated development network, pre-run",
+  "formal": false,
+  "mode": "real",
+  "base": "55e3ff8a16bea1298bcd7ed0130f40625f2e1e46",
+  "environment": {
+    "node": "22.24.0",
+    "fabric": "2.5.14",
+    "ca": "1.5.22",
+    "nodeenv": "2.5",
+    "channel": "chainpermit",
+    "chaincode": "chainpermit",
+    "version": "1.1",
+    "sequence": 1,
+    "launch": "CCaaS per peer",
+    "auditorPeer": "peer0.orga.example.com",
+    "identity": "OrgAMSP auditor",
+    "peers": [
+      "OrgPMSP",
+      "OrgSMSP",
+      "OrgAMSP"
+    ],
+    "height": 30,
+    "currentBlockHash": "Mjbc5f3YmJwViU9v8p1jBlq7chnzbqhtJFxOJhN9OxI="
+  },
+  "verification": {
+    "source": "OrgA qscc.GetTransactionByID",
+    "checked": 21,
+    "validation": "VALID",
+    "endorsers": [
+      "OrgPMSP",
+      "OrgSMSP"
+    ],
+    "auditorRegisterEvidenceSimulation": "FORBIDDEN x3",
+    "checksPerLoop": 30,
+    "fixture": "fixtures/original/quote.json",
+    "sha256": "b1a6c370021ba1753d53f4a93532c787e2ae27d74e397d3234ccb615e4bf747a",
+    "verifyOriginal": "MATCH",
+    "verifyChangedFirstByte": "MISMATCH",
+    "missingContent": "MISSING / CONTENT_NOT_PROVIDED",
+    "unregistered": "MISSING / EVIDENCE_NOT_REGISTERED",
+    "retry": "MATCH",
+    "sameIdDifferentContent": 409,
+    "originalPreserved": true,
+    "invalidBase64": 400,
+    "callerSuppliedHash": 400,
+    "decoded5MiB": "MISMATCH",
+    "decodedOver5MiB": 413,
+    "bodyOver8MiB": 413,
+    "noToken": 401,
+    "wrongRole": 403,
+    "forged": 403,
+    "crossOrder": 404,
+    "unknownOrder": 404,
+    "corsPreflight": 204,
+    "healthClient": "web/src/api/health.ts real UP",
+    "offlineOrgS": "same confirmed order",
+    "offlineOrgA": "same five histories and MATCH"
+  },
+  "peerOutage": {
+    "utc": {
+      "down": "2026-12-17T14:53:18.586Z",
+      "restarted": "2026-12-17T14:53:19.331Z",
+      "recovered": "2026-12-17T14:53:20.303Z"
+    },
+    "eachOrder": {
+      "health": 503,
+      "order": 503,
+      "list": 503,
+      "verify": 503
+    },
+    "code": "DEPENDENCY_UNAVAILABLE",
+    "afterReconnect": "Confirmed / MATCH"
+  },
+  "healthRounds": {
+    "real": [
+      200,
+      503,
+      200
+    ],
+    "mockFabric": "NOT_CONFIGURED",
+    "endpointsReturning503": [
+      "health",
+      "order",
+      "list",
+      "verify"
+    ],
+    "reconnected": "MATCH",
+    "utc": [
+      {
+        "runId": "p71-loop-01",
+        "up": "2026-12-17T15:12:28.590Z",
+        "down": "2026-12-17T15:12:29.590Z",
+        "restart": "2026-12-17T15:12:30.162Z",
+        "recovered": "2026-12-17T15:12:30.797Z"
+      },
+      {
+        "runId": "p71-loop-02",
+        "up": "2026-12-17T15:12:30.897Z",
+        "down": "2026-12-17T15:12:32.044Z",
+        "restart": "2026-12-17T15:12:32.575Z",
+        "recovered": "2026-12-17T15:12:33.214Z"
+      },
+      {
+        "runId": "p71-loop-03",
+        "up": "2026-12-17T15:12:33.307Z",
+        "down": "2026-12-17T15:12:34.434Z",
+        "restart": "2026-12-17T15:12:34.980Z",
+        "recovered": "2026-12-17T15:12:35.612Z"
+      }
+    ]
+  },
+  "runs": [
+    {
+      "runId": "p71-loop-01",
+      "businessIds": {
+        "taskId": "p71-loop-01_task",
+        "grantId": "p71-loop-01_grant",
+        "planId": "p71-loop-01_plan",
+        "approvalId": "p71-loop-01_approval",
+        "requestId": "p71-loop-01_request",
+        "permitId": "p_a6c8178a0921d83fa99f9d4770165b8de1b917b1858b7be33d8033cde35baa14",
+        "executionId": "e_95b3ac0bf3b11ef03aca23d93c784b2f0c0d9ba40ee61fc73de4e15a05de12aa",
+        "orderId": "o_e602cd52969449f22b83f540faf10cbf1ea8dc7d9c6cfd6593e41790a67a7a74",
+        "confirmationId": "c_3f449989db97ead920fb843bceb63d01b0e433d01cd917e74a9125c27d2396f7"
+      },
+      "amount": 190000,
+      "status": "Confirmed",
+      "historyCounts": {
+        "Grant": 2,
+        "Approval": 2,
+        "Permit": 2,
+        "Execution": 1,
+        "Order": 2
+      },
+      "transactions": {
+        "createGrant": "1c52166fa535d021dc03f0be287d991e423720683a4e598d4e7d9dd94fe428d1",
+        "approve": "344e9ef510b6f0291d28cc0aa07dc2c6ef2ebf099a76241fb9acd9058bdb1ab0",
+        "issuePermit": "216eef7017b03a2fd19c9162efd1545003804d0cde9594e63dd26a41084f0d4d",
+        "consume": "4e3c0038ac0ac706ee1a877047aef6c283bd4b7681659c512149abd449ca9305",
+        "confirm": "0b040671b0fd00f519d30d4020ece59e1b27c5aa4f8a202fb61fdf7c07077a44"
+      },
+      "registrations": [
+        {
+          "evidenceId": "p71-loop-01_procurement_quote",
+          "createTxId": "b7d0a2aa5c508dea0d07b7bd50d285bfa39acd2d980bce463c92392c46994324",
+          "validation": "VALID"
+        },
+        {
+          "evidenceId": "p71-loop-01_supplier_quote",
+          "createTxId": "1094f8eba911fece9aab81192fe0c49ef097cdae4feb6b781ff07806b78ab7b7",
+          "validation": "VALID"
+        }
+      ],
+      "validWithBothEndorsers": 7,
+      "procurementHealth": [
+        200,
+        "ECONNREFUSED",
+        "ECONNREFUSED",
+        200
+      ],
+      "utc": {
+        "beforeSnapshot": "2026-12-17T14:52:00.460Z",
+        "procurementStopped": "2026-12-17T14:52:01.404Z",
+        "auditRead": "2026-12-17T14:52:01.457Z",
+        "supplierRead": "2026-12-17T14:52:01.483Z",
+        "duringSnapshot": "2026-12-17T14:52:02.885Z",
+        "stillStopped": "2026-12-17T14:52:03.275Z",
+        "procurementRestored": "2026-12-17T14:52:04.115Z"
+      },
+      "snapshots": [
+        {
+          "captureId": "3c9479d4-d02a-47b2-afc6-be4de1b14622",
+          "sha256": "cd4fd7303e492b555b1707185f3f5555fd5c41226497e83db4000e840d69165f"
+        },
+        {
+          "captureId": "123a48c8-b3d0-43f6-bf23-f8354fbe305f",
+          "sha256": "080fb79e36e4dbcda7e20e054e85947afe83e8c95b979fcc02daea0aa53f9a99"
+        }
+      ],
+      "offlineReady": true,
+      "changed": [],
+      "alteredPurchaseFields": [
+        "amount"
+      ]
+    },
+    {
+      "runId": "p71-loop-02",
+      "businessIds": {
+        "taskId": "p71-loop-02_task",
+        "grantId": "p71-loop-02_grant",
+        "planId": "p71-loop-02_plan",
+        "approvalId": "p71-loop-02_approval",
+        "requestId": "p71-loop-02_request",
+        "permitId": "p_cdfa31987458c021328adaee80913503a91e2dc2a6fa679be3f171fee3e7fb30",
+        "executionId": "e_79f52c8a039f747383b348d5c8aac1eb49714c389b48dea3268a1b88cf7a5934",
+        "orderId": "o_16f767ceaf57eff73ea95864789d6112ae38748689d1ceea7648abd59fb1e948",
+        "confirmationId": "c_90de9ace096dd48a1d5dd09694f508972d307c165c1ba7b609ea7fca2ab6be7e"
+      },
+      "amount": 190000,
+      "status": "Confirmed",
+      "historyCounts": {
+        "Grant": 2,
+        "Approval": 2,
+        "Permit": 2,
+        "Execution": 1,
+        "Order": 2
+      },
+      "transactions": {
+        "createGrant": "c2ecb8dd724a695c4cde775b6e4c4b3a7412a379ca6ca9640e71e827ff1f980d",
+        "approve": "9d7d76e7d8397f61b2e8318ec407c317e92b57758bfc3e643622ceabaf9584a4",
+        "issuePermit": "578a872fe0eef589d2f37e28e069e0c5b26d1b12875dcaa7d95a04b42671a753",
+        "consume": "f2cb1e9c91966669683a0e5350fbba8d784413521ccd8d597972b4640ba4d44a",
+        "confirm": "fa68d70633dec9518728c1609511725c2de38c95cc56a5cd9296485cbcb841a5"
+      },
+      "registrations": [
+        {
+          "evidenceId": "p71-loop-02_procurement_quote",
+          "createTxId": "a413deb17c299cbd13a5246421ac4d67e40f79485ca6ba740d6ee9c6a1f10ded",
+          "validation": "VALID"
+        },
+        {
+          "evidenceId": "p71-loop-02_supplier_quote",
+          "createTxId": "11d008d48bfa69403eee42544c7f71f06f96d65629cf558c3a2dd3016ae981f6",
+          "validation": "VALID"
+        }
+      ],
+      "validWithBothEndorsers": 7,
+      "procurementHealth": [
+        200,
+        "ECONNREFUSED",
+        "ECONNREFUSED",
+        200
+      ],
+      "utc": {
+        "beforeSnapshot": "2026-12-17T14:52:05.868Z",
+        "procurementStopped": "2026-12-17T14:52:06.612Z",
+        "auditRead": "2026-12-17T14:52:06.661Z",
+        "supplierRead": "2026-12-17T14:52:06.688Z",
+        "duringSnapshot": "2026-12-17T14:52:07.839Z",
+        "stillStopped": "2026-12-17T14:52:08.321Z",
+        "procurementRestored": "2026-12-17T14:52:09.580Z"
+      },
+      "snapshots": [
+        {
+          "captureId": "a0d9f5e0-e63f-45b4-a080-1233b1bfbce7",
+          "sha256": "551003fb8aa31a1b6105016ac81ff6cf05d54c81d53c868ea8ac63d830b71134"
+        },
+        {
+          "captureId": "3f84eca8-f6a6-4aad-b79f-aa8566a0a28a",
+          "sha256": "5ce6232ddba2896b9b29698ff809b5367c6d5833e3e06b65a279a842b5a371c3"
+        }
+      ],
+      "offlineReady": true,
+      "changed": [],
+      "alteredPurchaseFields": [
+        "amount"
+      ]
+    },
+    {
+      "runId": "p71-loop-03",
+      "businessIds": {
+        "taskId": "p71-loop-03_task",
+        "grantId": "p71-loop-03_grant",
+        "planId": "p71-loop-03_plan",
+        "approvalId": "p71-loop-03_approval",
+        "requestId": "p71-loop-03_request",
+        "permitId": "p_f0c96ef8428760c9e207c2228d377cf813a87a18d7a3f32033f2a19a35d8c720",
+        "executionId": "e_f630db8d6ab477e12803735fd7b4488f24860924bddb6c0256f2b10be022f0af",
+        "orderId": "o_8876be59d9bf3c85b868b3652a66885dedcdcf7f62b29e7169bd031c5e003e6f",
+        "confirmationId": "c_7b566aacbee83931e470ac596d91812b946410e463590a3fac22bd470f7299a4"
+      },
+      "amount": 190000,
+      "status": "Confirmed",
+      "historyCounts": {
+        "Grant": 2,
+        "Approval": 2,
+        "Permit": 2,
+        "Execution": 1,
+        "Order": 2
+      },
+      "transactions": {
+        "createGrant": "18f1bb5dcdc9f28d6d077e1f2a8e776894cf289f46d0f22b80e098477a6977c4",
+        "approve": "80b5c3e03df100567c94acbd34454fb6ae9d79332100cf34b169e8fb97880a17",
+        "issuePermit": "74b1ed0a325a48660834d2ff3afde7ae2d152be7c565d0006c5cef5a2de29711",
+        "consume": "960b5c1d4aa2c3893694da058b89edc12d150bfea1e32b3f676001f10df74f99",
+        "confirm": "b8e1faed1680e1156e1eeb58f086535e3743bd27fa9ff02c8be265deee99b730"
+      },
+      "registrations": [
+        {
+          "evidenceId": "p71-loop-03_procurement_quote",
+          "createTxId": "c35e123098b7e75af349cbec896ec8d6c58ff635139b18e4f0321400c9640694",
+          "validation": "VALID"
+        },
+        {
+          "evidenceId": "p71-loop-03_supplier_quote",
+          "createTxId": "b8992756ae7090014b42b3544c991d375e0087685b7622f12d407ec24602d1ec",
+          "validation": "VALID"
+        }
+      ],
+      "validWithBothEndorsers": 7,
+      "procurementHealth": [
+        200,
+        "ECONNREFUSED",
+        "ECONNREFUSED",
+        200
+      ],
+      "utc": {
+        "beforeSnapshot": "2026-12-17T14:52:11.668Z",
+        "procurementStopped": "2026-12-17T14:52:12.431Z",
+        "auditRead": "2026-12-17T14:52:12.470Z",
+        "supplierRead": "2026-12-17T14:52:12.490Z",
+        "duringSnapshot": "2026-12-17T14:52:13.712Z",
+        "stillStopped": "2026-12-17T14:52:14.069Z",
+        "procurementRestored": "2026-12-17T14:52:14.943Z"
+      },
+      "snapshots": [
+        {
+          "captureId": "e5287348-c910-4aef-9798-94bb51397651",
+          "sha256": "a01efe8dcc57e0727e8b1789bbbbdd2b0108e34e2628b3fff9d05d866e79a6f8"
+        },
+        {
+          "captureId": "54141406-c8ca-4b07-a531-687eb3d77ac3",
+          "sha256": "bb0d844d80b052192801f1c7529d49dbdf11a94604c3dc4b8f65d6631ab4fe0d"
+        }
+      ],
+      "offlineReady": true,
+      "changed": [],
+      "alteredPurchaseFields": [
+        "amount"
+      ]
+    }
+  ]
+}

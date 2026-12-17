@@ -1,8 +1,8 @@
 # ChainPermit · 7 号审计模块
 
-审计服务提供只读订单追溯、五类历史、证据清单、原始字节核验和快照对比。默认使用 `mock`，通过 `SERVICE_MODE=real` 选择 OrgA Gateway。两种模式走同一套关联与核验逻辑。已在测试端点验证 TLS 和签名调用，团队网络与真实采购停服实验待联调。
+审计服务提供只读订单追溯、五类历史、证据清单、原始字节核验和快照对比。默认使用 `mock`，通过 `SERVICE_MODE=real` 选择 OrgA Gateway。两种模式走同一套关联与核验逻辑。2026-12-17 已在单机隔离 Fabric 上完成三轮真实订单、文件核验和采购停服复查。[脱敏记录](results/fabric-2026-12-17.json)标记为 `formal=false`，团队正式实验单独归档。
 
-**首次验收从[严格验收与联调手册](ACCEPTANCE.md)开始。** 单模块 54 项，含链码、日志回放及停服预演的本地全套共 87 项。接口样例和双终端复核见下文，机制说明与证据索引见[7 号报告素材](../../docs/report/7号_wzm.md)。
+**首次验收从[严格验收与联调手册](ACCEPTANCE.md)开始。** 单模块 56 项，含链码、归档及停服预演的本地全套共 98 项。接口样例和双终端复核见下文，机制说明与证据索引见[7 号报告素材](../../docs/report/7号_wzm.md)。
 
 | 命令 | 用途 |
 |---|---|
@@ -13,6 +13,9 @@
 | `npm run check:ledger` | 在身份核对通过后只读探测业务链码 |
 | `npm run check:grant -- <grantId>` | 在真实网络核对 3 号已有授权及其历史，无须先有订单 |
 | `npm run check:order -- <orderId>` | 只读实查 OrgA 上已确认订单，核对五类历史、关键交易号和当前值 |
+| `npm run check:archive -- <轮次目录> [...]` | 离线复核 9 号 CP-LOOP-001 真实预跑归档，交叉核对响应、交易、重试和历史 |
+| `npm run check:commits -- <orderId> [...]` | 通过 OrgA 只读查询 QSCC，核对五笔业务写入和每笔材料登记的验证码、背书组织与关键输入 |
+| `npm run check:evidence -- <orderId> <evidenceId> <file>` | 通过本机审计 HTTP 服务核对原件与内存中改动的副本，检查缺件、未登记、错误输入和重试 |
 | `npm run check:chaincode` | 编译并测试 3、4 号链码，运行内存账本联调及脱敏记录回放 |
 | `npm run check:offline` | 临时启停采购应用，复核停服期间的审计查询、原件比对与供应商核验 |
 | `npm run snapshot -- <orderId>` | 按当前模式独立查询并生成新快照，输出文件路径 |
@@ -34,7 +37,7 @@ npm.cmd test
 npm.cmd run export -- EX001
 ```
 
-通过标准为严格类型检查成功，`pass 54`、`fail 0`、`skipped 0`。第二条命令会更新本地 `output/` 下的三份清单，可单独运行。清单的 `data` 保留五类记录、历史和查询来源，`evidence` 包含登记人、材料编号、版本、登记交易、算法与核验结果。
+通过标准为严格类型检查成功，`pass 56`、`fail 0`、`skipped 0`。第二条命令会更新本地 `output/` 下的三份清单，可单独运行。清单的 `data` 保留五类记录、历史和查询来源，`evidence` 包含登记人、材料编号、版本、登记交易、算法与核验结果。
 
 | 验收 | 输入与文件 | 实测结果 |
 |---|---|---|
@@ -142,7 +145,7 @@ try { Invoke-RestMethod -Uri $orderUrl -Headers $wrongRole } catch { [int]$_.Exc
 | GET /api/v1/audit/orders/:orderId/evidence | 每条登记与未登记的材料类别 | registered |
 | POST /api/v1/audit/verify-evidence | JSON 请求仅含 orderId、evidenceId、可选 contentBase64。呈现 result、reason 和两份摘要 | T01–T03、repeat、no-registration、different-order |
 
-9 号还可按 `bad-base64`、`client-hash`、`no-token`、`wrong-role`、`down` 分别核对 400、400、401、403、503。修改本机 `.env` 的 `MOCK_SCENARIO` 后重启可复现 `missing-approval` 或 `unavailable`，完成后恢复 `normal`。当前仅有查询和比对，写入冲突与提交状态由后续真实链路验收。
+9 号还可按 `bad-base64`、`client-hash`、`no-token`、`wrong-role`、`down` 分别核对 400、400、401、403、503。修改本机 `.env` 的 `MOCK_SCENARIO` 后重启可复现 `missing-approval` 或 `unavailable`，完成后恢复 `normal`。审计接口只读。登记冲突、提交结果及断链恢复实测见[验收手册](ACCEPTANCE.md#8-额外复核与-9-号交接)。
 
 **第二天实测**　2026-12-14，Node.js 22.24.0 和 26.4.0 在彩色和普通输出下均为 24/24 通过，包含 9 项第一天回归测试、15 项 HTTP 测试。Node.js 22 干净安装复测通过。实测 5 MiB 文件可核验，超限文件和超限请求返回 413。独立启动本地服务，经 PowerShell 查询后重启，在 Node.js 22 复验同一订单。逐项核对三份导出与接口实测响应的订单、历史、登记值和文件结论，均相符。
 
@@ -236,7 +239,7 @@ $again.data.history.Count
 npm.cmd test
 ```
 
-预期为 `True`、`True`、`5`，全套测试统计 `pass 54`、`fail 0`、`skipped 0`。重查时 `checkedAt` 随本次查询更新。
+预期为 `True`、`True`、`5`，全套测试统计 `pass 56`、`fail 0`、`skipped 0`。重查时 `checkedAt` 随本次查询更新。
 
 ## 第一天实测记录
 
