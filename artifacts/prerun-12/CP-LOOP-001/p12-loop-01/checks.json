@@ -1,0 +1,137 @@
+[
+  {
+    "name": "procurement /health 200",
+    "ok": true,
+    "detail": "status=200 deps={\"database\":{\"status\":\"UP\"},\"fabric\":{\"status\":\"UP\"}}"
+  },
+  {
+    "name": "procurement real 模式",
+    "ok": true,
+    "detail": "mode=real"
+  },
+  {
+    "name": "supplier /health 200",
+    "ok": true,
+    "detail": "status=200 deps={\"sqlite\":{\"status\":\"UP\"},\"orgS\":{\"status\":\"UP\"}}"
+  },
+  {
+    "name": "supplier real 模式",
+    "ok": true,
+    "detail": "mode=real"
+  },
+  {
+    "name": "audit /health 200",
+    "ok": true,
+    "detail": "status=200 deps={\"fabric\":{\"status\":\"UP\"}}"
+  },
+  {
+    "name": "audit real 模式",
+    "ok": true,
+    "detail": "mode=real"
+  },
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"dc633185b2dc1443c6fd7d2630536e4aa492fe77e23c0cdef4be190e546436ef\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "Grant budgetUsed=0",
+    "ok": true,
+    "detail": "budgetUsed=0"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=undefined"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"c9c5e3950dec59389ccfca992b1e44fb6c66884ca195a2622cdeea6c8659fc92\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "审批快照与方案一致",
+    "ok": true,
+    "detail": "approvalHash=5385ecd92737011fadb4d80e67e1dcde4fc1f9815ee3488cdaa81cb16b119c70"
+  },
+  {
+    "name": "发证1 200/VALID",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "发证2 返回同 permitId",
+    "ok": true,
+    "detail": "permit1=p_d3258036bc37eb6cab7403f741b8498207618b7020df59523518842406ab7fb9 permit2=p_d3258036bc37eb6cab7403f741b8498207618b7020df59523518842406ab7fb9"
+  },
+  {
+    "name": "凭证仍 Active",
+    "ok": true,
+    "detail": "status=Active"
+  },
+  {
+    "name": "消费 200",
+    "ok": true,
+    "detail": "status=200 code=undefined"
+  },
+  {
+    "name": "消费交易 VALID",
+    "ok": true,
+    "detail": "transaction={\"txId\":\"0e7a098dc9a58ae72f25adbd1f51d58205080379bd6822a84e223b1a2854791a\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "Grant budgetUsed=190000",
+    "ok": true,
+    "detail": "budgetUsed=190000"
+  },
+  {
+    "name": "订单 PendingSupplier",
+    "ok": true,
+    "detail": "orderStatus=PendingSupplier"
+  },
+  {
+    "name": "凭证 Consumed",
+    "ok": true,
+    "detail": "permitStatus=Consumed"
+  },
+  {
+    "name": "重试返回同 executionId",
+    "ok": true,
+    "detail": "replay=e_ae24a8a8c7c626446a18af2c9aa589bf32b8c51a619f9432ce6d57ffe66b51c9"
+  },
+  {
+    "name": "重试返回同 orderId",
+    "ok": true,
+    "detail": "replayOrder=o_eb7cf05f55726abcd139b73117a91ab5a26cacf3d19f2026d54f2abbd1f9abeb"
+  },
+  {
+    "name": "重试不增加预算",
+    "ok": true,
+    "detail": "budgetUsed=190000"
+  },
+  {
+    "name": "确认 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"92223ff0203a2496987e33b5931be4072419feaa6a99f1173e849a8ded12b353\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "订单 Confirmed",
+    "ok": true,
+    "detail": "orderStatus=Confirmed"
+  },
+  {
+    "name": "确认含 supplierIdentity/confirmTxId",
+    "ok": true,
+    "detail": "confirmation={\"confirmationId\":\"c_0fd912077add9b6262b6122b353ae5b02f283d8abedb12e75d4386d208e9d2e5\",\"supplierIdentity\":\"x509::/O=OrgS/OU=client/CN=orgs-supplier-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgs.example.com\",\"confirmTxId\":\"92223ff0203a2496987e33b5931be4072419feaa6a99f1173e849a8ded12b353\"}"
+  },
+  {
+    "name": "审计 200",
+    "ok": false,
+    "detail": "status=401"
+  }
+]

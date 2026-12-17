@@ -1,0 +1,55 @@
+{
+  "prefix": "p10-loop-01",
+  "caseId": "CP-LOOP-001",
+  "at": "2026-12-17T09:14:25.949Z",
+  "failedAssertion": "fetch failed",
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01"
+  },
+  "requestId": "p10-loop-01_request",
+  "ids": {
+    "taskId": "p10-loop-01_task",
+    "grantId": "p10-loop-01_grant",
+    "planId": "p10-loop-01_plan",
+    "approvalId": "p10-loop-01_approval",
+    "requestId": "p10-loop-01_request"
+  },
+  "txIds": {
+    "createGrant": null,
+    "approve": null,
+    "issuePermit": null,
+    "consume": null,
+    "confirm": null
+  },
+  "finalState": {
+    "grant": {
+      "status": null,
+      "budgetUsed": null
+    },
+    "permit": {
+      "status": null
+    },
+    "execution": {
+      "executionId": null
+    },
+    "order": {
+      "orderId": null,
+      "status": null
+    },
+    "commit": null,
+    "http": {
+      "health_procurement": {
+        "status": 200,
+        "code": null
+      },
+      "health_supplier": {
+        "status": 200,
+        "code": null
+      }
+    }
+  },
+  "reproduce": "node scripts/run-loop.js --batch prerun-10（前缀 p10-loop-01 已存在，重跑需新批次）",
+  "next": "按上面 txId/requestId 查最终状态，不换号重发；确认未生效后再用新批次前缀重跑"
+}

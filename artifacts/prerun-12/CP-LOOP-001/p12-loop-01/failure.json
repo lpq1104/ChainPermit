@@ -1,0 +1,111 @@
+{
+  "prefix": "p12-loop-01",
+  "caseId": "CP-LOOP-001",
+  "at": "2026-12-17T09:15:32.420Z",
+  "failedAssertion": "断言失败：审计 200",
+  "detail": "status=401",
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01"
+  },
+  "requestId": "p12-loop-01_request",
+  "ids": {
+    "taskId": "p12-loop-01_task",
+    "grantId": "p12-loop-01_grant",
+    "planId": "p12-loop-01_plan",
+    "approvalId": "p12-loop-01_approval",
+    "requestId": "p12-loop-01_request",
+    "permitId": "p_d3258036bc37eb6cab7403f741b8498207618b7020df59523518842406ab7fb9",
+    "executionId": "e_ae24a8a8c7c626446a18af2c9aa589bf32b8c51a619f9432ce6d57ffe66b51c9",
+    "orderId": "o_eb7cf05f55726abcd139b73117a91ab5a26cacf3d19f2026d54f2abbd1f9abeb",
+    "confirmationId": "c_0fd912077add9b6262b6122b353ae5b02f283d8abedb12e75d4386d208e9d2e5"
+  },
+  "txIds": {
+    "createGrant": "dc633185b2dc1443c6fd7d2630536e4aa492fe77e23c0cdef4be190e546436ef",
+    "approve": "c9c5e3950dec59389ccfca992b1e44fb6c66884ca195a2622cdeea6c8659fc92",
+    "issuePermit": "124ac8eb18625cd54298ef52fd8f39f7832040eaaa5483e9bc596459c08fc049",
+    "consume": "0e7a098dc9a58ae72f25adbd1f51d58205080379bd6822a84e223b1a2854791a",
+    "confirm": "92223ff0203a2496987e33b5931be4072419feaa6a99f1173e849a8ded12b353"
+  },
+  "finalState": {
+    "grant": {
+      "status": "Active",
+      "budgetUsed": 190000
+    },
+    "permit": {
+      "status": "Consumed"
+    },
+    "execution": {
+      "executionId": "e_ae24a8a8c7c626446a18af2c9aa589bf32b8c51a619f9432ce6d57ffe66b51c9"
+    },
+    "order": {
+      "orderId": "o_eb7cf05f55726abcd139b73117a91ab5a26cacf3d19f2026d54f2abbd1f9abeb",
+      "status": "Confirmed"
+    },
+    "commit": {
+      "status": "VALID",
+      "txId": "0e7a098dc9a58ae72f25adbd1f51d58205080379bd6822a84e223b1a2854791a"
+    },
+    "http": {
+      "health_procurement": {
+        "status": 200,
+        "code": null
+      },
+      "health_supplier": {
+        "status": 200,
+        "code": null
+      },
+      "health_audit": {
+        "status": 200,
+        "code": null
+      },
+      "task": {
+        "status": 200,
+        "code": null
+      },
+      "grant": {
+        "status": 200,
+        "code": null
+      },
+      "plan": {
+        "status": 200,
+        "code": null
+      },
+      "approval": {
+        "status": 200,
+        "code": null
+      },
+      "issue1": {
+        "status": 200,
+        "code": null
+      },
+      "issue2": {
+        "status": 200,
+        "code": null
+      },
+      "consume": {
+        "status": 200,
+        "code": null
+      },
+      "replay": {
+        "status": 200,
+        "code": null
+      },
+      "grantAfter": {
+        "status": 200,
+        "code": null
+      },
+      "confirm": {
+        "status": 200,
+        "code": null
+      },
+      "audit": {
+        "status": 401,
+        "code": "UNAUTHENTICATED"
+      }
+    }
+  },
+  "reproduce": "node scripts/run-loop.js --batch prerun-12（前缀 p12-loop-01 已存在，重跑需新批次）",
+  "next": "按上面 txId/requestId 查最终状态，不换号重发；确认未生效后再用新批次前缀重跑"
+}
