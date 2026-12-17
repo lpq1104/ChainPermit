@@ -347,6 +347,11 @@ try {
   const ORDER_U = 'o_real_u'
   const ORDER_V = 'o_real_v'
   const ORDER_W = 'o_real_w'
+  const ORDER_X = 'o_real_x'
+  const ORDER_Y = 'o_real_y'
+  const ORDER_Z = 'o_real_z'
+  const ORDER_AA = 'o_real_aa'
+  const ORDER_AB = 'o_real_ab'
   /** 制造一次 202 待查（不落业务状态），等页面处理完响应并展示操作号。 */
   const startPending202 = async (orderId, operation = 'VALID') => {
     double.state.confirmQueue.push({ status: '202', operation, commit: false })
@@ -438,6 +443,42 @@ try {
   await mustClick('查询确认结果')
   await contains('已按原订单号刷新')
 
+  // 契约内的 409 + COMMIT_INVALID：已确认 INVALID，清除待查占位并允许重新确认
+  double.state.confirmQueue.push({ status: 409, code: 'COMMIT_INVALID', validationCode: 'MVLS_INVALID' })
+  await querySupplier(ORDER_X)
+  await mustClick('确认接单')
+  await contains('COMMIT_INVALID')
+  report.check(
+    'Q6b 409 COMMIT_INVALID 清除待查占位',
+    !(await pendingBanner()) && (await btnDisabled('确认接单')) === false,
+  )
+
+  // 状态码与错误码不匹配（500 + COMMIT_INVALID）：不能证明未生效，保留待查
+  double.state.confirmQueue.push({ status: 500, code: 'COMMIT_INVALID' })
+  await querySupplier(ORDER_Y)
+  await mustClick('确认接单')
+  await waitFor(pendingSettled, { label: 'Y 500+COMMIT_INVALID 待查' })
+  report.check(
+    'Q6c 500 配 COMMIT_INVALID 不解除待查',
+    (await pendingBanner()) && (await hasPendingOp()) === false && (await btnDisabled('确认接单')) === true,
+  )
+  double.markConfirmed(ORDER_Y)
+  await mustClick('查询确认结果')
+  await contains('已按原订单号刷新')
+
+  // 409 COMMIT_INVALID 但交易状态为 VALID：判定冲突，保留待查
+  double.state.confirmQueue.push({ status: 409, code: 'COMMIT_INVALID', transaction: 'VALID' })
+  await querySupplier(ORDER_Z)
+  await mustClick('确认接单')
+  await waitFor(pendingSettled, { label: 'Z 409+VALID 待查' })
+  report.check(
+    'Q6d COMMIT_INVALID 与 transaction.status=VALID 冲突时保留待查',
+    (await pendingBanner()) && (await btnDisabled('确认接单')) === true,
+  )
+  double.markConfirmed(ORDER_Z)
+  await mustClick('查询确认结果')
+  await contains('已按原订单号刷新')
+
   // 500 未分类错误：结果未知，保留待查
   double.state.confirmQueue.push({ status: 500 })
   await querySupplier(ORDER_O)
@@ -518,14 +559,18 @@ try {
   // 刷新时遇到错单响应：待查记录保留，页面不展示错单
   await startPending202(ORDER_V)
   const opV = `op_confirm_${ORDER_V}`
+  const postsBeforeReloadV = double.confirmPosts()
   double.setOrderGetAlias(ORDER_V, ORDER_A)
   await cdp.send('Page.reload', { ignoreCache: true })
   await mounted('supplierOrderId')
-  await waitFor(pendingBanner, { label: '刷新后待查保留' })
+  // 待查横幅可从本地会话先恢复，必须等错单响应真正被处理（页面显示 RESPONSE_MISMATCH）。
+  await contains('RESPONSE_MISMATCH')
   report.check(
     'Q15 刷新遇到错单响应时保留待查且不展示错单',
-    (await pendingOp()) === opV && (await bodyText()).includes('不一致')
-      && !(await bodyText()).includes(`e_${sha(`exec:${ORDER_A}`)}`),
+    (await pendingOp()) === opV && (await bodyText()).includes('与原订单')
+      && !(await bodyText()).includes(`e_${sha(`exec:${ORDER_A}`)}`)
+      && double.confirmPosts() === postsBeforeReloadV,
+    `POST=${double.confirmPosts()}`,
   )
   double.setOrderGetAlias(ORDER_V, '')
   double.markConfirmed(ORDER_V)
@@ -541,6 +586,27 @@ try {
   report.check('Q16 操作状态不在契约取值内时保留待查', (await pendingBanner()) && (await pendingOp()) === opW)
   double.setOperationFields(opW, { status: 'VALID' })
   double.markConfirmed(ORDER_W)
+  await mustClick('查询确认结果')
+  await contains('订单已确认并刷新')
+
+  // 待查在 AA 单，查询并保存 AB 单后刷新：AB 的 GET 错返已确认的 A，不得清掉 AA 的待查记录
+  await startPending202(ORDER_AA)
+  const opAA = `op_confirm_${ORDER_AA}`
+  await querySupplierWhilePending(ORDER_AB)
+  const postsBeforeReloadAA = double.confirmPosts()
+  double.setOrderGetAlias(ORDER_AB, ORDER_A)
+  await cdp.send('Page.reload', { ignoreCache: true })
+  await mounted('supplierOrderId')
+  await contains('RESPONSE_MISMATCH')
+  report.check(
+    'Q17 待查期间切单后刷新遇错单不清掉原待查',
+    (await pendingOp()) === opAA && (await inputValue('supplierOrderId')) === ORDER_AB
+      && !(await bodyText()).includes(`e_${sha(`exec:${ORDER_A}`)}`)
+      && double.confirmPosts() === postsBeforeReloadAA,
+    `POST=${double.confirmPosts()}`,
+  )
+  double.setOrderGetAlias(ORDER_AB, '')
+  double.markConfirmed(ORDER_AA)
   await mustClick('查询确认结果')
   await contains('订单已确认并刷新')
 

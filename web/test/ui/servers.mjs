@@ -395,12 +395,18 @@ export function startSupplierAuditDouble(port) {
           meta: { mode: 'real' },
         }, origin)
       }
-      if (plan && typeof plan === 'object' && (plan.status === 500 || plan.status === 503)) {
-        const code = plan.status === 503 ? 'DEPENDENCY_UNAVAILABLE' : 'INTERNAL_ERROR'
+      if (plan && typeof plan === 'object' && typeof plan.status === 'number') {
+        const defaultCode = plan.status === 503 ? 'DEPENDENCY_UNAVAILABLE' : 'INTERNAL_ERROR'
+        const transaction = plan.transaction || plan.validationCode
+          ? {
+            status: plan.transaction ?? 'INVALID',
+            ...(plan.validationCode ? { validationCode: plan.validationCode } : {}),
+          }
+          : null
         return send(res, plan.status, {
           ok: false,
-          error: { code, message: plan.message ?? '供应商提交失败', retryable: plan.status === 503 },
-          ...(plan.transaction ? { transaction: { status: plan.transaction } } : {}),
+          error: { code: plan.code ?? defaultCode, message: plan.message ?? '供应商提交失败', retryable: plan.status === 503 },
+          ...(transaction ? { transaction } : {}),
           meta: { mode: 'real' },
         }, origin)
       }

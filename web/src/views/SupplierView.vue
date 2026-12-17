@@ -69,15 +69,16 @@ function describeError(err: unknown) {
 
 /**
  * 契约 A2/A3：默认按结果未知保留待查，只有明确证明本次确认未生效的响应才解除占位。
- * - 409 COMMIT_INVALID：已确认 INVALID，本次确认未生效；
- * - 503 DEPENDENCY_UNAVAILABLE 且没有 transaction.status=UNKNOWN：确定未提交。
- * 其余 4xx/5xx、响应体不可解析或不符合契约、transaction.status=UNKNOWN 都保留原编号。
+ * - 409 + COMMIT_INVALID：已确认 INVALID，本次确认未生效；
+ * - 503 + DEPENDENCY_UNAVAILABLE 且没有 transaction.status=UNKNOWN：确定未提交。
+ * 交易状态为 VALID/UNKNOWN，或其他状态码、错误码组合都保留原编号。
  */
 function confirmDefinitelyFailed(err: ApiError): boolean {
   if (err.pending || err.code === 'NETWORK_ERROR') return false
-  if (err.transaction?.status === 'UNKNOWN') return false
-  if (err.code === 'COMMIT_INVALID') return true
-  if (err.httpStatus === 503) return err.code === 'DEPENDENCY_UNAVAILABLE'
+  const txStatus = err.transaction?.status
+  if (txStatus === 'UNKNOWN' || txStatus === 'VALID') return false
+  if (err.httpStatus === 409 && err.code === 'COMMIT_INVALID') return true
+  if (err.httpStatus === 503 && err.code === 'DEPENDENCY_UNAVAILABLE') return true
   return false
 }
 
