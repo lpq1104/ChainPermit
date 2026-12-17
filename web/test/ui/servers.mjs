@@ -223,8 +223,10 @@ export function startSupplierAuditDouble(port) {
     operations: new Map(),
     /** 订单查询返回 503：用于验证“Operation 成功但订单回读失败”时仍保留原操作号。 */
     orderGetStatus: '200',
-    /** 持续断开所有确认请求：浏览器会对被中断的 POST 自动重试一次，需全部拒绝才能得到断连语义。 */
+    /** 持续断开所有确认请求：浏览器会对被中断的请求自动重试一次，需全部拒绝才能得到断连语义。 */
     resetConfirmAll: false,
+    /** 订单 GET 错单映射：把请求的 orderId 返回成另一个订单，验证页面核对返回的订单号。 */
+    orderGetAlias: new Map(),
     holdNextEvidence: false,
     heldEvidence: [],
     holdNextVerify: false,
@@ -366,6 +368,16 @@ export function startSupplierAuditDouble(port) {
         res.destroy()
         return
       }
+      if (plan && typeof plan === 'object' && plan.status === 'nodata') {
+        // 200 且 ok:true 但缺少 data：页面不得当作确认成功，也不能清除待查占位。
+        return send(res, 200, { ok: true, meta: { mode: 'real' } }, origin)
+      }
+      if (plan && typeof plan === 'object' && plan.status === 'bare503') {
+        // 代理返回非 JSON 的 503：没有契约错误码，不能证明未提交。
+        res.writeHead(503, { 'Content-Type': 'text/html', 'Access-Control-Allow-Origin': origin || '*' })
+        res.end('<html>gateway unavailable</html>')
+        return
+      }
       if (plan && typeof plan === 'object' && plan.status === 'badbody') {
         // 200 但响应体不是合法 JSON：模拟响应丢失，页面应按结果未知保留原编号。
         res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': origin || '*' })
@@ -479,10 +491,11 @@ export function startSupplierAuditDouble(port) {
           return fail(res, 503, 'DEPENDENCY_UNAVAILABLE', '供应商依赖不可用', origin)
         }
         if (orderId.startsWith('missing_')) return fail(res, 404, 'NOT_FOUND', '未查到该订单', origin)
+        const servedId = state.orderGetAlias.get(orderId) ?? orderId
         return send(res, 200, {
           ok: true,
           data: {
-            order: orderState(orderId),
+            order: orderState(servedId),
             verification: { sourceOrg: 'OrgS', peerAlias: 'peer-orgs-1', checkedAt: NOW },
           },
           meta: { mode: 'real' },
@@ -535,6 +548,11 @@ export function startSupplierAuditDouble(port) {
     setOperationFields: (operationId, patch) => {
       const operation = state.operations.get(operationId)
       if (operation) state.operations.set(operationId, { ...operation, ...patch, updatedAt: NOW })
+    },
+    /** 让订单 GET 返回另一个订单（错单响应），传空清除。 */
+    setOrderGetAlias: (orderId, servedId) => {
+      if (servedId) state.orderGetAlias.set(orderId, servedId)
+      else state.orderGetAlias.delete(orderId)
     },
     heldConfirmCount: () => state.heldConfirm.length,
     releaseConfirm: () => { for (const r of state.heldConfirm.splice(0)) { try { r.destroy() } catch {} } },

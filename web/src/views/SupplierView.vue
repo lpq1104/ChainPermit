@@ -68,15 +68,17 @@ function describeError(err: unknown) {
 }
 
 /**
- * 契约 A2/A3：只有能证明“本次确认未生效”的失败才解除待查占位。
- * 4xx 明确失败（如 409 COMMIT_INVALID）与 503 DEPENDENCY_UNAVAILABLE 确定未提交；
- * 其余（响应体不可解析、5xx 未分类、transaction.status=UNKNOWN）按结果未知保留原编号。
+ * 契约 A2/A3：默认按结果未知保留待查，只有明确证明本次确认未生效的响应才解除占位。
+ * - 409 COMMIT_INVALID：已确认 INVALID，本次确认未生效；
+ * - 503 DEPENDENCY_UNAVAILABLE 且没有 transaction.status=UNKNOWN：确定未提交。
+ * 其余 4xx/5xx、响应体不可解析或不符合契约、transaction.status=UNKNOWN 都保留原编号。
  */
 function confirmDefinitelyFailed(err: ApiError): boolean {
   if (err.pending || err.code === 'NETWORK_ERROR') return false
   if (err.transaction?.status === 'UNKNOWN') return false
-  if (err.httpStatus === 503) return true
-  return err.httpStatus >= 400 && err.httpStatus < 500
+  if (err.code === 'COMMIT_INVALID') return true
+  if (err.httpStatus === 503) return err.code === 'DEPENDENCY_UNAVAILABLE'
+  return false
 }
 
 interface SupplierSession {
@@ -99,7 +101,7 @@ function saveSession() {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session))
 }
 
-async function loadOrder(id: string, expectedId = ''): Promise<{ ok: boolean; order: Order | null }> {
+async function loadOrder(id: string): Promise<{ ok: boolean; order: Order | null }> {
   const seq = ++orderSeq
   loading.value = true
   orderError.value = ''
@@ -107,14 +109,8 @@ async function loadOrder(id: string, expectedId = ''): Promise<{ ok: boolean; or
   try {
     const res = await supplierApi.getOrder(id)
     // 只采纳最新一次查询的响应，避免旧订单的晚到结果覆盖当前订单。
+    // 响应订单号与状态由 API 边界核对（assertOrderOf），错单在这里已作为错误抛出。
     if (seq !== orderSeq) return { ok: false, order: null }
-    // 按原编号核对恢复时，返回的订单号必须与待查订单一致，否则不能当作本单结果。
-    if (expectedId && res.data.order.orderId !== expectedId) {
-      order.value = null
-      verification.value = null
-      orderError.value = `返回的订单号 ${res.data.order.orderId} 与原订单 ${expectedId} 不一致`
-      return { ok: false, order: null }
-    }
     order.value = res.data.order
     verification.value = res.data.verification
     // 以服务返回的实际订单号为准保存，刷新后按原 ID 恢复。
@@ -171,11 +167,7 @@ async function onConfirm() {
   saveSession()
   try {
     const res = await supplierApi.confirmOrder(current.orderId)
-    // 确认响应的订单号必须仍是原订单，否则保留待查记录交人工核对，不当作成功。
-    if (res.data.orderId !== current.orderId) {
-      pendingNote.value = `确认返回的订单号 ${res.data.orderId} 与原订单 ${current.orderId} 不一致：保留待查记录，请人工核对。`
-      return
-    }
+    // 响应必须是原订单且业务状态为 Confirmed；不符合契约时 API 边界已抛错，这里不再当作成功。
     order.value = res.data
     const confirmationId = res.data.supplierConfirmation?.confirmationId ?? ''
     confirmNote.value = res.replayed
@@ -184,17 +176,21 @@ async function onConfirm() {
     pendingConfirm.value = null
     saveSession()
   } catch (err) {
-    if (err instanceof ApiError && !confirmDefinitelyFailed(err)) {
-      // 结果未知：保留原订单号与原操作号，等用户按原操作号查询；
-      // 契约要求 UNKNOWN 不得自动重新发送，因此这里不重试确认。
-      pendingConfirm.value = { orderId: current.orderId, operationId: err.operationId }
-      saveSession()
-      pendingNote.value = `提交结果未确认：${describeError(err)}。请按原编号查询结果，不要重复确认。`
-    } else {
+    // 非 ApiError（例如响应体缺字段导致的普通异常）同样按结果未知处理，不清待查占位。
+    if (err instanceof ApiError && confirmDefinitelyFailed(err)) {
       // 明确失败：本次确认确定未生效，清除发送前写入的待查占位。
       pendingConfirm.value = null
       saveSession()
       orderError.value = describeError(err)
+    } else {
+      // 结果未知：保留原订单号与原操作号，等用户按原操作号查询；
+      // 契约要求 UNKNOWN 不得自动重新发送，因此这里不重试确认。
+      pendingConfirm.value = {
+        orderId: current.orderId,
+        operationId: err instanceof ApiError ? err.operationId : undefined,
+      }
+      saveSession()
+      pendingNote.value = `提交结果未确认：${describeError(err)}。请按原编号查询结果，不要重复确认。`
     }
   } finally {
     confirming.value = false
@@ -229,8 +225,13 @@ async function onResolvePending() {
         pendingNote.value = `操作 ${pending.operationId} 仍为 ${status}，请稍后再查；不要重复确认。`
         return
       }
+      if (status !== 'VALID' && status !== 'INVALID') {
+        // 状态值不在契约取值内：不能当作任何确定结果，保留待查记录。
+        pendingNote.value = `操作 ${pending.operationId} 的状态 ${String(status)} 不在契约取值内，请人工核对`
+        return
+      }
       // 无论 VALID 还是 INVALID，都要先成功回读原订单才更新页面与待查记录。
-      const reload = await loadOrder(pending.orderId, pending.orderId)
+      const reload = await loadOrder(pending.orderId)
       if (!reload.ok || !reload.order) {
         pendingNote.value = `操作 ${pending.operationId} 为 ${status}，但订单回读失败${orderError.value ? `（${orderError.value}）` : ''}：保留原操作号，请稍后再查。`
         return
@@ -254,7 +255,7 @@ async function onResolvePending() {
       return
     }
     // 断连时没有操作号：按原订单号查询，用业务状态判断是否已生效。
-    const reload = await loadOrder(pending.orderId, pending.orderId)
+    const reload = await loadOrder(pending.orderId)
     if (!reload.ok || !reload.order) {
       pendingNote.value = `订单回读失败${orderError.value ? `（${orderError.value}）` : ''}：保留原编号，请稍后再查。`
       return

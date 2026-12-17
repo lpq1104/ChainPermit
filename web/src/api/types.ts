@@ -189,6 +189,11 @@ export const BUSINESS_ID_RE = /^[A-Za-z0-9_-]{1,96}$/
 // 契约 A5 / B3：Order 与供应商端核验来源。金额单位为分，字段名不得自行增删。
 export type OrderStatus = 'PendingSupplier' | 'Confirmed'
 
+/** 契约 A5：订单业务状态只有 PendingSupplier / Confirmed 两种取值。 */
+export function isOrderStatus(value: unknown): value is OrderStatus {
+  return value === 'PendingSupplier' || value === 'Confirmed'
+}
+
 export interface SupplierConfirmation {
   confirmationId: string
   supplierIdentity: string

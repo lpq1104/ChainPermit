@@ -342,6 +342,11 @@ try {
   const ORDER_P = 'o_real_p'
   const ORDER_Q = 'o_real_q'
   const ORDER_R = 'o_real_r'
+  const ORDER_S = 'o_real_s'
+  const ORDER_T = 'o_real_t'
+  const ORDER_U = 'o_real_u'
+  const ORDER_V = 'o_real_v'
+  const ORDER_W = 'o_real_w'
   /** 制造一次 202 待查（不落业务状态），等页面处理完响应并展示操作号。 */
   const startPending202 = async (orderId, operation = 'VALID') => {
     double.state.confirmQueue.push({ status: '202', operation, commit: false })
@@ -400,10 +405,10 @@ try {
   await mustClick('查询确认结果')
   await contains('订单已确认并刷新')
 
-  // requestId 与订单号无关：不同也不构成归属冲突
+  // requestId 与订单号无关：省略 resourceId 后，requestId 不同也不构成归属冲突
   await startPending202(ORDER_M)
   const opM = `op_confirm_${ORDER_M}`
-  double.setOperationFields(opM, { requestId: 'req_some_other_request' })
+  double.setOperationFields(opM, { requestId: 'req_some_other_request', resourceId: undefined })
   double.setOperationStatus(opM, 'VALID')
   double.markConfirmed(ORDER_M)
   await mustClick('查询确认结果')
@@ -419,6 +424,19 @@ try {
     'Q6 503 确定未提交时清除待查占位',
     !(await pendingBanner()) && (await btnDisabled('确认接单')) === false,
   )
+
+  // 无契约错误码的 503（代理返回非 JSON）：不能证明未提交，保留待查
+  double.state.confirmQueue.push({ status: 'bare503' })
+  await querySupplier(ORDER_S)
+  await mustClick('确认接单')
+  await waitFor(pendingSettled, { label: 'S 裸 503 待查' })
+  report.check(
+    'Q6a 无契约错误码的 503 不解除待查',
+    (await pendingBanner()) && (await btnDisabled('确认接单')) === true,
+  )
+  double.markConfirmed(ORDER_S)
+  await mustClick('查询确认结果')
+  await contains('已按原订单号刷新')
 
   // 500 未分类错误：结果未知，保留待查
   double.state.confirmQueue.push({ status: 500 })
@@ -466,6 +484,65 @@ try {
   await mustClick('查询确认结果')
   await contains('已按原订单号刷新')
   report.check('Q12 归属异常核对后清除待查记录', !(await pendingBanner()))
+
+  // 200 ok:true 但缺少 data：不当作成功，也不清除待查
+  double.state.confirmQueue.push({ status: 'nodata' })
+  await querySupplier(ORDER_T)
+  await mustClick('确认接单')
+  await waitFor(pendingSettled, { label: 'T 缺 data 待查' })
+  report.check(
+    'Q13 成功响应缺 data 时不当作成功且保留待查',
+    (await pendingBanner()) && !(await bodyText()).includes('确认成功'),
+  )
+  double.markConfirmed(ORDER_T)
+  await mustClick('查询确认结果')
+  await contains('已按原订单号刷新')
+
+  // 回读返回其他订单（已确认的 A）：不得当作本单结果，也不得更新页面
+  await startPending202(ORDER_U)
+  const opU = `op_confirm_${ORDER_U}`
+  double.setOrderGetAlias(ORDER_U, ORDER_A)
+  await mustClick('查询确认结果')
+  await contains('与原订单')
+  report.check(
+    'Q14 回读返回其他订单时保留待查且不展示错单',
+    (await pendingBanner()) && (await pendingOp()) === opU
+      && !(await bodyText()).includes(`e_${sha(`exec:${ORDER_A}`)}`),
+  )
+  double.setOrderGetAlias(ORDER_U, '')
+  double.setOperationStatus(opU, 'VALID')
+  double.markConfirmed(ORDER_U)
+  await mustClick('查询确认结果')
+  await contains('订单已确认并刷新')
+
+  // 刷新时遇到错单响应：待查记录保留，页面不展示错单
+  await startPending202(ORDER_V)
+  const opV = `op_confirm_${ORDER_V}`
+  double.setOrderGetAlias(ORDER_V, ORDER_A)
+  await cdp.send('Page.reload', { ignoreCache: true })
+  await mounted('supplierOrderId')
+  await waitFor(pendingBanner, { label: '刷新后待查保留' })
+  report.check(
+    'Q15 刷新遇到错单响应时保留待查且不展示错单',
+    (await pendingOp()) === opV && (await bodyText()).includes('不一致')
+      && !(await bodyText()).includes(`e_${sha(`exec:${ORDER_A}`)}`),
+  )
+  double.setOrderGetAlias(ORDER_V, '')
+  double.markConfirmed(ORDER_V)
+  await mustClick('查询确认结果')
+  await contains('订单已确认并刷新')
+
+  // 操作状态不在契约取值内：不当作 VALID/INVALID 处理
+  await startPending202(ORDER_W)
+  const opW = `op_confirm_${ORDER_W}`
+  double.setOperationFields(opW, { status: 'WEIRD' })
+  await mustClick('查询确认结果')
+  await contains('不在契约取值内')
+  report.check('Q16 操作状态不在契约取值内时保留待查', (await pendingBanner()) && (await pendingOp()) === opW)
+  double.setOperationFields(opW, { status: 'VALID' })
+  double.markConfirmed(ORDER_W)
+  await mustClick('查询确认结果')
+  await contains('订单已确认并刷新')
 
   // ---- E：审计关联、证据核验与内容边界 ----
   await cdp.send('Page.navigate', { url: `${BASE}/audit` })
@@ -567,7 +644,10 @@ try {
     window.__cpOrigFR = Orig
     window.__cpReads = []
     window.FileReader = class extends Orig {
-      readAsDataURL(file) { window.__cpReads.push(() => Orig.prototype.readAsDataURL.call(this, file)) }
+      readAsDataURL(file) {
+        window.__cpReads.push(() => Orig.prototype.readAsDataURL.call(this, file))
+        window.__cpReader = this
+      }
     }
     return 'OK'
   })()`)
@@ -582,6 +662,11 @@ try {
   report.check('V4b 文件读取期间核验按钮禁用', (await btnDisabled('核验文件')) === true)
   await queryAudit(ORDER_B)
   const releasedRead = await releaseFileRead()
+  // 等 FileReader 真正完成（readyState=DONE），证明旧 onload 在切单之后才执行。
+  await waitFor(
+    () => ev(`!!window.__cpReader && window.__cpReader.readyState === 2`),
+    { label: 'A 文件读取已触发完成' },
+  )
   await settle()
   await settle()
   report.check(
@@ -594,7 +679,11 @@ try {
   await setInput('auditEvidenceContent', b64(REGISTERED))
   await mustClick('核验文件')
   await contains('摘要一致')
-  report.check('V6 新订单在旧读取完成后仍可正常核验', (await bodyText()).includes('摘要一致'))
+  report.check(
+    'V6 新订单在旧读取完成后仍可正常核验',
+    (await bodyText()).includes('摘要一致') && double.verifyCalls().at(-1)?.orderId === ORDER_B,
+    `orderId=${double.verifyCalls().at(-1)?.orderId ?? ''}`,
+  )
 
   // ---- F：切单后旧订单的证据响应不得写回 ----
   await queryAudit(ORDER_A)
