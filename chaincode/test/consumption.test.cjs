@@ -146,6 +146,67 @@ test('three independent permits conflict on the shared budget; retry rechecks re
   assert.equal((await grantState(l)).budgetUsed, input.amount);
 });
 
+test('a pending request can appear absent, then recover the original commit after a conflicting retry', async () => {
+  const l = await ready();
+  const original = l.prepare('agent');
+  const retry = l.prepare('agent');
+  const { execution, order } = await transactions[use](original.ctx, input);
+  await assert.rejects(l.call('QueryExecution', byRequest, 'agent'), /NOT_FOUND/);
+  await transactions[use](retry.ctx, input);
+  assert.ok(original.commit());
+  assert.equal(retry.commit(), false);
+  assert.deepEqual(await l.call('QueryExecution', byRequest, 'agent'), { execution, order });
+  assert.equal((await consume(l)).execution.consumeTxId, original.ctx.tx);
+  assert.equal((await grantState(l)).budgetUsed, input.amount);
+  for (const [type, id] of [['Execution', eid], ['Order', oid]]) {
+    const history = await l.call('QueryHistory', { type, id });
+    assert.deepEqual(history.items.map(entry => entry.txId), [original.ctx.tx]);
+  }
+});
+
+test('different permits racing for one request ID cannot replace the winner on retry', async () => {
+  const l = await ready();
+  const approvalId = 'alternate';
+  await l.call('ApprovePlan', { ...approval, approvalId });
+  const alternate = await l.call('IssuePermit', { approvalId });
+  const changed = { ...input, permitId: alternate.permitId };
+  const a = l.prepare('agent'), b = l.prepare('agent');
+  await transactions[use](a.ctx, input);
+  const { execution, order } = await transactions[use](b.ctx, changed);
+  assert.ok(b.commit());
+  assert.equal(a.commit(), false);
+  await assert.rejects(consume(l), /IDEMPOTENCY_CONFLICT/);
+  assert.deepEqual(await l.call('QueryExecution', byRequest, 'agent'), { execution, order });
+  assert.equal((await l.call('QueryPermit', query)).status, 'Active');
+  assert.equal((await grantState(l)).budgetUsed, input.amount);
+});
+
+test('after MVCC invalidation the original ID can use the remaining budget exactly once', async () => {
+  const l = new Ledger();
+  await l.call('CreateGrant', { ...grant, budgetLimit: 2 * input.amount });
+  const requests = [];
+  for (const approvalId of ['first', 'second', 'third']) {
+    await l.call('ApprovePlan', { ...approval, approvalId });
+    const { permitId } = await l.call('IssuePermit', { approvalId });
+    requests.push({ ...input, permitId, requestId: approvalId });
+  }
+  const proposals = requests.map(() => l.prepare('agent'));
+  await Promise.all(proposals.map((p, i) => transactions[use](p.ctx, requests[i])));
+  assert.deepEqual(proposals.map(p => p.commit()), [true, false, false]);
+  for (const { requestId, permitId } of requests.slice(1)) {
+    await assert.rejects(l.call('QueryExecution', { requestId }, 'agent'), /NOT_FOUND/);
+    assert.equal((await l.call('QueryPermit', { permitId })).status, 'Active');
+  }
+  const recovered = await consume(l, requests[1]);
+  assert.equal(recovered.execution.requestId, requests[1].requestId);
+  assert.deepEqual(await consume(l, requests[1]), recovered);
+  await assert.rejects(consume(l, requests[2]), /BUDGET_EXCEEDED/);
+  assert.equal((await grantState(l)).budgetUsed, 2 * input.amount);
+  for (const type of ['Execution', 'Order']) {
+    assert.equal((await l.call('ListRecords', { type, limit: 10 })).items.length, 2);
+  }
+});
+
 test('safe budget subtraction accepts exact limit and rejects overflow', async () => {
   for (const excess of [0, 1]) {
     const l = await ready();

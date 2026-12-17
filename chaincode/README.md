@@ -17,6 +17,8 @@ npm run stage
 
 构建前 `scripts/prepare.cjs` 将 [公共源文件](../shared/chainpermit.ts) 和 [身份表](../network/identities/identity-map.json) 中的 MSP、角色、供应商编号及证书 DN 复制到被忽略的 `src/generated/`。身份映射变更后必须重新构建和部署。运行期间不从环境变量读取授权规则。链码使用与 2 号自检相同的 fabric-shim 入口。
 
+回归测试还会读取 [p6-loop-01 归档](../artifacts/prerun-06/CP-LOOP-001/p6-loop-01/) 和 [9 号交叉验证表](../artifacts/crosscheck/20261216/values.json)，用链码与 9 号的独立实现复算 6 项值，并逐项与 OrgA 审计响应核对。无需访问历史账本。
+
 ## 给 2 号的部署步骤
 
 CLI 容器只挂载 `network/`。在仓库根目录执行下列命令，生成独立源码包并交给 2 号脚本。每次使用新目录，旧目录不会被覆盖。先确认三组织已建通道、证书映射一致，且业务链码尚未部署。升级时由 2 号确定新版本和 sequence。
@@ -36,6 +38,16 @@ DEPLOY_NAME=chainpermit DEPLOY_VERSION=1.1 DEPLOY_SEQUENCE=1 DEPLOY_BUILD=1 bash
 构建脚本会清理部署副本的 node_modules，不要把工作目录直接作为部署副本。包中只需要 package.json、锁文件、tsconfig、src、构建脚本和 staged.json。部署前检查源文件中未放入凭据。
 
 ## 真链复验
+
+### AC-06 空账本
+
+在第一笔业务写入前，确认 `cpnetcheck`、`chainpermit` 都已部署，采购、供应商和审计服务分别在 3101、3102、3103 端口以 real 模式运行。从仓库根目录执行只读检查。
+
+```bash
+node chaincode/scripts/check-empty.cjs
+```
+
+脚本检查主管、agent、供应商、审计员看到的空页及三个服务的健康状态。已有数据时请另用新建测试通道，保留原账本。权限过滤造成的空页仍可能带有后续书签。
 
 在已启动 `chainpermit-cli` 且部署业务链码的本地开发网络上，从仓库根目录执行。该命令**写入新授权、审批和凭证，最后撤销本轮凭证及授权**。每轮用随机前缀，日志包含本轮参数和查询结果。失败时先查原交易，不用新编号掩盖未决结果。
 
@@ -61,6 +73,20 @@ node chaincode/scripts/consume-smoke.cjs --supplier --observe-timeout
 ```
 
 去掉 `--supplier` 可独立验证链码。去掉 `--observe-timeout` 使用正常的 45 秒事件等待。开启时仅首笔消费等待 1 秒，超时后先用原 requestId 查询，再从 OrgA 对照订单创建历史。原交易未查清时脚本会中止。还会检查撤销后重放、并发消费、预算争用、确认幂等和证据登记。详见 [4 号验证报告](../docs/report/4号_pyz.md)。
+
+并发脚本包含同 requestId 的 10 笔并发、同凭证不同 requestId 的 10 笔并发，以及同预算 3 张凭证的竞争。重复请求可能在首次交易提交后获得只读重放结果，因此还会核对消费交易号、历史条数和实际预算。
+
+### CP-RECOV-001 采购进程重启
+
+使用本地隔离网络和 Node.js 22.13+。准备好采购及供应商的 real `.env` 和构建产物。启动 3102 上的供应商，采购的 `SUPPLIER_BASE_URL` 设为 `http://127.0.0.1:3102`。保留 3141 端口给测试子进程。从仓库根目录执行，会写入真实测试订单并由供应商接单。
+
+```bash
+npm --prefix services/procurement run build
+npm --prefix chaincode run build
+node chaincode/scripts/restart-smoke.cjs
+```
+
+脚本为本轮生成独立 SQLite 文件，只强制停止自己启动的采购进程。消费 VALID 后重启，先按原 requestId 查询，再重放，检查执行、订单、预算和确认结果。退出时清理临时采购库，链上记录与供应商接单保留。
 
 ## 接口与对接说明
 

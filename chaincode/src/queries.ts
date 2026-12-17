@@ -124,5 +124,6 @@ export async function ListRecords(ctx: Context, input: unknown) {
   } finally {
     await iterator.close();
   }
-  return { items, bookmark: Buffer.from(metadata.bookmark || '').toString('base64url') };
+  // Fabric may omit metadata on an empty result. A filtered page can still have a next key.
+  return { items, bookmark: Buffer.from(metadata?.bookmark ?? '').toString('base64url') };
 }

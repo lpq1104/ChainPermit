@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.directory }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        directory: [chaincode, services/procurement, services/supplier, services/agent, services/audit, web, network/selfcheck]
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.x'
+          cache: npm
+          cache-dependency-path: ${{ matrix.directory }}/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+        if: matrix.directory != 'web' && matrix.directory != 'network/selfcheck'
+      - run: npm run build
+        if: matrix.directory == 'web' || matrix.directory == 'services/audit' || matrix.directory == 'network/selfcheck'
+      - name: Run repository self-checks
+        if: matrix.directory == 'chaincode'
+        working-directory: tests
+        run: npm test
