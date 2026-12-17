@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 摘要交叉校验：用9号独立实现对同一快照与链上落地值逐项比对六个确定性值。
-// 用法：node scripts/crosscheck-loop.js [--batch prerun-06] [--prefix p6-loop-01] [--out artifacts/crosscheck/20261216/values.json]
+// 用法：node scripts/crosscheck-loop.js [--batch prerun-06] [--prefix p6-loop-01] [--out 自定义路径]
+// 默认输出 artifacts/crosscheck/<当天>/<prefix>.json，按轮次分文件，避免新轮次覆盖旧证据。
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,12 +15,16 @@ const REPO_ROOT = resolve(TESTS_ROOT, '..');
 const PROC = 'http://127.0.0.1:3101';
 
 function parseArgs(argv) {
-  const args = { batch: 'prerun-06', prefix: 'p6-loop-01', out: 'artifacts/crosscheck/20261216/values.json' };
+  const args = { batch: 'prerun-06', prefix: 'p6-loop-01', out: null };
   for (let index = 0; index < argv.length; index += 1) {
     if (argv[index] === '--batch') args.batch = argv[++index];
     else if (argv[index] === '--prefix') args.prefix = argv[++index];
     else if (argv[index] === '--out') args.out = argv[++index];
     else throw new Error(`未知参数: ${argv[index]}`);
+  }
+  if (!args.out) {
+    const today = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+    args.out = `artifacts/crosscheck/${today}/${args.prefix}.json`;
   }
   return args;
 }

@@ -70,6 +70,9 @@ const QUOTE_C = {
   quantity: 10, unitPrice: 19000, amount: 190000, deliveryDays: 2, warrantyMonths: 24,
 };
 
+// 供失败路径使用：记录本轮已产生的编号、回包与断言，断言失败也能输出 txId 与最终状态。
+let current = null;
+
 async function runOne(prefix, actors) {
   const checks = [];
   const calls = {};
@@ -82,6 +85,7 @@ async function runOne(prefix, actors) {
     taskId: `${prefix}_task`, grantId: `${prefix}_grant`, planId: `${prefix}_plan`,
     approvalId: `${prefix}_approval`, requestId: `${prefix}_request`,
   };
+  current = { ids, calls, checks };
 
   // 1. 服务健康（real）
   for (const [name, base] of [['procurement', PROC], ['supplier', SUP], ['audit', AUD]]) {
@@ -270,16 +274,43 @@ async function main() {
       console.log(`  PASS  ${prefix}  e2eMs=${result.timing.e2eMs}  commitMs=${result.timing.commitMs}  consumeTx=${outcome.txIds.consume}`);
       passed += 1;
     } catch (error) {
-      const failedChecks = error.detail ? [{ failed: error.message, detail: error.detail }] : [{ error: error.message }];
+      const seen = current?.ids ?? {};
+      const seenCalls = current?.calls ?? {};
+      const txIdOf = (key) => seenCalls[key]?.json?.transaction?.txId ?? null;
+      const dataOf = (key) => seenCalls[key]?.json?.data ?? {};
+      const txIds = {
+        createGrant: txIdOf('grant'),
+        approve: txIdOf('approval'),
+        issuePermit: txIdOf('issue1'),
+        consume: txIdOf('consume'),
+        confirm: txIdOf('confirm'),
+      };
+      // 最终状态按“已拿到的最新回包”取，缺失留 null，不推测成成功。
+      const finalState = {
+        grant: {
+          status: dataOf('grant').status ?? null,
+          budgetUsed: dataOf('grantAfter').budgetUsed ?? dataOf('consume').grant?.budgetUsed ?? dataOf('grant').budgetUsed ?? null,
+        },
+        permit: { status: dataOf('consume').permit?.status ?? dataOf('issue2').status ?? dataOf('issue1').status ?? null },
+        execution: { executionId: dataOf('consume').execution?.executionId ?? null },
+        order: { orderId: dataOf('consume').order?.orderId ?? null, status: dataOf('confirm').status ?? dataOf('consume').order?.status ?? null },
+        commit: seenCalls.consume?.json?.transaction
+          ? { status: seenCalls.consume.json.transaction.status, txId: seenCalls.consume.json.transaction.txId ?? null }
+          : null,
+        http: Object.fromEntries(Object.entries(seenCalls).map(([key, reply]) => [key, { status: reply?.status, code: reply?.json?.error?.code ?? null }])),
+      };
       mkdirSync(dir, { recursive: true });
       writeFileSync(join(dir, 'failure.json'), JSON.stringify({
         prefix, caseId: 'CP-LOOP-001', at: new Date().toISOString(),
         failedAssertion: error.message, detail: error.detail,
         identities: { supervisor: 'orgp-supervisor', agent: 'orgp-agent-01', supplier: 'orgs-supplier-01' },
-        requestId: `${prefix}_request`, ids: { taskId: `${prefix}_task`, grantId: `${prefix}_grant`, planId: `${prefix}_plan` },
+        requestId: seen.requestId ?? `${prefix}_request`, ids: seen,
+        txIds, finalState,
         reproduce: `node scripts/run-loop.js --batch ${args.batch}（前缀 ${prefix} 已存在，重跑需新批次）`,
-        next: '先查原 requestId/txId 的最终状态，不换号重发',
+        next: '按上面 txId/requestId 查最终状态，不换号重发；确认未生效后再用新批次前缀重跑',
       }, null, 2));
+      writeFileSync(join(dir, 'checks.json'), JSON.stringify(current?.checks ?? [], null, 2));
+      writeFileSync(join(dir, 'response.json'), JSON.stringify(REDACT(current?.calls ?? {}), null, 2));
       console.log(`  FAIL  ${prefix}  ${error.message}${error.detail ? ` | ${error.detail}` : ''}`);
     }
   }

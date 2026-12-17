@@ -1,14 +1,14 @@
 # 接口一致性核对（handoff §10.2／§10.3）
 
-核对人：9号 zzy。日期：2026-12-14（D2）。依据：[统一接口契约](../api-contract.md)（v1.0）、[开发对接与验收](../development-handoff.md) §10。
-方法：**静态核对**——读各服务已注册的路由、错误码映射与样例文件，**未起服务**。因此本文件结论只覆盖“路径／方法／状态码／字段名／封套规则”，不覆盖真实运行行为；需要起服务才能确认的项在 §5 列出并标 `待验证`。
+核对人：9号 zzy。初版 2026-12-14（D2），**2026-12-17 按基线 `c2caa9e` 更新**。依据：[统一接口契约](../api-contract.md)（v1.0）、[开发对接与验收](../development-handoff.md) §10。
+方法：**静态核对 + 真实链路实测**。2026-12-16/17 起在真实 Fabric 上跑通八步闭环（`artifacts/prerun-06`、`artifacts/prerun-09`），采购 3101、供应商 3102、审计 3103 均为 `mode=real`；因此 §2 的“是否实现”不再只靠读码，写入类接口有 VALID 交易号可查。仍属静态的推断在表内标“（静态）”。
 
 ## 1. 覆盖总览
 
 | 服务 | 契约端点数 | 已实现 | 预留但返回503 | mock可用 | 独立请求响应样例 |
 |---|---|---|---|---|---|
-| 采购 3101（1号） | 20（A4） | 5（tasks×2、plans×2、operations） | 15 | 是 | **无**（只有测试） |
-| 供应商 3102（5号） | 8（A5） | 3（products、quotes、quotes/:id） | 5（需 real OrgS） | 部分 | **否**（`operation-examples.json` 不是请求响应样例） |
+| 采购 3101（1号） | 20（A4） | 20（含审批/发证/消费/订单/证据，已实测真实 VALID） | 0 | 是 | 是（`examples/http.json`，七类场景） |
+| 供应商 3102（5号） | 8（A5） | 8（订单/确认/证据/操作查询需 real OrgS，5号已真链预跑） | 0（mock 下后 5 条仍 503） | 部分 | 否（`operation-examples.json` 不是请求响应样例） |
 | 审计 3103（7号） | 3（A6） | 3 | 0 | 是 | 是（`test/day2-examples.json`，16 例） |
 | AI 3104（6号） | 3（A7） | 3 | 0 | 是 | 是（`examples/http.json`，8 例；`tools.json` 另有三态） |
 
@@ -16,18 +16,19 @@
 
 ## 2. 采购服务（1号）
 
-已实现（`services/procurement/src/routes/inputs.ts`、`src/app.ts`）：
+20 条 A4 路由均已在 `src/app.ts` 与 `src/routes/{inputs,grants,authorization,executions,evidence}.ts` 注册；本版已不存在“预留但统一 503”的占位分支（旧版 §2 的 15 条 503 结论作废）。
 
-| 契约端点 | 实现位置 | 状态码/字段 | 结论 |
-|---|---|---|---|
-| POST /api/v1/tasks | inputs.ts:13-14 | 200 `{ok,data:Task}`，同ID同输入 `replayed` | 路径/方法一致；样例缺失，字段仅静态核 |
-| GET /api/v1/tasks/:taskId | inputs.ts:35-36 | 200；不存在 404 | 一致（静态） |
-| POST /api/v1/plans | inputs.ts:43-44 | 200；`planHash` 由服务端复算 | 一致（静态） |
-| GET /api/v1/plans/:planId | inputs.ts:55-56 | 200；404 | 一致（静态） |
-| GET /api/v1/operations/:operationId | app.ts:200-211 | 200，按 `canonicalIdentity` 归属过滤 | 一致（静态） |
-| GET /health | app.ts:169-198 | 200；real 或库故障 503 `DEPENDENCY_UNAVAILABLE` | 一致（静态） |
+| 契约端点 | 实现/实测 | 结论 |
+|---|---|---|
+| POST /tasks、GET /tasks/:taskId | `routes/inputs.ts`；实测 200，同ID同输入 `replayed` | 一致 |
+| POST /plans、GET /plans/:planId | `routes/inputs.ts`；`planHash` 由服务端用共享实现复算 | 一致 |
+| POST /grants、GET /grants/:grantId、POST /grants/:grantId/revoke | `routes/grants.ts`；实测 Grant `budgetUsed` 0→190000、`Active` | 一致 |
+| POST /approvals、GET /approvals/:approvalId、POST /approvals/:approvalId/permit、POST /permits/:permitId/revoke | `routes/authorization.ts`；实测审批 VALID、两次发证同 `permitId` 且 `Active` | 一致 |
+| POST /executions、GET /executions/by-request/:requestId、GET /executions/:executionId | `routes/executions.ts`；实测消费 VALID、订单 `PendingSupplier`、凭证 `Consumed`、重试同 `executionId` | 一致 |
+| POST /orders/:orderId/confirm、GET /orders/:orderId、POST /orders/:orderId/evidence、GET /evidence/:evidenceId | `routes/evidence.ts` 等；实测确认 VALID、`supplierConfirmation` 含 `supplierIdentity`/`confirmTxId` | 一致 |
+| GET /operations/:operationId | `app.ts`，按 `canonicalIdentity` 归属过滤 | 一致（静态） |
+| GET /health | `app.ts`；real 实测 200，`fabric=UP` | 一致 |
 
-预留 15 条（app.ts:217-242）：`grants`×3、`approvals`×4、`permits`×2、`executions`×3、`orders`×2、`evidence`×1。角色不符 → 403；角色正确 → `unavailable()` 抛 `DEPENDENCY_UNAVAILABLE`（errors.ts:42-46）→ 503，**没有伪造链上成功**。属“未实现”，不计通过。
 
 ## 3. 供应商服务（5号）
 
@@ -59,43 +60,49 @@ AI（`services/agent/src/server.ts`）：`POST /api/v1/runs`（110）、`GET /ap
 | 错误响应含 `code/message/retryable`，不含堆栈与密钥 | 样例通过（4服务） | agent http.json 各失败例；procurement app.ts:156-163 |
 | 错误码→状态码映射 | 通过（静态） | procurement errors.ts、agent contracts.ts:88 起 |
 | `/health` 形状 `{service,mode,dependencies}`，关键依赖故障 503 | 通过（静态＋样例） | app.ts:176-197；agent server.ts:55-71；audit 样例 health |
-| 金额为整数分、安全整数范围 | A组已强制；接口侧待起服务验证 | engine.js 校验 `budgetLimit`/`amount`；supplier 报价 190000 分 |
+| 金额为整数分、安全整数范围 | 通过：真实闭环中 `amount=190000`、`budgetUsed` 0→190000 均为整数分 | engine.js 校验；supplier 报价 190000 分；`prerun-09` 实测 |
 | 链下创建同ID同输入复用、异输入 409 | 通过（静态＋样例） | agent server.ts:114-119；http.json `conflict-id` |
 
 ## 6. 缺口与问题单
 
 | 编号 | 责任人 | 性质 | 问题 | 影响 |
 |---|---|---|---|---|
-| AC-01 | 5号 | 交付形式不达标（非能力、非依赖） | `README.md:59` 以“接口样例见契约 C9 至 C11”为由不自交样例；实际 `test/operation-examples.json` 只有三条“预期结论”。C10 只给成功 200（`example_*` 交易号），缺 400/401/403/409/503 五类 | §10.1 六类覆盖不足；失败类可用 mock 标注自产（同 6号 `examples/http.json`），202/UNKNOWN 只能等 OrgS |
-| AC-02 | 1号 | 未开工 | 采购无独立请求响应样例文件；§10.1 要求的成功/字段错误/无令牌/越权/重复/依赖不可用六类，以及 VALID/INVALID/UNKNOWN 封套示例，只有 README 描述与测试代码 | 同上；D5 前需补 |
-| AC-03 | 1号 | 未开工 | 15 条链上路由目前统一 503（含 grants/approvals/permits/executions/orders/evidence） | 闭环不可进行，属已知阻塞，不计为偏差 |
-| AC-04 | 5号 | 依赖未接通（需 OrgS） | mock 下 orders/confirm/evidence/operations 全部 503（`service` 仅 real 构造，server.ts:29） | 五类样例只能等 real OrgS，或改用单测作为等价证据并注明 |
-| AC-05 | 全体 | 依赖未接通 | 四服务 real 模式均未验证（采购 real 健康检查即 503、供应商需 OrgS、审计需 OrgA、AI 需真实采购） | 报告与验收只能写“待联调” |
+| AC-01 | 5号 | 交付形式不达标（非能力、非依赖） | `README.md:59` 以“接口样例见契约 C9 至 C11”为由不自交样例；实际 `test/operation-examples.json` 只有三条“预期结论”。C10 只给成功 200（`example_*` 交易号），缺 400/401/403/409/503 五类 | §10.1 六类覆盖不足；失败类可用 mock 标注自产（同 6号 `examples/http.json`），202/UNKNOWN 只能等 OrgS。**2026-12-17 仍未关闭** |
+| AC-02 | 1号 | **已关闭**（2026-12-17） | 采购已交 `services/procurement/examples/http.json`（293行），覆盖成功、字段错误 400、无令牌 401、越权 403、同输入重放、冲突 409、依赖不可用 503，以及 VALID/INVALID/UNKNOWN 封套；`test/examples.test.mjs` 校验样例覆盖与状态码 | 关闭依据为样例文件存在且由测试约束；真实交易号仍以我实跑为准 |
+| AC-03 | 1号 | **已关闭**（2026-12-17） | A4 的 20 条路由均已实现，占位 503 分支已移除；我在真实 Fabric 上跑通审批→发证→消费→确认，均有 VALID 交易号 | 证据：`artifacts/prerun-09/CP-LOOP-001/p9-loop-01/` |
+| AC-04 | 5号 | 依赖未接通（需 OrgS） | mock 下 orders/confirm/evidence/operations 仍 503（`service` 仅 real 构造，server.ts:29）；但 real OrgS 已由5号完成确认、接单中断恢复与证据回读预跑 | 5号证据：`services/supplier/test/verification.md`、`live-results.json`；9号尚未复跑 |
+| AC-05 | 全体 | **部分解除**（2026-12-17） | 采购/供应商/审计三服务 real 已实测：三服务 `/health` 均 `mode=real` 且依赖 UP；采购 real 完成八步闭环；审计从 OrgA 读到五类历史 | 仍待：AI 3104 real 的9号实跑（6号自称已用真实 DeepSeek 验证） |
 
 性质说明：**未开工**＝该模块尚无实现，属进度事实，不计为偏差；**依赖未接通**＝实现已存在但需要真实网络/OrgS/OrgA 才能产生有效结果；**交付形式不达标**＝与环境无关，只差把已有能力写成符合 §10.1 的样例。
 
-## 6.1 实跑新增问题（2026-12-16 真实网络）
+## 6.1 实跑新增问题（2026-12-16 首现，2026-12-17 复核）
 
 | 编号 | 责任人 | 性质 | 问题 | 证据与影响 |
 |---|---|---|---|---|
-| AC-06 | 3/4号（受影响：1/5/7号） | 链码缺陷 | `chainpermit.ListRecords` 在账本无该类记录（以及分页到末页、取回空页）时抛 `TypeError`，返回 `CP_ERROR:INTERNAL_ERROR`；三个服务的 real `/health` 都探测 `ListRecords(Order)`，空账本时一律 503 | 复现：向空账本查询 `{"transaction":"ListRecords","data":{"type":"Order","limit":1}}` → `INTERNAL_ERROR`；账本出现订单后同一调用 200，三服务 `/health` 自动转为 200。注意：单元测试 `authorization.test.cjs:75` 已覆盖空集合且通过，说明测试桩与真 peer 对 `metadata/bookmark` 的返回不一致，**单测绿不能证明真链可跑**。见 `artifacts/loop/20261216/manual-01/result.json` |
-| AC-07 | 1号 | 文档/接口口径 | `quotes` 查询参数形态与我的调用不一致：`GET /api/v1/quotes?productId=keyboard` 返回 400 `INVALID_ARGUMENT`，而采购 real 的供应商适配器能成功取价；需明确该查询参数与版本参数 | 影响 6号 AI 的 `GetQuote` 工具与我的接口核对 |
+| AC-06 | 3/4号（受影响：1/5/7号） | 链码缺陷，**未关闭** | `chainpermit.ListRecords` 在账本无该类记录（以及分页到末页、取回空页）时抛 `TypeError`，返回 `CP_ERROR:INTERNAL_ERROR`；三个服务的 real `/health` 都探测 `ListRecords(Order)`，空账本时一律 503 | 复现：向空账本查询 `{"transaction":"ListRecords","data":{"type":"Order","limit":1}}` → `INTERNAL_ERROR`；账本出现订单后同一调用 200，三服务 `/health` 自动转为 200。注意：单元测试 `authorization.test.cjs:75` 已覆盖空集合且通过，说明测试桩与真 peer 对 `metadata/bookmark` 的返回不一致，**单测绿不能证明真链可跑**。证据：`artifacts/loop/20261216/manual-01/result.json`；**5号在 `services/supplier/test/verification.md` 独立复现同一现象**（空账本 `ListRecords` 内部错误→供应商 health 503，有订单后正常），两人独立复现，可提升可信度。影响面可用“先有订单再启动”规避，但根因仍需链码侧修 |
+| AC-07 | 1号 | **已关闭：非缺陷，属我方调用错误** | 我曾用 `GET /api/v1/quotes?productId=keyboard` 得到 400，据此怀疑参数口径；重读契约 A5 明确 `productId`、`quantity` **均必填**，5号 README 同样要求，400 是正确行为 | 关闭；后续调用改为 `?productId=keyboard&quantity=10`（契约 C 节示例即此形态） |
 
-其余：链路写路径（Grant/Approval/Permit/Execution/Order/Confirm）在本次实跑中全部 VALID，无接口偏差。
+其余：链路写路径（Grant/Approval/Permit/Execution/Order/Confirm）在 2026-12-16 手工轮与 2026-12-17 `p9-loop-01` 脚本轮中全部 VALID，无接口偏差。
+
+补充：采购的摘要与确定性ID 自 `15441a6` 起改为引用 `shared/chainpermit.ts`（构建期复制到 `src/generated/`），与契约 B2—B7 同源；`test/shared.test.ts` 断言副本与 `shared/` 逐字节一致。这消除了“各服务各写一份摘要”的偏差风险，也使我的交叉校验可对三方（我方 / 共享 / 链上）比对。
 
 AC-01 的成因不是“不知道怎么写”：契约 C10 已给出 confirm 的完整 200 响应，5号也在 README 明确以 C9—C11 代替自交样例，并且坚持“不模拟交易成功”（README:3），这个不伪造的立场是对的。缺的是覆盖度——§10.1 要六类场景，C10 只覆盖成功一类，其余五类由各服务自己产出并标 `meta.mode="mock"`（6号 已示范）。
 
 以上没有发现**路径或方法层面的偏差**：四服务路径前缀、资源名、`by-request` 优先路由、`permissions` 角色限制均与契约 A4—A7 一致。
 
-## 7. 起服务复验（未执行，标待验证）
+## 7. 起服务复验（部分已执行）
+
+已执行（2026-12-16/17，真实 Fabric）：采购 3101、供应商 3102、审计 3103 以 `mode=real` 启动并逐个核对 `/health`；采购侧 20 条路由中的写路径由八步闭环实际调用；审计侧按订单号从 OrgA 读取历史。命令与结果见 [tests/README](../README.md) §2.3、§9.1。
 
 ```bash
-# 各服务 README 的 setup:dev 会生成本地 .env 与只读令牌；未执行，仅列出待验证命令
-cd services/agent   && npm run setup:dev && npm start      # 3104
-cd services/audit   && npm run setup:dev && npm start      # 3103
-curl -s http://127.0.0.1:3104/health
-curl -s -H "Authorization: Bearer $SUPERVISOR_TOKEN" -H 'content-type: application/json' \
-     -d '{"runId":"ac-check-01","taskId":"ac-check-task"}' http://127.0.0.1:3104/api/v1/runs
+# 采购（源码目录，real 必须先 build）
+cd services/procurement && npm run build && npm start        # 3101
+# 供应商
+cd services/supplier && npm start                            # 3102
+# 审计：real 用 serve，不能用 start（start 只打印 mock 样例）
+cd services/audit && npm run serve                           # 3103
 ```
 
-复验通过后，本文件的“静态”结论升级为“实测”，并把实际状态码与字段回填到 §2—§4。
+未执行：AI 3104 的 real 实跑（`POST /api/v1/runs` 走真实模型与真实采购/供应商）。该项完成前，§4 AI 行的“已实现”只按静态与 mock 计。
+
+§2 的采购行为已由实跑回填；供应商只有 5号 的真链预跑记录、我尚未复跑，故 AC-04 保持开放。

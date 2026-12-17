@@ -43,21 +43,24 @@
     }
   },
   "readinessSnapshot": {
-    "capturedAt": "2026-12-16",
+    "capturedAt": "2026-12-17",
     "sources": [
       "services/procurement/README.md",
+      "services/procurement/examples/http.json",
       "services/supplier/README.md",
+      "services/supplier/test/verification.md",
       "services/audit/README.md",
       "services/agent/README.md",
+      "shared/chainpermit.ts",
       "network/README.md",
       "network/identities/identity-map.md"
     ],
     "facts": [
-      "采购3101：A4 20项接口均有处理器，审批/发证/消费/订单/证据已实现；尚无团队真实Fabric闭环验收",
-      "供应商3102：8条路由均有实现；订单/确认/证据需 real OrgS（用2号提供的OrgS配置）",
-      "审计3103：mock 三态已实现；real 走 OrgA Gateway，已用自检链码验证身份与角色",
-      "AI3104：mock 封套与真实 DeepSeek 已验证；Run 持久化已实现",
-      "网络/链码：chainpermit 已交付（3/4号真链记录），2号已部署并跑通非AI闭环，7号已合并审计链码；web/ 前端已出现"
+      "采购3101：A4 20项接口均已实现并交付 examples/http.json 七类样例；摘要与ID 引用 shared/chainpermit.ts；9号已在真实Fabric跑通八步闭环（prerun-09，基线 c2caa9e）",
+      "供应商3102：8条路由均有实现；订单/确认/证据需 real OrgS；5号已完成真实 OrgS 确认、接单中断恢复与证据回读预跑，9号尚未复跑",
+      "审计3103：mock 三态已实现；real 走 OrgA Gateway；9号实测从 OrgA 读到 Grant/Approval/Permit/Execution/Order 五类历史",
+      "AI3104：mock 封套与真实 DeepSeek 已验证；Run 持久化已实现；9号尚未实跑 real",
+      "网络/链码：chainpermit 1.1/seq1 已部署（2号），共享摘要实现 shared/chainpermit.ts 已入库；web/ 前端已出现"
     ],
     "reviewRule": "就绪度由9号每日对照各模块 README 与 chaincode/ 目录复核；selfcheck 会对 chaincode 存在性与 identity-map 做漂移检测。"
   },
@@ -216,7 +219,7 @@
       "requiresPrerun": true,
       "readiness": "pending-real-run",
       "blockedBy": "",
-      "pendingReason": "5号订单核验/确认需 real OrgS 连接，当前仅 mock 报价｜2026-12-16：5/7号 real 需 OrgS/OrgA 连接；待9号联调实跑"
+      "pendingReason": "5号订单核验/确认需 real OrgS 连接，当前仅 mock 报价｜2026-12-17：5号已完成 real OrgS 确认、接单中断恢复与证据回读预跑（services/supplier/test/verification.md）；待9号复跑"
     },
     {
       "caseId": "CP-OFFLINE-001",

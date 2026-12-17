@@ -27,7 +27,7 @@
 | CP-REVOKE-001 | 撤销先VALID、再消费 | 新消费不生效（PERMIT_REVOKED/GRANT_REVOKED），无新订单 | 3/4＋9 | 3轮 | 待实跑 |
 | CP-REVOKE-002 | 消费先VALID、再撤销 | 保留订单、不退预算；原请求重试返回既有结果 | 3/4＋9 | 3轮 | 待实跑 |
 | CP-RECOV-001 | 消费VALID后采购网关退出 | 重启按原requestId找回并再确认；不重发证、不换号、不产生第二订单 | 1/4/5＋9 | 3轮 | 待实跑 |
-| CP-RECOV-002 | 供应商确认/接单中断重启 | 链上确认恢复；orderId唯一；接单记录不重复 | 5＋9 | 3轮 | 待OrgS |
+| CP-RECOV-002 | 供应商确认/接单中断重启 | 链上确认恢复；orderId唯一；接单记录不重复 | 5＋9 | 3轮 | 待实跑 |
 | CP-OFFLINE-001 | 采购本地篡改或停机 | OrgS/OrgA按自身peer仍可查询，能识别本地差异 | 5/7＋9 | 3轮 | 待实跑 |
 | CP-EVID-001 | 证据文件匹配/修改/缺失 | MATCH/MISMATCH/MISSING；expectedHash只来自链上登记 | 3/7＋9 | 3轮 | 待实跑 |
 | CP-QUORUM-001 | 必须背书组织离线 | 不绕过链下单；未提交撤销不显示已撤销 | 1/2＋9 | 3轮 | 待实跑 |
@@ -48,7 +48,7 @@
 
 正式样本合计：`30（闭环） + 30（A组） + 3×22（安全/恢复/接口每项3轮） + 10（同凭证并发） + 10（预算并发） + 10×3（AI三类） = 176` 轮（并发两类按“轮”计，同凭证并发每轮含10个请求）。缺口与替代必须写在实际完成记录里，不补造。
 
-## 3. 就绪度（2026-12-16 拉取后复核）
+## 3. 就绪度（2026-12-17 拉取后复核）
 
 | 标记 | 含义 | 计数 |
 |---|---|---|
@@ -62,17 +62,17 @@
 
 复核依据（来源为各模块 README、chaincode/ 目录与提交记录，非我推测）：
 
-- 1号：A4 的 20 项接口均有处理器，审批/发证/消费/订单/证据已实现；**尚无团队真实 Fabric 闭环验收**。
-- 3/4号：`chainpermit` 已交付（TypeScript），有真链复验记录；2号已部署并跑通非AI闭环。
-- 5号：8条路由均有实现；订单/确认/证据需 real OrgS，使用2号提供的 OrgS 配置。
+- 1号：A4 的 20 项接口均有处理器，审批/发证/消费/订单/证据已实现，`examples/http.json` 交付七类样例；摘要与ID 改为引用 `shared/chainpermit.ts`；**我已在其服务上跑通真实八步闭环**（`prerun-09`）。
+- 3/4号：`chainpermit` 已交付（TypeScript），有真链复验记录；2号已部署并跑通非AI闭环；共享实现 `shared/chainpermit.ts` 已入库。
+- 5号：8条路由均有实现；real OrgS 已完成确认、接单中断恢复与证据回读预跑（`services/supplier/test/verification.md`、`live-results.json`），9号尚未复跑。
 - 6号：mock 封套与真实 DeepSeek 已验证；Run 持久化已实现。
-- 7号：审计 mock 三态已实现；real 走 OrgA Gateway，已用自检链码核对身份与角色。
+- 7号：审计 mock 三态已实现；real 走 OrgA Gateway，已用自检链码核对身份与角色；我已实测 OrgA 五类历史查询。
 - 2号：三组织、cpnetcheck、离线读写已实测；业务链码已部署。
 - 8号：`web/` 前端已出现，演示路径待我实跑核对。
 
-“待实跑”18 条各自的原阻塞原因保留在 [cases.json](file:///d:/区块链/tests/cases/cases.json) 的 `pendingReason` 字段，实跑通过后逐条改 `ready-real` 并附 artifacts。
+“待实跑”17 条各自的原阻塞原因保留在 [cases.json](file:///d:/区块链/tests/cases/cases.json) 的 `pendingReason` 字段，实跑通过后逐条改 `ready-real` 并附 artifacts。
 
-**结论**：现在能预跑的只有 11 项（1 项本地 + 9 项 mock + 1 项 real），D5 真实闭环仍需 3/4号链码与1号审批路由。预跑结果不得写成正式样本，也不得写成“闭环通过”。
+**结论**：29 条用例中 12 条已可预跑（1 项本地 + 9 项 mock + 2 项 real），**17 条待我实跑**。D5 真实闭环已跑通两轮预跑（`prerun-06`/`prerun-09`，均 `formal=false`），但**不等于正式样本通过**。预跑结果不得写成正式样本。
 
 ## 4. 执行规则
 
@@ -91,10 +91,10 @@
 | 结果JSON结构 | 已完成（[record.js](../lib/record.js)＋README §4） |
 | 摘要独立复算 | 已完成（`node scripts/selfcheck.js` 通过，项数见 README §2） |
 | 身份映射 | 2号已提供真实 canonicalIdentity（[identity-map](../../network/identities/identity-map.md)），已记入 .env.example |
-| 摘要交叉校验 | 我方独立实现 vs 链上落地值：2026-12-16 `p6-loop-01` **6/6 一致**（`artifacts/crosscheck/20261216/values.json`）；**待3/4号用链码实现复算同一快照**，未回复前不得写“交叉校验通过” |
+| 摘要交叉校验 | **三方一致**：2026-12-17 `p9-loop-01` 我方独立实现 vs 链上落地值 **6/6 一致**（`artifacts/crosscheck/20261217/p9-loop-01.json`）；`shared/chainpermit.ts` 共享实现（3/4号入库、1号引用）与 `lib/hash.js` 逐字段相同；2026-12-16 `p6-loop-01` 旧证据保留在 `artifacts/crosscheck/20261216/values.json` |
 | A组结构与关键约束 | DDL内存库实测通过（11表/11条行为）；T1—T7 已落持久库：`artifacts/prerun-08/CP-DB-001/<prefix>/db.sqlite`，每轮含 `evidence.json` 六类证据（正常/错误输入/无权调用/同输入重试/冲突输入/依赖故障）。2026-12-16：2轮PASS；prerun-07因探针作用域错误作废 |
-| 接口一致性核对（handoff §10.2） | 已完成静态核对，结果见 [api-conformance.md](api-conformance.md)；路径/方法无偏差，AC-01—AC-05 待责任人补样例与联调 |
+| 接口一致性核对（handoff §10.2） | 静态核对结果见 [api-conformance.md](api-conformance.md)，2026-12-17 按现码更新：AC-02/AC-03 关闭、AC-05 部分解除、AC-06 有5号独立复现 |
 | mock 预跑脚本 | 已完成：`scripts/run-mock.js`；9项 ready-mock 跑通（`artifacts/prerun-05/`），失败批次 prerun-01/02/03 保留 |
-| 闭环脚本 | 已完成：`scripts/run-loop.js`（八步＋失败输出）；2026-12-16 `prerun-06` 真实一轮 PASS（`formal=false`），正式30轮待D9—10 |
-| 真实环境证据 | `artifacts/env/20261216/env-facts.json`：chainpermit 1.1/seq1、四身份实测、Gateway读写通过 |
+| 闭环脚本 | 已完成：`scripts/run-loop.js`（八步＋失败输出，30项断言）；2026-12-17 基线 `c2caa9e` 一轮真实 PASS（`artifacts/prerun-09/`，`e2eMs=11255`/`commitMs=2135`）；失败路径实测两轮（`prerun-10` 依赖不可达、`prerun-12` 第8步401），`failure.json` 带身份/requestId/五个txId/最终状态；正式30轮待D9—10 |
+| 真实环境证据 | `artifacts/env/20261216/env-facts.json`：chainpermit 1.1/seq1、四身份实测、Gateway读写通过；2026-12-17 在 `c2caa9e` 复跑重启事实见 [README §9.1](../README.md) |
 | 正式实验 | 未开始，0 个正式轮次（预跑不计） |
