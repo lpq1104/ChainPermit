@@ -1,0 +1,120 @@
+{
+  "formal": false,
+  "mode": "real",
+  "date": "2026-12-17",
+  "baseline": "461f217",
+  "network": "local three-organization Fabric 2.5.14, CCaaS 1.2 / sequence 1",
+  "cases": [
+    {
+      "scenario": "p71-loop-01",
+      "orderId": "o_e602cd52969449f22b83f540faf10cbf1ea8dc7d9c6cfd6593e41790a67a7a74",
+      "consumeTxId": "932821d820e5236283d265ef3671d8be7d947a3586ec6415357bd92d4ad2a6dc",
+      "confirmTxId": "22a21bedf87b2f541f4a55c077aea7e810f32f16b9d8184b8d17393cc118ee84",
+      "operationId": "op_a14f0ef7-b347-4a5a-b462-6af7ab3d6cad",
+      "historyLength": 2,
+      "budgetUsed": 190000
+    },
+    {
+      "scenario": "check-live",
+      "orderId": "o_707275ce26afbbe20dd4b48c887a334175e1dc5941ff2e94585c44658d1088e5",
+      "consumeTxId": "d2823b66e279953f79e646f38772084809f841b200e543cb2883432e8f26b8ef",
+      "confirmTxId": "bcb836cadc967ca2c1b8b72a863451ba9650ce55e32dcd53982b631f97f263e8",
+      "operationId": "op_236464f0-4931-4c78-99b8-8b700ce7e8d4",
+      "historyLength": 2,
+      "budgetUsed": 190000,
+      "evidenceId": "ev_26c606a0-4026-4de7-9dd5-d2847efa059b",
+      "evidenceTxId": "7f3595205d0204797f971166bf7416c56a8b6fa7c4d13f3c6f2189418bd07a5b",
+      "sha256": "b1dddf9ef1bf05a95062b5637479e027195afbd98b77221a9c9075a4370c64d4"
+    },
+    {
+      "scenario": "delayed",
+      "orderId": "o_3fa4b824333bfc558cbf6ed42bea56838d2698b656a8debba638a365120bb290",
+      "consumeTxId": "f786b7b9ad24e2786e883d7a6fd41d9584b53801f67860b2a8fd4c2b3f06329d",
+      "confirmTxId": "653e0752f9fbbd3bdc9f724c799c3ec02893cff1beec2b59ee2ba07901fa3de1",
+      "operationId": "op_11e9b90b-95b7-4217-916b-c9768e799342",
+      "historyLength": 2,
+      "budgetUsed": 190000,
+      "requests": [
+        {
+          "method": "POST",
+          "http": 202,
+          "status": "UNKNOWN",
+          "code": "COMMIT_TIMEOUT",
+          "txId": "653e0752f9fbbd3bdc9f724c799c3ec02893cff1beec2b59ee2ba07901fa3de1",
+          "operationId": "op_11e9b90b-95b7-4217-916b-c9768e799342",
+          "localCount": 0
+        },
+        {
+          "method": "POST",
+          "http": 202,
+          "status": "UNKNOWN",
+          "code": "COMMIT_TIMEOUT",
+          "txId": "653e0752f9fbbd3bdc9f724c799c3ec02893cff1beec2b59ee2ba07901fa3de1",
+          "operationId": "op_11e9b90b-95b7-4217-916b-c9768e799342",
+          "localCount": 0
+        },
+        {
+          "method": "GET",
+          "http": 200,
+          "status": "VALID",
+          "txId": "653e0752f9fbbd3bdc9f724c799c3ec02893cff1beec2b59ee2ba07901fa3de1",
+          "operationId": "op_11e9b90b-95b7-4217-916b-c9768e799342",
+          "localCount": 1
+        },
+        {
+          "method": "POST",
+          "http": 200,
+          "status": "Confirmed",
+          "txId": "653e0752f9fbbd3bdc9f724c799c3ec02893cff1beec2b59ee2ba07901fa3de1",
+          "replayed": true,
+          "localCount": 1
+        }
+      ]
+    },
+    {
+      "scenario": "concurrent",
+      "orderId": "o_be8431d6af70001cfe7cbf11626064b9ab4765d14946cf296baffd2b032629ce",
+      "consumeTxId": "6723cd3aa355ca1681f455ae879cfda7f80fa1ddbe010b35ab342e1ddd4c8356",
+      "confirmTxId": "e63ab03dd1970fef299847fb71549a2bd104c886257b6c9690f1114532827324",
+      "operationId": "op_d53578c6-5db3-4ae3-b39f-671275b8b741",
+      "historyLength": 2,
+      "budgetUsed": 190000,
+      "requests": [
+        {
+          "method": "POST",
+          "http": 409,
+          "status": "INVALID",
+          "code": "COMMIT_INVALID",
+          "validationCode": "MVCC_READ_CONFLICT",
+          "txId": "95ad63149ea8a7f085845d4648537d7db9e894b2fec579d9dfecc48e92633fc2",
+          "operationId": "op_d53578c6-5db3-4ae3-b39f-671275b8b741",
+          "localCount": 0
+        },
+        {
+          "method": "GET",
+          "http": 200,
+          "status": "INVALID",
+          "txId": "95ad63149ea8a7f085845d4648537d7db9e894b2fec579d9dfecc48e92633fc2",
+          "operationId": "op_d53578c6-5db3-4ae3-b39f-671275b8b741",
+          "localCount": 0
+        },
+        {
+          "method": "POST",
+          "http": 200,
+          "status": "Confirmed",
+          "txId": "e63ab03dd1970fef299847fb71549a2bd104c886257b6c9690f1114532827324",
+          "replayed": true,
+          "localCount": 1
+        },
+        {
+          "method": "GET",
+          "http": 200,
+          "status": "INVALID",
+          "txId": "95ad63149ea8a7f085845d4648537d7db9e894b2fec579d9dfecc48e92633fc2",
+          "operationId": "op_d53578c6-5db3-4ae3-b39f-671275b8b741",
+          "localCount": 1
+        }
+      ]
+    }
+  ]
+}
