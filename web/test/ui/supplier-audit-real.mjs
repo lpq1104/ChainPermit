@@ -352,6 +352,7 @@ try {
   const ORDER_Z = 'o_real_z'
   const ORDER_AA = 'o_real_aa'
   const ORDER_AB = 'o_real_ab'
+  const ORDER_AC = 'o_real_ac'
   /** 制造一次 202 待查（不落业务状态），等页面处理完响应并展示操作号。 */
   const startPending202 = async (orderId, operation = 'VALID') => {
     double.state.confirmQueue.push({ status: '202', operation, commit: false })
@@ -443,15 +444,34 @@ try {
   await mustClick('查询确认结果')
   await contains('已按原订单号刷新')
 
-  // 契约内的 409 + COMMIT_INVALID：已确认 INVALID，清除待查占位并允许重新确认
+  // 契约内的 409 + COMMIT_INVALID：先回读原订单（仍待确认）后才重新开放确认
   double.state.confirmQueue.push({ status: 409, code: 'COMMIT_INVALID', validationCode: 'MVLS_INVALID' })
   await querySupplier(ORDER_X)
+  const postsBeforeX = double.confirmPosts()
   await mustClick('确认接单')
   await contains('COMMIT_INVALID')
+  await waitConfirmReady()
   report.check(
-    'Q6b 409 COMMIT_INVALID 清除待查占位',
-    !(await pendingBanner()) && (await btnDisabled('确认接单')) === false,
+    'Q6b 409 COMMIT_INVALID 回读成功后清除待查占位',
+    !(await pendingBanner()) && (await btnDisabled('确认接单')) === false
+      && double.confirmPosts() === postsBeforeX + 1,
+    `POST=${double.confirmPosts()}`,
   )
+
+  // 409 COMMIT_INVALID 但订单回读失败：保留待查、不解锁确认
+  double.state.confirmQueue.push({ status: 409, code: 'COMMIT_INVALID' })
+  await querySupplier(ORDER_AC)
+  double.state.orderGetStatus = '503'
+  await mustClick('确认接单')
+  await waitFor(pendingSettled, { label: 'AC 409 后回读失败待查' })
+  double.state.orderGetStatus = '200'
+  report.check(
+    'Q6e 409 后订单回读失败时保留待查且不解锁',
+    (await pendingBanner()) && (await btnDisabled('确认接单')) === true,
+  )
+  double.markConfirmed(ORDER_AC)
+  await mustClick('查询确认结果')
+  await contains('已按原订单号刷新')
 
   // 状态码与错误码不匹配（500 + COMMIT_INVALID）：不能证明未生效，保留待查
   double.state.confirmQueue.push({ status: 500, code: 'COMMIT_INVALID' })
@@ -589,24 +609,25 @@ try {
   await mustClick('查询确认结果')
   await contains('订单已确认并刷新')
 
-  // 待查在 AA 单，查询并保存 AB 单后刷新：AB 的 GET 错返已确认的 A，不得清掉 AA 的待查记录
+  // 待查在 AA 单，查询并保存 AB 单后刷新：AB 的 GET 错返已确认的 AA（订单号不同），不得清掉 AA 的待查记录
   await startPending202(ORDER_AA)
   const opAA = `op_confirm_${ORDER_AA}`
   await querySupplierWhilePending(ORDER_AB)
   const postsBeforeReloadAA = double.confirmPosts()
-  double.setOrderGetAlias(ORDER_AB, ORDER_A)
+  double.markConfirmed(ORDER_AA)
+  double.setOrderGetAlias(ORDER_AB, ORDER_AA)
   await cdp.send('Page.reload', { ignoreCache: true })
   await mounted('supplierOrderId')
   await contains('RESPONSE_MISMATCH')
   report.check(
     'Q17 待查期间切单后刷新遇错单不清掉原待查',
     (await pendingOp()) === opAA && (await inputValue('supplierOrderId')) === ORDER_AB
-      && !(await bodyText()).includes(`e_${sha(`exec:${ORDER_A}`)}`)
+      && !(await bodyText()).includes(`e_${sha(`exec:${ORDER_AA}`)}`)
+      && !(await bodyText()).includes('已确认接单')
       && double.confirmPosts() === postsBeforeReloadAA,
     `POST=${double.confirmPosts()}`,
   )
   double.setOrderGetAlias(ORDER_AB, '')
-  double.markConfirmed(ORDER_AA)
   await mustClick('查询确认结果')
   await contains('订单已确认并刷新')
 

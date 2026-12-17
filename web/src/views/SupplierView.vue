@@ -179,10 +179,20 @@ async function onConfirm() {
   } catch (err) {
     // 非 ApiError（例如响应体缺字段导致的普通异常）同样按结果未知处理，不清待查占位。
     if (err instanceof ApiError && confirmDefinitelyFailed(err)) {
-      // 明确失败：本次确认确定未生效，清除发送前写入的待查占位。
+      // 契约 A2：确定 INVALID/未提交后先重读业务状态，再允许新尝试；回读失败则保留待查、不解锁。
+      const failureText = describeError(err)
+      const reload = await loadOrder(current.orderId)
+      if (!reload.ok || !reload.order) {
+        pendingConfirm.value = { orderId: current.orderId, operationId: err.operationId }
+        saveSession()
+        pendingNote.value = `确认未生效（${failureText}），但订单回读失败${orderError.value ? `（${orderError.value}）` : ''}：保留待查记录，暂不重新开放确认。`
+        return
+      }
       pendingConfirm.value = null
       saveSession()
-      orderError.value = describeError(err)
+      pendingNote.value = reload.order.status === 'Confirmed'
+        ? `确认未生效（${failureText}），但订单当前为已确认，已按原订单号刷新，请人工核对。`
+        : `确认未生效（${failureText}），订单仍为待确认，核对后可重新确认。`
     } else {
       // 结果未知：保留原订单号与原操作号，等用户按原操作号查询；
       // 契约要求 UNKNOWN 不得自动重新发送，因此这里不重试确认。
