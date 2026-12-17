@@ -243,17 +243,16 @@ services:
     container_name: docker-api-proxy
     entrypoint: ["node", "/proxy/docker-api-proxy.js"]
     environment:
-      UPSTREAM_HOST: host.docker.internal
-      UPSTREAM_PORT: "2375"
+      # 上游走挂载进来的 unix socket：不需要开放 Docker TCP 2375，也不需要 min-api-version
+      UPSTREAM_SOCKET: /var/run/docker.sock
       UPSTREAM_VERSION: v1.41
       LISTEN_PORT: "2375"
     volumes:
       - ../tools:/proxy:ro
+      - /var/run/docker.sock:/var/run/docker.sock
     ports:
-      # 供 peer 通过 host.docker.internal 访问，避免依赖容器名 DNS
+      # 供 peer 通过 host.docker.internal:2376 访问，避免依赖容器名 DNS
       - "2376:2375"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
 
 volumes:
   orderer-data:

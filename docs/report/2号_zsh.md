@@ -10,6 +10,8 @@ CA 为每个组织签发独立身份，NodeOUs 区分 admin / client / peer / or
 
 链码统一为 TypeScript 包，在 `fabric-nodeenv:2.5`（Node v22.12.0）容器内 `npm ci && npm run build` 后打包。`scripts/71-deploy-chaincode.sh` 完成打包、三组织安装与批准、OrgP+OrgS 双背书提交；`scripts/72-deploy-business.sh` 把 3/4 号的 `stage` 产物接进来部署业务链码 `chainpermit`。升级用新的 version 与递增 sequence，审批门槛不变。组织连接以 `network/connections/*.json` 交付（证书路径以仓库根为基准），服务用 Fabric Gateway 连本组织 peer。
 
+部署入口收为一条命令：Windows 上 `network/setup.ps1`、WSL/Linux 上 `scripts/00-setup.sh`，依次做环境检查、拉镜像、重建网络、部署两条链码、生成连接配置与身份映射、记录部署信息（Git 版本、链码 version/sequence、端点）并检查端点。每台机器自举自己的实例，私钥不出本机；`canonicalIdentity` 由证书 DN 决定，跨机器一致。Docker Desktop 侧不需要开放 TCP 端点或设置 `min-api-version`：`docker-api-proxy` 挂载 `/var/run/docker.sock`，把 Fabric 2.5 peer 固定的 API v1.25 改写为 v1.41 后转发。
+
 ## 真实结果（2026-12-16，干净重建）
 
 `05-bootstrap.sh` 从零一次通过：CA → 身份与 TLS → 创世块 → 通道 → 四个业务身份 → 自检链码 `cpnetcheck` 1.0/sequence 1 → 身份映射。随后 `72-deploy-business.sh` 部署 `chainpermit` 1.1/sequence 1，三组织批准、双组织提交均 `VALID`。同一实例上还实测了升级：`chainpermit` 1.2/sequence 2、`cpnetcheck` 1.2/sequence 2。

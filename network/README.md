@@ -14,6 +14,7 @@
 - 自检链码已改为 **TypeScript 版**并按升级流程部署（sequence 递增、双组织批准），等于提前验证了 3/4 号业务链码的 TS 打包路径。
 - 已实测：单组织升级不生效、双组织升级生效；排序/peer 离线时写不可用但读可用；OrgA 审计身份在采购 peer 停机时仍可独立查询。
 - **业务链码 `chainpermit` 已部署并跑通非 AI 闭环**：3/4 号的授权/审批/发证/撤销与消费/预算/订单/确认/证据，在真实三组织网络上全部 `VALID`（双组织背书），详见 §8.9。
+- **一键部署**：Windows 用 `network/setup.ps1`，WSL/Linux 用 `scripts/00-setup.sh`，自动检查环境、拉镜像、重建网络、部署两条链码、生成连接配置并验证端点；不需要手工修改 Docker Desktop 的 TCP 或 `min-api-version` 设置（代理改为走挂载的 `/var/run/docker.sock`，见 §7）。
 
 未完成（见 §10）：1/5/6/7 号 HTTP 服务与页面的真实业务联调、AI 流程、正式实验证据（D8–10）。
 
@@ -79,19 +80,34 @@ orga-auditor      x509::/O=OrgA/OU=client/CN=orga-auditor::/C=US/ST=North Caroli
 
 OrgA 不在上述门槛内，只作审计身份；OrdererOrg 只承担排序，业务规则改不动。链码定义由 OrgP/OrgS/OrgA 各自批准（Fabric 要求本组织批准后该组织 peer 才能执行链码），提交门槛仍由 `LifecycleEndorsement` 决定。
 
-## 6. 启动与验证（本机实测命令）
+## 6. 启动与验证
 
-全部脚本在 WSL2 Ubuntu 中执行（Docker Desktop 提供引擎），仓库位于 `/mnt/d/...`。
+### 6.1 一键部署（推荐，新机器）
+
+Windows（Docker Desktop + WSL2），在仓库根目录：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File network\setup.ps1
+```
+
+WSL/Linux：
 
 ```bash
-cd ChainPermit/network
-cp .env.example .env          # 本机镜像源与 DOCKER_ENDPOINT 已按需填写，见 §7
-bash scripts/05-bootstrap.sh  # 干净重建：CA → 身份 → 创世块 → 节点 → 通道 → 业务身份 → cpnetcheck → 身份验证
+cd ChainPermit/network && bash scripts/00-setup.sh
 ```
+
+`00-setup.sh` 依次执行：环境检查 → 拉镜像 → 重建网络（CA、身份、通道、cpnetcheck、身份映射、连接配置）→ 部署业务链码 `chainpermit` → 记录部署信息 → 端点检查。首次运行会自动从 `.env.example` 生成 `.env`（WSL 下自动使用代理端点），**不需要手工修改 Docker Desktop 设置**。完成后看 `evidence/deploy-info.json`（Git 版本、链码 version/sequence、端点）与 `connections/*.json`。
+
+前提：Docker Desktop 已安装并运行，WSL2 Ubuntu 已启用 Docker Desktop 的 WSL 集成（见 §7）。`setup.ps1` 会检查并启动 Docker Desktop；未安装时给出 `winget install -e --id Docker.DockerDesktop`，也可用 `-InstallDocker` 让其尝试安装。
+
+### 6.2 分步命令
 
 分步入口：
 
 ```bash
+bash scripts/00-setup.sh             # 一键部署（上面）
+bash scripts/00-doctor.sh            # 仅环境检查
+bash scripts/05-bootstrap.sh         # 干净重建：CA → 身份 → 创世块 → 节点 → 通道 → 业务身份 → cpnetcheck → 身份验证 → 身份映射 → 连接配置
 bash scripts/10-up-ca.sh             # 4 个 CA + cli（+ docker-api-proxy）
 bash scripts/20-enroll.sh            # 管理员/节点/排序身份与 TLS，组装 MSP
 bash scripts/30-artifacts.sh         # configtxgen 生成通道创世块
@@ -108,9 +124,11 @@ bash scripts/83-verify-offline.sh    # 排序/peer 停机时写入不可用，�
 bash scripts/84-verify-read-independence.sh  # 采购停机/排序停机时审计仍可读；重启后高度收敛
 bash scripts/86-verify-upgrade.sh    # 单组织升级不生效、双组织升级生效
 bash scripts/87-observe-sync.sh      # peer 同步观察（高度与区块哈希，可加 --watch 秒数）
-bash scripts/85-identity-map.mjs     # 生成 identities/identity-map.json 与 .md（需 node）
+bash scripts/85-identity-map.mjs     # 生成 identities/identity-map.json 与 .md（05-bootstrap 在 nodeenv 容器里运行它）
 bash scripts/90-gen-connections.sh   # 生成 connections/*.json
+bash scripts/91-record-env.sh        # 写 evidence/deploy-info.json（Git/镜像/链码版本/sequence/端点）
 bash scripts/95-export-credentials.sh # 导出各组织凭据包（含私钥，仅线下交付）
+bash scripts/96-check-endpoints.sh   # 宿主端口 + 四身份 WhoAmI 检查
 bash scripts/99-down.sh              # 停止容器（保留证书与账本卷）
 bash scripts/00-reset.sh             # 彻底重置（容器卷 + 证书 + 通道产物）
 ```
@@ -129,13 +147,12 @@ node gateway-smoke.mjs orga auditor
 
 ## 7. 环境前提（Docker Desktop 开发机）
 
-Linux 主机可直接用 unix socket 跑标准流程；在 Docker Desktop（Windows/macOS）上需以下设置，均已在本机实测：
-
-1. **暴露 Docker TCP 端点**：Settings → General 勾选 “Expose daemon on tcp://localhost:2375 without TLS”。
-2. **降低最低 API 版本**：`~/.docker/daemon.json` 增加 `"min-api-version": "1.24"`（Docker 29 默认拒绝 Fabric peer 客户端使用的 API 1.25）。
-3. **使用本仓库的版本改写代理**：Fabric 2.5 peer 固定以 API v1.25 构建链码镜像，而 Docker 29 的 1.25 构建响应流会在结尾提前断开（表现为 `unexpected EOF` / `broken pipe`）。`compose` 中的 `docker-api-proxy` 把 `/v1.xx/` 改写为 `/v1.41/` 再转发（含 attach 的 HTTP Upgrade 透传），代理端口映射到宿主 2376；`.env` 中设 `DOCKER_ENDPOINT=tcp://host.docker.internal:2376`（peer 通过 host-gateway 静态解析，不依赖容器名 DNS）。
-4. **镜像存储**：本机已关闭 containerd 镜像存储（Settings → General → “Use containerd for pulling and storing images” 取消），链码镜像构建走经典 builder。
-5. 链码构建容器需要访问 npm registry（nodeenv 的 `build.sh` 会执行 `npm install --omit=dev`）；离线环境需预先在镜像内安装依赖。
+- **Windows**：Docker Desktop（WSL2 后端）+ WSL2 Ubuntu（Docker Desktop 设置里启用该发行版的 WSL 集成）。`setup.ps1` 会检查并启动 Docker Desktop，未安装时给出安装命令。
+- **不需要**开放 Docker TCP 端点（2375），也**不需要**设置 `min-api-version`：`compose` 里的 `docker-api-proxy` 挂载 `/var/run/docker.sock`，把 Fabric 2.5 peer 固定的 API v1.25 改写为 v1.41 后经 unix socket 转发给 daemon；peer 通过 `host.docker.internal:2376` 访问代理（`.env` 默认 `DOCKER_ENDPOINT=tcp://host.docker.internal:2376`）。代理端口仅用于开发机，请勿暴露到外网。
+- **Linux 主机**：`DOCKER_ENDPOINT=unix:///host/var/run/docker.sock`，peer 直连 daemon，不需要代理。
+- **镜像**：Docker Hub 不通时走 `IMAGE_MIRROR`（默认 `docker.m.daocloud.io`），`00-pull-images.sh` 自动拉取并重打标准标签。
+- **npm registry**：链码构建容器（nodeenv）需要访问 npm 源；离线环境需预置依赖。
+- **宿主 Node**：网络部署不需要（身份映射在 nodeenv 容器内运行）；只有 Windows 侧运行 `verify/gateway-smoke.mjs` 或构建服务时才需要 Node。
 
 `.env` 关键项：`NET_HOST`、`IMAGE_MIRROR`、`DOCKER_ENDPOINT`、`FABRIC_VERSION`、`FABRIC_CA_VERSION`、`NODEENV_VERSION`。
 

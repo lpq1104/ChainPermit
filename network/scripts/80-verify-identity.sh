@@ -11,9 +11,17 @@ first=1
 check() {
   local org=$1 user=$2
   log "WhoAmI: $user（$org）"
-  local out
-  out=$(peer_as_user "$org" "$user" chaincode query -C "$CHANNEL_NAME" -n "$SELFCHECK_NAME" \
-    -c '{"Args":["WhoAmI"]}' 2>/dev/null | tail -1)
+  local out="" i
+  # 链码容器首次启动需要时间：有限重试，避免 bootstrap 首次运行偶发失败
+  for i in $(seq 1 20); do
+    if out=$(peer_as_user "$org" "$user" chaincode query -C "$CHANNEL_NAME" -n "$SELFCHECK_NAME" \
+      -c '{"Args":["WhoAmI"]}' 2>/dev/null | tail -1) && [ -n "$out" ]; then
+      break
+    fi
+    out=""
+    sleep 3
+  done
+  [ -n "$out" ] || die "WhoAmI 查询失败：$user（$org）"
   echo "$out"
   [ $first -eq 1 ] || echo "," >>"$OUT"
   first=0
@@ -29,4 +37,3 @@ echo "" >>"$OUT"
 echo "}" >>"$OUT"
 log "结果已保存：evidence/identity-whoami.json"
 cat "$OUT"
-
