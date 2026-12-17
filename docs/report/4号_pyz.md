@@ -35,3 +35,17 @@ QueryExecution 按调用 agent 和 requestId 恢复。QueryExecutionById 按关�
 - 本次直接调用 peer CLI 和供应商核验函数，尚未验证 1 号 HTTP 网关中断重启、5 号本地 SQLite 接单或 7 号审计服务端到端流程。并发场景各预跑一轮，正式样本由 9 号另行采集。
 - `npm --prefix tests test` 通过 60/61 项。[现有目录变更提醒](../../tests/scripts/selfcheck.js#L649-L656) 在 chaincode 目录存在时必然失败，需要 9 号按交付情况复核用例就绪度。未更改其脚本和判定。
 - 3、4 号合并前仍需互审。网络验证记录对应本地隔离环境，临时容器和测试账本已清理。
+
+## 2026-12-17 补充验证
+
+基线为 `c2caa9e`，本地隔离三组织 Fabric 2.5.14 使用 `chainpermit 1.3 / sequence 1` 和 `cpnetcheck 1.0`。版本仅对应本次新建通道。见[复验命令](../../chaincode/README.md#真链复验)和[脱敏结果与交易号](../../chaincode/results/04-20261217.txt)。以下为开发预跑，formal=false。
+
+| 检查 | 结果 |
+|---|---|
+| AC-06 | 复现空页缺少 metadata 时读取 bookmark 报错。修复后空账本 5 组查询返回空数组和空书签，三个服务 real 健康检查均为 200。权限过滤后仍有下一页时保留书签。 |
+| 摘要交叉验证 | [自动复算](../../chaincode/test/crosscheck.test.cjs)使用 p6-loop-01 的最终快照和实际身份。planHash、permitId、payloadHash、executionId、orderId、confirmationId 与 9 号算法、归档对照表及 OrgA 审计响应逐项相同。 |
+| CP-LOOP-001 | 三服务完整闭环 1 轮，30 项断言通过。使用 9 号执行器的隔离副本，仅将环境记录中的链码版本改为本次部署值。 |
+| 并发与 UNKNOWN | 首笔等待 1 秒超时，原 requestId 查回。相同请求 10 笔、同凭证不同请求 10 笔、同授权 3 张凭证并发各跑一轮，分别有 9、9、2 笔 MVCC 失效。每组仅 1 笔执行、1 张订单，占用 190000 分。 |
+| CP-RECOV-001 | 消费 VALID 后停止采购进程，使用同一数据库重启。3 轮均按原 requestId 取回、重放及确认。OrgA 复查每轮只有 1 条执行历史和 2 条订单历史（创建、确认）。 |
+
+链码测试 32/32，仓库自检 61/61。模拟读冲突另覆盖余额足够时原号重试成功、余额不足拒绝、同号换凭证冲突。正式并发采样由 9 号另行组织。此次未模拟供应商进程中断，也未修改共享网络部署。

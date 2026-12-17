@@ -1,0 +1,72 @@
+2026-12-17 | Local Fabric 2.5.14 | chainpermit 1.3 seq 1 | cpnetcheck 1.0 seq 1 | real | formal=false
+Business package ID: chainpermit_1.3-9fd791ee577102bc4140f7c127a77f3865ab74720ef9cc224a125526b9b0db14
+
+# check-empty.cjs (before business writes) and CP-LOOP-001
+supervisor ListRecords {"type":"Grant","limit":1}
+{"items":[],"bookmark":""}
+agent ListRecords {"type":"Grant","limit":1}
+{"items":[],"bookmark":""}
+supplier ListRecords {"type":"Order","limit":1}
+{"items":[],"bookmark":""}
+auditor ListRecords {"type":"Order","limit":1}
+{"items":[],"bookmark":""}
+auditor ListRecords {"type":"Execution","limit":1}
+{"items":[],"bookmark":""}
+procurement /health 200 real
+supplier /health 200 real
+audit /health 200 real
+PASS AC-06 empty ledger and real service health
+  PASS  p47-loop-01  e2eMs=10932  commitMs=2138  consumeTx=b8a020fd7892f45d4a8cb5e21649ef7b8439cc03634dd6c05765de3c758c1a9a
+CP-LOOP-001 checks passed: 30
+
+# consume-smoke.cjs --supplier --observe-timeout (selected lines)
+Run consume_e7d277f80022
+UNKNOWN. Recover by original requestId without submitting again. consume_e7d277f80022_once_request_0
+Supplier verifyOrder passed PendingSupplier
+Supplier verifyOrder passed Confirmed
+PASS recovery, replay, confirmation, evidence o_39f5e1a461597fa36c6858c81bae655f73bb03962998a8250ef17a2c7f098971
+PASS duplicate 10 proposals, MVCC 9 one execution and order o_dcf319c9428f3e1026e8bd72d5acaa380c23d19158bab36db367332b084516c5 budgetUsed 190000 txId 22be31d5bf25e8c8ab7351d37d59575b5547e41dc5a45462fd9a8c513f53a56e
+No commit for consume_e7d277f80022_same_request_0_0 MVCC_READ_CONFLICT
+No commit for consume_e7d277f80022_same_request_0_1 MVCC_READ_CONFLICT
+No commit for consume_e7d277f80022_same_request_0_3 MVCC_READ_CONFLICT
+No commit for consume_e7d277f80022_same_request_0_4 MVCC_READ_CONFLICT
+No commit for consume_e7d277f80022_same_request_0_5 MVCC_READ_CONFLICT
+No commit for consume_e7d277f80022_same_request_0_6 MVCC_READ_CONFLICT
+No commit for consume_e7d277f80022_same_request_0_7 MVCC_READ_CONFLICT
+No commit for consume_e7d277f80022_same_request_0_8 MVCC_READ_CONFLICT
+No commit for consume_e7d277f80022_same_request_0_9 MVCC_READ_CONFLICT
+PASS same 10 proposals, one order o_927c7a8cec1e3a88e0d856b06cb848cf6f247c8b6fb51039800021f193fb60b1 budgetUsed 190000
+No commit for consume_e7d277f80022_budget_request_1 MVCC_READ_CONFLICT
+No commit for consume_e7d277f80022_budget_request_2 MVCC_READ_CONFLICT
+PASS budget 3 proposals, one order o_775ae494422518a2b304e1b1fbe1b667b192c79557fb71dc125e72ea6f9dc5c6 budgetUsed 190000
+PASS revoked permit has no execution or budget
+Consumption smoke passed consume_e7d277f80022
+Unique MVCC_READ_CONFLICT txIds: 20
+
+# restart-smoke.cjs x 3
+VALID restart_8f62d7c58cca_request b656bcc2383a02550422e358c7868bac49e95cd7d3cdbce0b9e693688f14349f stopping procurement 22252
+PASS CP-RECOV-001 restarted 58064 restart_8f62d7c58cca_request e_9e234443e6799fb48b67423607805290391f832334063c1a4b0b9f78e63c4e73 o_be16ec2859a7a01edf5f408fa08654bf01fd89924d19e4c86a72c9bbd03c7443 budgetUsed 190000 Confirmed a64a4195b00fa8a920637758ea407c5d1bf655251c621669c34fbf48ba2f8c97
+VALID restart_9b8f035c5a59_request d35c793f5aed71cc9fe57bcdfe6ac94d24e21ce9ef2f3dec205d052b907fef49 stopping procurement 71272
+PASS CP-RECOV-001 restarted 62704 restart_9b8f035c5a59_request e_b73c843990812cd3b0ca88196f201a436601cff001430f4fa093960d13fdc967 o_e5f5e81df1bf62a120f348356f02f6d5f7b16ade70d6c392c6830d06742ba6e2 budgetUsed 190000 Confirmed 13f21f06eeaba1c9e291bc70b5cd30e4986aba88f13e72273d1bc7160e169884
+VALID restart_1b7ec2af8c11_request a2250a116ec3dc2c2eb27fd0f2355adb0dec5f4bd3ee0cc23decb7b7d3cfb838 stopping procurement 28588
+PASS CP-RECOV-001 restarted 65696 restart_1b7ec2af8c11_request e_8eee438c6758f1a893cd3071703f055a4cb0a532ce66529cb5e9265539aae321 o_93c3bdcf512c79972beb4cd36957d847341b68e35df572fa67158b51cbb5094f budgetUsed 190000 Confirmed ac89fcf4d4bf1ecb6991b40fdff4754cde5439015f5cf63ab41f4526260005bb
+
+# OrgA post-run scan (ListRecords page size 3, QueryHistory by ID)
+consume_e7d277f80022_budget_grant budgetUsed 190000 executions 1 orders 1
+   consume_e7d277f80022_budget_request_0 PendingSupplier consumeTxId 0b19c3ac0acbf324339a5bb91e3bb807e5db253b811634b37c23f3e74b2c7847 history: Execution 1 Order 1
+consume_e7d277f80022_duplicate_grant budgetUsed 190000 executions 1 orders 1
+   consume_e7d277f80022_duplicate_request_0 PendingSupplier consumeTxId 22be31d5bf25e8c8ab7351d37d59575b5547e41dc5a45462fd9a8c513f53a56e history: Execution 1 Order 1
+consume_e7d277f80022_once_grant budgetUsed 190000 executions 1 orders 1
+   consume_e7d277f80022_once_request_0 Confirmed consumeTxId 7b39d2ff167ff55e13dacb6b86d447a744051d3c4b84ef7068db09f984e4ba7d history: Execution 1 Order 2
+consume_e7d277f80022_revoked_grant budgetUsed 0 executions 0 orders 0
+consume_e7d277f80022_same_grant budgetUsed 190000 executions 1 orders 1
+   consume_e7d277f80022_same_request_0_2 PendingSupplier consumeTxId 476e5d88d18295ab5d87af511c0d2629f0e61ed9e3c37f9ad257550d89f2fab4 history: Execution 1 Order 1
+p47-loop-01_grant budgetUsed 190000 executions 1 orders 1
+   p47-loop-01_request Confirmed consumeTxId b8a020fd7892f45d4a8cb5e21649ef7b8439cc03634dd6c05765de3c758c1a9a history: Execution 1 Order 2
+restart_1b7ec2af8c11_grant budgetUsed 190000 executions 1 orders 1
+   restart_1b7ec2af8c11_request Confirmed consumeTxId a2250a116ec3dc2c2eb27fd0f2355adb0dec5f4bd3ee0cc23decb7b7d3cfb838 history: Execution 1 Order 2
+restart_8f62d7c58cca_grant budgetUsed 190000 executions 1 orders 1
+   restart_8f62d7c58cca_request Confirmed consumeTxId b656bcc2383a02550422e358c7868bac49e95cd7d3cdbce0b9e693688f14349f history: Execution 1 Order 2
+restart_9b8f035c5a59_grant budgetUsed 190000 executions 1 orders 1
+   restart_9b8f035c5a59_request Confirmed consumeTxId d35c793f5aed71cc9fe57bcdfe6ac94d24e21ce9ef2f3dec205d052b907fef49 history: Execution 1 Order 2
+PASS OrgA: 9 grants, 8 executions, 8 orders
