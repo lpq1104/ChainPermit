@@ -95,6 +95,77 @@ export interface Plan {
   operationId?: string
 }
 
+export interface GrantInput {
+  grantId: string
+  taskId: string
+  agentIdentity: string
+  allowedSuppliers: string[]
+  allowedActions: ['CREATE_ORDER']
+  budgetLimit: number
+  policyVersion: 'v1'
+}
+
+export interface Grant extends GrantInput {
+  schemaVersion: 1
+  principalId: string
+  budgetUsed: number
+  status: 'Active' | 'Revoked'
+  createTxId: string
+  lastTxId?: string
+}
+
+export interface Approval {
+  schemaVersion: 1
+  approvalId: string
+  grantId: string
+  planSnapshot: PlanSnapshot
+  planHash: string
+  supplierId: string
+  amount: number
+  approverIdentity: string
+  permitId: string
+  status: 'Approved'
+  createTxId: string
+  lastTxId?: string
+}
+
+export interface Permit {
+  schemaVersion: 1
+  permitId: string
+  approvalId: string
+  grantId: string
+  planHash: string
+  supplierId: string
+  amount: number
+  action: 'CREATE_ORDER'
+  agentIdentity: string
+  executionId: string
+  status: 'Active' | 'Consumed' | 'Revoked'
+  createTxId: string
+  lastTxId?: string
+}
+
+export interface Execution {
+  schemaVersion: 1
+  executionId: string
+  orderId: string
+  requestId: string
+  callerIdentity: string
+  payloadHash: string
+  permitId: string
+  grantId: string
+  approvalId: string
+  planHash: string
+  consumeTxId: string
+  createTxId: string
+  lastTxId?: string
+}
+
+export interface ExecutionResult {
+  execution: Execution
+  order: Order
+}
+
 export type ApiMode = 'mock' | 'real'
 
 export interface ApiErrorBody {

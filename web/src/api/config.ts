@@ -18,3 +18,8 @@ export const SESSION_TOKENS = {
   supplier: token('VITE_SUPPLIER_TOKEN'),
   auditor: token('VITE_AUDITOR_TOKEN'),
 }
+
+// Grant.agentIdentity 必须使用 1 号提供的 canonicalIdentity 本地配置（契约 A4）。
+// 不从 alias 推导；mock 默认值仅用于本地演示，real 模式未配置时页面会拒绝创建 Grant。
+const agentIdentity = (import.meta.env.VITE_AGENT_IDENTITY || '').trim()
+export const AGENT_IDENTITY = agentIdentity || (USE_MOCK ? 'mock:orgp-agent-01' : '')

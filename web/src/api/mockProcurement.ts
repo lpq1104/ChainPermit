@@ -1,22 +1,39 @@
-// 采购服务（1号）mock 适配器：覆盖本轮的 POST/GET Task 与 GET Plan（契约 A4）。
-// 全部响应附 meta:{mode:"mock"}；Task/Plan 存在浏览器 localStorage，刷新后可按原 ID 恢复。
-// Plan 的 planHash 按契约 B2.4 的有序数组 SHA-256 计算，但不代表链上审批或发证。
+// 采购服务（1号）mock 适配器：覆盖 Task、Grant、Plan、审批、显式发证与执行/订单查询。
+// 全部响应附 meta:{mode:"mock"}；数据保存在浏览器 localStorage，刷新后可按原 ID 恢复。
+// 不返回 transaction 字段，不伪造链上 VALID；审批与发证是两个独立动作，消费由 mockAgent 模拟。
 
-import { ApiError, BUSINESS_ID_RE, type ApiSuccess, type Plan, type PlanSnapshot, type Task, type TaskInput } from './types'
+import {
+  ApiError, BUSINESS_ID_RE,
+  type ApiSuccess, type Approval, type Execution, type ExecutionResult, type Grant, type GrantInput,
+  type Operation, type Order, type Permit, type Plan, type PlanSnapshot, type Task, type TaskInput,
+} from './types'
 
 const STORAGE_KEY = 'chainpermit.mock.procurement.v1'
 
 interface MockStore {
   tasks: Record<string, Task>
   plans: Record<string, Plan>
+  grants: Record<string, Grant>
+  approvals: Record<string, Approval>
+  permits: Record<string, Permit>
+  executions: Record<string, Execution>
+  orders: Record<string, Order>
 }
 
 function load(): MockStore {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<MockStore>
-    return { tasks: parsed.tasks ?? {}, plans: parsed.plans ?? {} }
+    return {
+      tasks: parsed.tasks ?? {},
+      plans: parsed.plans ?? {},
+      grants: parsed.grants ?? {},
+      approvals: parsed.approvals ?? {},
+      permits: parsed.permits ?? {},
+      executions: parsed.executions ?? {},
+      orders: parsed.orders ?? {},
+    }
   } catch {
-    return { tasks: {}, plans: {} }
+    return { tasks: {}, plans: {}, grants: {}, approvals: {}, permits: {}, executions: {}, orders: {} }
   }
 }
 
@@ -129,15 +146,64 @@ export async function buildMockPlan(runId: string, taskId: string): Promise<Plan
   return plan
 }
 
-/** 仅 mock：模拟审批按钮推进 Run 后同步方案状态，便于演示；不代表链上审批或发证。 */
-export function markMockPlanApproved(planId: string, approvalId: string, permitId: string) {
+/** 仅 mock：mockAgent 在主管显式发证后模拟 agent 消费，供主管页演示执行与订单查询。
+ *  不产生链上交易或 VALID；同一方案重复调用返回同一执行与订单。 */
+export async function consumeMockPermit(planId: string, runId: string) {
   const store = load()
   const plan = store.plans[planId]
-  if (!plan) return
-  plan.status = 'Approved'
-  plan.approvalId = approvalId
-  plan.permitId = permitId
+  if (!plan?.approvalId || !plan.permitId) return null
+  const permit = store.permits[plan.permitId]
+  if (!permit) return null
+  if (permit.status === 'Consumed' && permit.executionId) {
+    const execution = store.executions[permit.executionId]
+    if (execution) {
+      return { approvalId: plan.approvalId, permitId: permit.permitId, requestId: execution.requestId, executionId: execution.executionId, orderId: execution.orderId }
+    }
+  }
+  if (permit.status !== 'Active') return null
+  const requestId = `req_${(await sha256(['mock-request', runId, planId])).slice(0, 48)}`
+  const executionId = `e_${await sha256(['mock-execution', planId])}`
+  const orderId = `o_${await sha256(['mock-order', planId])}`
+  const approval = store.approvals[plan.approvalId]
+  const snapshot = plan.planSnapshot
+  const execution: Execution = {
+    schemaVersion: 1,
+    executionId,
+    orderId,
+    requestId,
+    callerIdentity: permit.agentIdentity,
+    payloadHash: plan.planHash,
+    permitId: permit.permitId,
+    grantId: permit.grantId,
+    approvalId: permit.approvalId,
+    planHash: plan.planHash,
+    consumeTxId: `mock_consume_${executionId.slice(2, 14)}`,
+    createTxId: `mock_exec_${executionId.slice(2, 14)}`,
+  }
+  const order: Order = {
+    schemaVersion: 1,
+    orderId,
+    executionId,
+    permitId: permit.permitId,
+    supplierId: permit.supplierId,
+    planSnapshot: snapshot,
+    planHash: plan.planHash,
+    amount: permit.amount,
+    status: 'PendingSupplier',
+    supplierConfirmation: null,
+    createTxId: `mock_order_${orderId.slice(2, 14)}`,
+  }
+  store.executions[executionId] = execution
+  store.orders[orderId] = order
+  store.permits[permit.permitId] = {
+    ...permit,
+    status: 'Consumed',
+    executionId,
+    lastTxId: `mock_consume_${executionId.slice(2, 14)}`,
+  }
+  if (approval) store.approvals[approval.approvalId] = { ...approval, permitId: permit.permitId }
   persist(store)
+  return { approvalId: permit.approvalId, permitId: permit.permitId, requestId, executionId, orderId }
 }
 
 export const mockProcurementApi = {
@@ -176,5 +242,173 @@ export const mockProcurementApi = {
     const plan = load().plans[planId]
     if (!plan) fail(404, 'NOT_FOUND', '未查到该 Plan 或不属于当前主管')
     return { ok: true, data: plan, meta: { mode: 'mock' } }
+  },
+
+  /** POST /api/v1/grants：绑定当前 Task；mock 仅本地演示，不返回链上 transaction。 */
+  async createGrant(input: GrantInput): Promise<ApiSuccess<Grant>> {
+    await sleep(250)
+    for (const key of ['grantId', 'taskId'] as const) {
+      if (!BUSINESS_ID_RE.test(input[key] ?? '')) fail(400, 'INVALID_ARGUMENT', `${key} 格式不符合契约`)
+    }
+    if (!input.agentIdentity?.trim()) fail(400, 'INVALID_ARGUMENT', 'agentIdentity 不能为空')
+    if (!Array.isArray(input.allowedSuppliers) || input.allowedSuppliers.length < 1 || input.allowedSuppliers.length > 20
+      || input.allowedSuppliers.some((id) => !BUSINESS_ID_RE.test(id))
+      || new Set(input.allowedSuppliers).size !== input.allowedSuppliers.length) {
+      fail(400, 'INVALID_ARGUMENT', 'allowedSuppliers 需为 1—20 个不重复业务 ID')
+    }
+    if (input.allowedActions?.length !== 1 || input.allowedActions[0] !== 'CREATE_ORDER') {
+      fail(400, 'INVALID_ARGUMENT', 'allowedActions 固定为 ["CREATE_ORDER"]')
+    }
+    if (input.policyVersion !== 'v1') fail(400, 'INVALID_ARGUMENT', 'policyVersion 固定为 v1')
+    const store = load()
+    const task = store.tasks[input.taskId]
+    if (!task) fail(404, 'NOT_FOUND', '未查到该 Task 或不属于当前主管')
+    if (input.grantId !== task.grantId || input.budgetLimit !== task.budgetLimit) {
+      fail(400, 'INVALID_ARGUMENT', 'grantId 与 budgetLimit 必须沿用 Task 的值')
+    }
+    const existing = store.grants[input.grantId]
+    if (existing) {
+      const keys: Array<keyof GrantInput> = [
+        'grantId', 'taskId', 'agentIdentity', 'allowedSuppliers', 'allowedActions', 'budgetLimit', 'policyVersion',
+      ]
+      const same = keys.every((key) => JSON.stringify(existing[key]) === JSON.stringify(input[key]))
+      if (!same) fail(409, 'IDEMPOTENCY_CONFLICT', '同一个 grantId 已绑定不同输入')
+      return { ok: true, data: existing, replayed: true, meta: { mode: 'mock' } }
+    }
+    const grant: Grant = {
+      ...input,
+      schemaVersion: 1,
+      principalId: 'mock:orgp-supervisor',
+      budgetUsed: 0,
+      status: 'Active',
+      createTxId: `mock_grant_${input.grantId}`,
+    }
+    store.grants[grant.grantId] = grant
+    persist(store)
+    return { ok: true, data: grant, meta: { mode: 'mock' } }
+  },
+
+  async getGrant(grantId: string): Promise<ApiSuccess<Grant>> {
+    await sleep(250)
+    if (!BUSINESS_ID_RE.test(grantId)) fail(400, 'INVALID_ARGUMENT', 'grantId 格式不符合契约')
+    const grant = load().grants[grantId]
+    if (!grant) fail(404, 'NOT_FOUND', '未查到该 Grant 或不属于当前主管')
+    return { ok: true, data: grant, meta: { mode: 'mock' } }
+  },
+
+  /** POST /api/v1/approvals：人工审批；只写 Approval 与 Plan.Approved，绝不自动发证。 */
+  async createApproval(approvalId: string, planId: string): Promise<ApiSuccess<Approval>> {
+    await sleep(250)
+    if (!BUSINESS_ID_RE.test(approvalId) || !BUSINESS_ID_RE.test(planId)) {
+      fail(400, 'INVALID_ARGUMENT', 'approvalId 或 planId 格式不符合契约')
+    }
+    const store = load()
+    const plan = store.plans[planId]
+    if (!plan) fail(404, 'NOT_FOUND', '未查到该 Plan 或不属于当前主管')
+    if (plan.approvalId) {
+      if (plan.approvalId !== approvalId) fail(409, 'IDEMPOTENCY_CONFLICT', '该 Plan 已绑定其他 approvalId')
+      const existing = store.approvals[approvalId]
+      if (!existing) fail(404, 'NOT_FOUND', '未查到该 Approval')
+      return { ok: true, data: existing, replayed: true, meta: { mode: 'mock' } }
+    }
+    if (plan.status !== 'PendingApproval') fail(409, 'INVALID_STATE', '当前 Plan 状态不可审批')
+    const approval: Approval = {
+      schemaVersion: 1,
+      approvalId,
+      grantId: plan.planSnapshot.grantId,
+      planSnapshot: plan.planSnapshot,
+      planHash: plan.planHash,
+      supplierId: plan.planSnapshot.supplierId,
+      amount: plan.planSnapshot.amount,
+      approverIdentity: 'mock:orgp-supervisor',
+      permitId: '',
+      status: 'Approved',
+      createTxId: `mock_approval_${approvalId}`,
+    }
+    store.approvals[approvalId] = approval
+    store.plans[planId] = { ...plan, status: 'Approved', approvalId }
+    persist(store)
+    return { ok: true, data: approval, meta: { mode: 'mock' } }
+  },
+
+  async getApproval(approvalId: string): Promise<ApiSuccess<Approval>> {
+    await sleep(250)
+    if (!BUSINESS_ID_RE.test(approvalId)) fail(400, 'INVALID_ARGUMENT', 'approvalId 格式不符合契约')
+    const approval = load().approvals[approvalId]
+    if (!approval) fail(404, 'NOT_FOUND', '未查到该 Approval 或不属于当前主管')
+    return { ok: true, data: approval, meta: { mode: 'mock' } }
+  },
+
+  /** POST /api/v1/approvals/:approvalId/permit：主管显式发证；仅此动作生成 Permit。 */
+  async issuePermit(approvalId: string): Promise<ApiSuccess<Permit>> {
+    await sleep(250)
+    if (!BUSINESS_ID_RE.test(approvalId)) fail(400, 'INVALID_ARGUMENT', 'approvalId 格式不符合契约')
+    const store = load()
+    const approval = store.approvals[approvalId]
+    if (!approval) fail(404, 'NOT_FOUND', '未查到该 Approval 或不属于当前主管')
+    if (approval.permitId) {
+      const existing = store.permits[approval.permitId]
+      if (!existing) fail(404, 'NOT_FOUND', '未查到该 Permit')
+      return { ok: true, data: existing, replayed: true, meta: { mode: 'mock' } }
+    }
+    const permitId = `p_${await sha256(['mock-permit', approvalId])}`
+    const permit: Permit = {
+      schemaVersion: 1,
+      permitId,
+      approvalId,
+      grantId: approval.grantId,
+      planHash: approval.planHash,
+      supplierId: approval.supplierId,
+      amount: approval.amount,
+      action: 'CREATE_ORDER',
+      agentIdentity: 'mock:orgp-agent-01',
+      executionId: '',
+      status: 'Active',
+      createTxId: `mock_permit_${approvalId}`,
+    }
+    store.permits[permitId] = permit
+    store.approvals[approvalId] = { ...approval, permitId }
+    for (const plan of Object.values(store.plans)) {
+      if (plan.approvalId === approvalId) store.plans[plan.planId] = { ...plan, permitId }
+    }
+    persist(store)
+    return { ok: true, data: permit, meta: { mode: 'mock' } }
+  },
+
+  async getPermitByApproval(approvalId: string): Promise<ApiSuccess<Permit>> {
+    await sleep(250)
+    if (!BUSINESS_ID_RE.test(approvalId)) fail(400, 'INVALID_ARGUMENT', 'approvalId 格式不符合契约')
+    const store = load()
+    const approval = store.approvals[approvalId]
+    if (!approval || !approval.permitId) fail(404, 'NOT_FOUND', '未发证或未查到该 Permit')
+    const permit = store.permits[approval.permitId]
+    if (!permit) fail(404, 'NOT_FOUND', '未查到该 Permit')
+    return { ok: true, data: permit, meta: { mode: 'mock' } }
+  },
+
+  /** mock 不创建链上 Operation：主管页仅用真实模式/HTTP 替身覆盖待查恢复。 */
+  async getOperation(operationId: string): Promise<ApiSuccess<Operation>> {
+    await sleep(150)
+    if (!BUSINESS_ID_RE.test(operationId)) fail(400, 'INVALID_ARGUMENT', 'operationId 格式不符合契约')
+    fail(404, 'NOT_FOUND', 'mock 模式不保存链上 Operation')
+  },
+
+  async getExecution(executionId: string): Promise<ApiSuccess<ExecutionResult>> {
+    await sleep(250)
+    if (!BUSINESS_ID_RE.test(executionId)) fail(400, 'INVALID_ARGUMENT', 'executionId 格式不符合契约')
+    const store = load()
+    const execution = store.executions[executionId]
+    if (!execution) fail(404, 'NOT_FOUND', '未查到该 Execution 或尚未由 agent 消费')
+    const order = store.orders[execution.orderId]
+    if (!order) fail(404, 'NOT_FOUND', '未查到该执行关联的 Order')
+    return { ok: true, data: { execution, order }, meta: { mode: 'mock' } }
+  },
+
+  async getOrder(orderId: string): Promise<ApiSuccess<Order>> {
+    await sleep(250)
+    if (!BUSINESS_ID_RE.test(orderId)) fail(400, 'INVALID_ARGUMENT', 'orderId 格式不符合契约')
+    const order = load().orders[orderId]
+    if (!order) fail(404, 'NOT_FOUND', '未查到该 Order 或不属于当前主管')
+    return { ok: true, data: order, meta: { mode: 'mock' } }
   },
 }

@@ -9,11 +9,12 @@ import { connect } from 'node:net'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { WEB_ROOT, TEST_TOKENS, startStatic } from './servers.mjs'
+import { WEB_ROOT, TEST_TOKENS, TEST_AGENT_IDENTITY, startStatic } from './servers.mjs'
 
 const SENTINEL = 'chainpermit_env_dir_sentinel_ok'
 const TEST_TOKEN_LIST = Object.values(TEST_TOKENS)
 const TEST_AGENT_URL = 'http://127.0.0.1:4199'
+const TEST_PROCUREMENT_URL = 'http://127.0.0.1:4198'
 const TEST_SUPPLIER_URL = 'http://127.0.0.1:4197'
 const TEST_AUDIT_URL = 'http://127.0.0.1:4197'
 const DEFAULT_PROCUREMENT_URL = 'http://localhost:3101'
@@ -73,12 +74,13 @@ function testEnv(mode) {
   env.VITE_USE_MOCK = mode === 'real' ? 'false' : 'true'
   if (mode === 'real') {
     env.VITE_AGENT_BASE_URL = TEST_AGENT_URL
-    env.VITE_PROCUREMENT_BASE_URL = TEST_AGENT_URL
+    env.VITE_PROCUREMENT_BASE_URL = TEST_PROCUREMENT_URL
     env.VITE_SUPPLIER_BASE_URL = TEST_SUPPLIER_URL
     env.VITE_AUDIT_BASE_URL = TEST_AUDIT_URL
     env.VITE_SUPERVISOR_TOKEN = TEST_TOKENS.supervisor
     env.VITE_SUPPLIER_TOKEN = TEST_TOKENS.supplier
     env.VITE_AUDITOR_TOKEN = TEST_TOKENS.auditor
+    env.VITE_AGENT_IDENTITY = TEST_AGENT_IDENTITY
   }
   env.CHAINPERMIT_UI_OUT = dirs[mode].out
   env.CHAINPERMIT_UI_ENVDIR = dirs[mode].env
@@ -88,8 +90,10 @@ function testEnv(mode) {
 const scenarios = [
   { label: 'real 模式：202 待查与刷新恢复', file: 'pending202.mjs', mode: 'real' },
   { label: 'real 模式：待查操作号 / 重试 / 冲突 / 响应丢失', file: 'retry-202.mjs', mode: 'real' },
+  { label: 'real 模式：主管主流程（Grant / 审批发证分离 / 待查恢复 / 执行订单）', file: 'supervisor-flow-real.mjs', mode: 'real' },
+  { label: 'real 模式：主管采购待查与 INVALID', file: 'supervisor-pending-real.mjs', mode: 'real' },
   { label: 'real 模式：供应商确认与审计核验', file: 'supplier-audit-real.mjs', mode: 'real' },
-  { label: 'mock 模式：Task → Run → 只读 Plan', file: 'mock-flow.mjs', mode: 'mock' },
+  { label: 'mock 模式：Task → Grant → Run → Plan → 审批发证 → 执行订单', file: 'mock-flow.mjs', mode: 'mock' },
   { label: 'mock 模式：供应商确认与审计核验', file: 'supplier-audit.mjs', mode: 'mock' },
 ]
 
@@ -189,9 +193,9 @@ try {
         results.push({ label: '隔离自检：测试配置生效（哨兵 envDir）', ok: text.includes(SENTINEL) })
         results.push({
           label: '隔离自检：real 产物只含显式测试地址与占位令牌',
-          ok: text.includes(TEST_AGENT_URL) && text.includes(TEST_SUPPLIER_URL)
+          ok: text.includes(TEST_AGENT_URL) && text.includes(TEST_PROCUREMENT_URL) && text.includes(TEST_SUPPLIER_URL)
             && text.includes(TEST_AUDIT_URL) && TEST_TOKEN_LIST.every((t) => text.includes(t))
-            && !text.includes(DEFAULT_PROCUREMENT_URL),
+            && text.includes(TEST_AGENT_IDENTITY) && !text.includes(DEFAULT_PROCUREMENT_URL),
         })
         const guard = await staticGuardCheck()
         results.push({ label: '隔离自检：静态服务提供测试资产与 SPA 回退', ok: guard.servesAssets })

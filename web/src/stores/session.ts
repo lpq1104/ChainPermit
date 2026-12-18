@@ -14,11 +14,52 @@ export interface SavedIds {
   operationId?: string
 }
 
+/** 主管采购写操作（Grant / Approval / Permit）的待查记录：保留原操作号、业务编号与原参数。 */
+export type PendingWriteKind = 'grant' | 'approval' | 'permit'
+
+export interface PendingWrite {
+  kind: PendingWriteKind
+  /** Grant.grantId / Approval.approvalId / Permit 所属 approvalId */
+  key: string
+  params: Record<string, unknown>
+  operationId?: string
+  /** pending=结果待查；invalid=已确认 INVALID，回读业务对象后才允许人工同参重试 */
+  status: 'pending' | 'invalid'
+  validationCode?: string
+  txId?: string
+  /** INVALID 后是否已完成业务对象回读（200 或 404） */
+  readbackOk?: boolean
+}
+
 interface StoredSession {
   attempt: SavedIds | null
   confirmed: SavedIds | null
   taskId: string | null
   planId: string | null
+  grantId: string | null
+  approvalId: string | null
+  executionId: string | null
+  orderId: string | null
+  write: PendingWrite | null
+}
+
+function validWrite(raw: unknown): PendingWrite | null {
+  if (!raw || typeof raw !== 'object') return null
+  const w = raw as Partial<PendingWrite>
+  if (w.kind !== 'grant' && w.kind !== 'approval' && w.kind !== 'permit') return null
+  const key = businessId(w.key)
+  if (!key || !w.params || typeof w.params !== 'object') return null
+  if (w.status !== 'pending' && w.status !== 'invalid') return null
+  return {
+    kind: w.kind,
+    key,
+    params: w.params as Record<string, unknown>,
+    ...(businessId(w.operationId) ? { operationId: businessId(w.operationId)! } : {}),
+    status: w.status,
+    ...(typeof w.validationCode === 'string' && w.validationCode ? { validationCode: w.validationCode } : {}),
+    ...(typeof w.txId === 'string' && w.txId ? { txId: w.txId } : {}),
+    ...(w.readbackOk === true ? { readbackOk: true } : {}),
+  }
 }
 
 function valid(ids?: SavedIds | null): SavedIds | null {
@@ -29,18 +70,21 @@ function businessId(value: unknown): string | null {
   return typeof value === 'string' && BUSINESS_ID.test(value) ? value : null
 }
 
+const EMPTY_SESSION = (): StoredSession => ({
+  attempt: null, confirmed: null, taskId: null, planId: null,
+  grantId: null, approvalId: null, executionId: null, orderId: null, write: null,
+})
+
 function load(): StoredSession {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { attempt: null, confirmed: null, taskId: null, planId: null }
+    if (!raw) return EMPTY_SESSION()
     const parsed = JSON.parse(raw) as Partial<StoredSession> & Partial<SavedIds> & { attemptOperationId?: unknown }
     // 兼容旧格式 {runId, taskId}：视为已确认记录，不影响新建 Run。
     if (parsed.runId && parsed.taskId) {
       return {
-        attempt: null,
+        ...EMPTY_SESSION(),
         confirmed: { runId: parsed.runId, taskId: parsed.taskId },
-        taskId: null,
-        planId: null,
       }
     }
     const attempt = valid(parsed.attempt)
@@ -55,9 +99,14 @@ function load(): StoredSession {
       confirmed: valid(parsed.confirmed),
       taskId: businessId(parsed.taskId),
       planId: businessId(parsed.planId),
+      grantId: businessId(parsed.grantId),
+      approvalId: businessId(parsed.approvalId),
+      executionId: businessId(parsed.executionId),
+      orderId: businessId(parsed.orderId),
+      write: validWrite(parsed.write),
     }
   } catch {
-    return { attempt: null, confirmed: null, taskId: null, planId: null }
+    return EMPTY_SESSION()
   }
 }
 
@@ -69,6 +118,11 @@ function persist() {
     confirmed: session.confirmed,
     taskId: session.taskId,
     planId: session.planId,
+    grantId: session.grantId,
+    approvalId: session.approvalId,
+    executionId: session.executionId,
+    orderId: session.orderId,
+    write: session.write,
   }))
 }
 
@@ -132,10 +186,52 @@ export function savePlan(planId: string) {
   persist()
 }
 
+export function saveGrant(grantId: string) {
+  session.grantId = grantId
+  persist()
+}
+
+export function saveApproval(approvalId: string) {
+  session.approvalId = approvalId
+  persist()
+}
+
+export function saveExecution(executionId: string) {
+  session.executionId = executionId
+  persist()
+}
+
+export function saveOrder(orderId: string) {
+  session.orderId = orderId
+  persist()
+}
+
+/** 采购写操作发送前先落盘原业务编号与原参数；结果待查/INVALID 时保留。 */
+export function setPendingWrite(write: PendingWrite) {
+  session.write = write
+  persist()
+}
+
+export function updatePendingWrite(patch: Partial<PendingWrite>) {
+  if (!session.write) return
+  session.write = { ...session.write, ...patch }
+  persist()
+}
+
+export function clearPendingWrite() {
+  session.write = null
+  persist()
+}
+
 export function clearSession() {
   localStorage.removeItem(STORAGE_KEY)
   session.attempt = null
   session.confirmed = null
   session.taskId = null
   session.planId = null
+  session.grantId = null
+  session.approvalId = null
+  session.executionId = null
+  session.orderId = null
+  session.write = null
 }

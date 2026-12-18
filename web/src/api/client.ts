@@ -4,7 +4,7 @@
 import { BASE_URLS, USE_MOCK } from './config'
 import { requestJson, supervisorHeaders } from './http'
 import { mockAgentApi } from './mockAgent'
-import { ApiError, type ApiSuccess, type Run, type RunTracePage } from './types'
+import { type ApiSuccess, type Run, type RunTracePage } from './types'
 
 export interface AgentApi {
   startRun(runId: string, taskId: string): Promise<ApiSuccess<Run>>
@@ -35,11 +35,3 @@ const realAgentApi: AgentApi = {
 }
 
 export const agentApi: AgentApi = USE_MOCK ? mockAgentApi : realAgentApi
-
-/** 仅 mock 模式可用：模拟主管审批通过，推进 Run 到 Completed。 */
-export function simulateApproval(runId: string) {
-  if (!USE_MOCK) {
-    throw new ApiError({ code: 'FORBIDDEN', message: '模拟审批仅在 mock 模式可用', httpStatus: 403 })
-  }
-  return mockAgentApi.simulateApproval(runId)
-}

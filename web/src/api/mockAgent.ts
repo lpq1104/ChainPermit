@@ -3,7 +3,7 @@
 // 页面刷新后按原 runId 恢复查询。
 
 import { ApiError, BUSINESS_ID_RE, type ApiSuccess, type Run, type RunTracePage, type Trace } from './types'
-import { buildMockPlan, markMockPlanApproved } from './mockProcurement'
+import { buildMockPlan, consumeMockPermit } from './mockProcurement'
 
 const STORAGE_KEY = 'chainpermit.mock.runs.v1'
 
@@ -77,6 +77,25 @@ async function ensureAdvanced(run: MockRun): Promise<boolean> {
   return true
 }
 
+/** 主管显式发证后，mockAgent 模拟 6 号服务取得 Permit 并消费创建订单；仅本地演示，不伪造链上 VALID。 */
+async function ensureConsumed(run: MockRun): Promise<boolean> {
+  if (run.status !== 'WaitingApproval' || !run.planId) return false
+  const consumed = await consumeMockPermit(run.planId, run.runId)
+  if (!consumed) return false
+  const t = nowIso()
+  run.approvalId = consumed.approvalId
+  run.permitId = consumed.permitId
+  run.requestId = consumed.requestId
+  run.executionId = consumed.executionId
+  run.traces.push(
+    trace(4, 'GetPermit', t, 15, { approvalId: consumed.approvalId }, { permitId: consumed.permitId, status: 'Active' }, { runId: run.runId, taskId: run.taskId, approvalId: consumed.approvalId, permitId: consumed.permitId }),
+    trace(5, 'ConsumePermitAndCreateOrder', t, 30, { requestId: consumed.requestId, permitId: consumed.permitId }, { executionId: consumed.executionId, orderId: consumed.orderId }, { runId: run.runId, taskId: run.taskId, permitId: consumed.permitId, requestId: consumed.requestId }),
+  )
+  run.status = 'Completed'
+  run.updatedAt = nowIso()
+  return true
+}
+
 function snapshot(run: MockRun): Run {
   const { traces: _traces, ...rest } = run
   return { ...rest }
@@ -131,6 +150,7 @@ export const mockAgentApi = {
       fail(404, 'NOT_FOUND', '未查到该 Run 或不属于当前会话', false)
     }
     if (await ensureAdvanced(run)) persist(store)
+    if (await ensureConsumed(run)) persist(store)
     return { ok: true, data: snapshot(run), meta: { mode: 'mock' } }
   },
 
@@ -143,38 +163,8 @@ export const mockAgentApi = {
       fail(404, 'NOT_FOUND', '未查到该 Run 或不属于当前会话', false)
     }
     if (await ensureAdvanced(run)) persist(store)
+    if (await ensureConsumed(run)) persist(store)
     const items = [...run.traces].sort((a, b) => a.sequence - b.sequence)
     return { ok: true, data: { runId, items }, meta: { mode: 'mock' } }
-  },
-
-  /** 仅 mock：模拟主管在采购服务审批通过后，Run 继续消费凭证并完成。 */
-  async simulateApproval(runId: string): Promise<ApiSuccess<Run>> {
-    await sleep(300)
-    const store = load()
-    const run = store[runId]
-    if (!run) {
-      fail(404, 'NOT_FOUND', '未查到该 Run 或不属于当前会话', false)
-    }
-    if (run.status !== 'WaitingApproval') {
-      fail(409, 'INVALID_STATE', `当前状态 ${run.status} 不可执行模拟审批`, false)
-    }
-    const t = nowIso()
-    const approvalId = `${runId}_approval`
-    const permitId = `${runId}_permit`
-    const requestId = `${runId}_req`
-    run.approvalId = approvalId
-    run.permitId = permitId
-    if (run.planId) markMockPlanApproved(run.planId, approvalId, permitId)
-    run.requestId = requestId
-    run.executionId = `${runId}_exec`
-    run.updatedAt = t
-    run.traces.push(
-      trace(4, 'GetPermit', t, 15, { approvalId }, { permitId, status: 'Active' }, { runId, taskId: run.taskId, approvalId, permitId }),
-      trace(5, 'ConsumePermitAndCreateOrder', t, 30, { requestId, permitId }, { accepted: true, orderId: `${runId}_order` }, { runId, taskId: run.taskId, permitId, requestId }),
-    )
-    run.status = 'Completed'
-    run.updatedAt = nowIso()
-    persist(store)
-    return { ok: true, data: snapshot(run), meta: { mode: 'mock' } }
   },
 }

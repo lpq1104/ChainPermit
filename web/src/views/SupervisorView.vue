@@ -1,12 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { agentApi, simulateApproval } from '../api/client'
-import { USE_MOCK } from '../api/config'
+import { agentApi } from '../api/client'
+import { AGENT_IDENTITY, USE_MOCK } from '../api/config'
 import { procurementApi } from '../api/procurement'
-import { ApiError, BUSINESS_ID_RE, type ApiSuccess, type Plan, type Run, type Task, type TaskInput, type Trace } from '../api/types'
+import {
+  ApiError, BUSINESS_ID_RE,
+  type ApiSuccess, type Approval, type Execution, type Grant, type GrantInput, type Operation, type Order, type Permit, type Plan, type Run, type Task, type TaskInput, type Trace,
+} from '../api/types'
 import RunTraces from '../components/RunTraces.vue'
 import StatusBadge from '../components/StatusBadge.vue'
-import { clearSession, confirmRun, discardAttempt, isUnconfirmedAttempt, recordAttemptOperation, restoreIds, saveAttempt, savePlan, saveTask, session } from '../stores/session'
+import {
+  clearPendingWrite, clearSession, confirmRun, discardAttempt, isUnconfirmedAttempt, recordAttemptOperation,
+  restoreIds, saveApproval, saveAttempt, saveExecution, saveGrant, saveOrder, savePlan, saveTask, session,
+  setPendingWrite, updatePendingWrite,
+} from '../stores/session'
 
 // 共享 fixture（shared/fixtures/procurement-v1.json）的 Task 默认值，用于 mock 演示。
 // 金额单位为分；preference 固定 FASTEST_DELIVERY（契约 A4）。
@@ -31,6 +38,46 @@ const plan = ref<Plan | null>(null)
 const planBusy = ref(false)
 const planError = ref('')
 
+// Grant：grantId 与预算沿用当前 Task；agentIdentity 只取本地 canonicalIdentity 配置。
+const grantIdInput = ref('')
+const allowedSuppliersInput = ref('supplier_01')
+const grant = ref<Grant | null>(null)
+const grantBusy = ref(false)
+const grantError = ref('')
+const grantTx = ref<TxView | null>(null)
+
+// 人工审批与显式发证：两个独立动作、独立请求与独立结果，审批成功绝不触发发证。
+const approvalIdInput = ref('')
+const approval = ref<Approval | null>(null)
+const approvalBusy = ref(false)
+const approvalError = ref('')
+const approvalTx = ref<TxView | null>(null)
+const permit = ref<Permit | null>(null)
+const permitBusy = ref(false)
+const permitError = ref('')
+const permitTx = ref<TxView | null>(null)
+const writeBusy = ref(false)
+const writeNotice = ref('')
+
+// 执行与订单查询：只读 GET，主管有权读取所属任务关联。
+const executionIdInput = ref('')
+const execution = ref<Execution | null>(null)
+const executionBusy = ref(false)
+const executionError = ref('')
+const orderIdInput = ref('')
+const order = ref<Order | null>(null)
+const orderBusy = ref(false)
+const orderError = ref('')
+
+type TxView = {
+  mock: boolean
+  status: string
+  txId?: string
+  validationCode?: string
+  replayed?: boolean
+  mode?: string
+}
+
 const taskIdInput = ref('')
 const runIdInput = ref('')
 const run = ref<Run | null>(null)
@@ -53,11 +100,70 @@ const pollFailures = ref(0)
 // 也避免清除保存的 ID 后旧响应把 ID 写回本地。
 let taskSeq = 0
 let planSeq = 0
+let grantSeq = 0
+let approvalSeq = 0
+let permitSeq = 0
+let executionSeq = 0
+let orderSeq = 0
 let followedPlanId = ''
+let followedExecutionId = ''
 let planInflight: { seq: number; planId: string; runId?: string } | null = null
 
 function newRunId() {
   return `run_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`
+}
+
+function newApprovalId() {
+  return `appr_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`
+}
+
+function txFromSuccess(res: ApiSuccess<unknown>): TxView {
+  const mode = res.meta?.mode
+  if (res.transaction) {
+    return {
+      mock: mode === 'mock',
+      status: res.transaction.status,
+      txId: res.transaction.txId,
+      validationCode: res.transaction.validationCode,
+      replayed: res.replayed,
+      mode,
+    }
+  }
+  return {
+    mock: USE_MOCK || mode === 'mock',
+    status: mode === 'mock' || USE_MOCK ? 'MOCK_LOCAL' : 'NO_TRANSACTION',
+    txId: res.replayed ? res.originalTxId : undefined,
+    replayed: res.replayed,
+    mode,
+  }
+}
+
+function txFromError(err: ApiError): TxView {
+  return {
+    mock: USE_MOCK && !err.transaction?.status,
+    status: err.transaction?.status ?? 'UNKNOWN',
+    txId: err.transaction?.txId,
+    validationCode: err.transaction?.validationCode,
+  }
+}
+
+function followRunExecution(next?: string) {
+  const id = next ?? ''
+  if (id === followedExecutionId) return
+  const prev = followedExecutionId
+  followedExecutionId = id
+  if (!id) return
+  if (!executionIdInput.value || executionIdInput.value === prev) executionIdInput.value = id
+  saveExecution(id)
+  if (execution.value && execution.value.executionId !== id) {
+    execution.value = null
+    executionError.value = ''
+  }
+  if (order.value && execution.value === null) {
+    order.value = null
+    orderError.value = ''
+    if (orderIdInput.value) orderIdInput.value = ''
+  }
 }
 
 function noteMode(res: ApiSuccess<unknown>) {
@@ -96,6 +202,7 @@ function applyRun(runId: string, data: Run): boolean {
   }
   run.value = data
   followRunPlan(data.planId)
+  followRunExecution(data.executionId)
   // 成功取到该 Run（runId+taskId 匹配）即确认：清除未确认尝试（连同原操作号），
   // 待查横幅随尝试一起消失，不依赖临时横幅状态。
   confirmRun(runId, data.taskId)
@@ -178,12 +285,21 @@ function applyTask(taskId: string, data: Task, manual = true): boolean {
     taskError.value = `响应的 taskId（${data.taskId}）与请求（${taskId}）不一致，已忽略该响应`
     return false
   }
+  const previousTaskId = task.value?.taskId
   task.value = data
   taskError.value = ''
   if (manual) {
     taskForm.taskId = taskId
     taskIdInput.value = taskId
+    grantIdInput.value = data.grantId
     saveTask(taskId)
+  } else if (!grantIdInput.value) {
+    grantIdInput.value = data.grantId
+  }
+  if (previousTaskId && previousTaskId !== data.taskId) {
+    grant.value = null
+    grantError.value = ''
+    grantTx.value = null
   }
   return true
 }
@@ -266,6 +382,11 @@ async function loadPlan(planId: string, manual = true, ownerRunId?: string) {
       return
     }
     plan.value = res.data
+    if (res.data.approvalId) approvalIdInput.value = res.data.approvalId
+    else if (!approvalIdInput.value) approvalIdInput.value = newApprovalId()
+    if (res.data.approvalId && res.data.permitId && permit.value?.permitId !== res.data.permitId) {
+      void loadPermitByApproval(res.data.approvalId, false)
+    }
     // 自动恢复不覆盖用户已改的输入，也不把旧编号写回本地记录。
     const current = planIdInput.value.trim()
     if (manual || !current || current === id) {
@@ -292,6 +413,577 @@ function onOpenRunPlan() {
   if (run.value?.planId && !planBusy.value) void loadPlan(run.value.planId, true, run.value.runId)
 }
 
+const pendingWrite = computed(() => session.write)
+const hasPendingWrite = computed(() => !!session.write)
+
+function writeErrorOf(kind: 'grant' | 'approval' | 'permit') {
+  return kind === 'grant' ? grantError.value : kind === 'approval' ? approvalError.value : permitError.value
+}
+
+function setWriteError(kind: 'grant' | 'approval' | 'permit', message: string) {
+  if (kind === 'grant') grantError.value = message
+  else if (kind === 'approval') approvalError.value = message
+  else permitError.value = message
+}
+
+function setWriteTx(kind: 'grant' | 'approval' | 'permit', tx: TxView) {
+  if (kind === 'grant') grantTx.value = tx
+  else if (kind === 'approval') approvalTx.value = tx
+  else permitTx.value = tx
+}
+
+function resourceTypeOf(kind: 'grant' | 'approval' | 'permit') {
+  return kind === 'grant' ? 'Grant' : kind === 'approval' ? 'Approval' : 'Permit'
+}
+
+function writeKindLabel(kind: string) {
+  return kind === 'grant' ? '创建 Grant' : kind === 'approval' ? '人工审批' : '显式发证'
+}
+
+/** 读取 Grant 输入：grantId 与预算沿用当前 Task；agentIdentity 只取本地 canonicalIdentity 配置。 */
+function readGrantInput(): GrantInput | null {
+  const t = task.value
+  if (!t) {
+    grantError.value = '请先创建或查询 Task，Grant 的 grantId、taskId 与预算必须沿用该 Task'
+    return null
+  }
+  if (!AGENT_IDENTITY) {
+    grantError.value = '未配置 VITE_AGENT_IDENTITY（1 号提供的 agent canonicalIdentity），不能猜证书身份'
+    return null
+  }
+  const suppliers = allowedSuppliersInput.value.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
+  if (suppliers.length < 1 || suppliers.length > 20 || suppliers.some((id) => !BUSINESS_ID_RE.test(id))
+    || new Set(suppliers).size !== suppliers.length) {
+    grantError.value = 'INVALID_ARGUMENT：allowedSuppliers 需为 1—20 个不重复业务 ID（逗号分隔）'
+    return null
+  }
+  grantError.value = ''
+  return {
+    grantId: t.grantId,
+    taskId: t.taskId,
+    agentIdentity: AGENT_IDENTITY,
+    allowedSuppliers: suppliers,
+    allowedActions: ['CREATE_ORDER'],
+    budgetLimit: t.budgetLimit,
+    policyVersion: 'v1',
+  }
+}
+
+async function loadGrant(grantId: string, manual = true) {
+  const id = grantId.trim()
+  if (!BUSINESS_ID_RE.test(id)) {
+    grantError.value = 'INVALID_ARGUMENT：grantId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
+    return
+  }
+  const seq = ++grantSeq
+  if (manual) {
+    grantBusy.value = true
+    grantError.value = ''
+  }
+  try {
+    const res = await procurementApi.getGrant(id)
+    if (seq !== grantSeq) return
+    noteMode(res)
+    if (res.data.grantId !== id) {
+      grantError.value = `响应的 grantId（${res.data.grantId}）与请求（${id}）不一致，已忽略该响应`
+      return
+    }
+    grant.value = res.data
+    grantTx.value = null
+    grantError.value = ''
+    if (manual) {
+      grantIdInput.value = id
+      saveGrant(id)
+    }
+  } catch (err) {
+    if (seq !== grantSeq) return
+    grantError.value = describeError(err, '采购服务')
+    if (manual && err instanceof ApiError && err.httpStatus === 404) {
+      grantError.value += '（未查到该 Grant；可先创建，或确认编号与所属主管）'
+    }
+  } finally {
+    if (manual && seq === grantSeq) grantBusy.value = false
+  }
+}
+
+function onQueryGrant() {
+  if (!grantBusy.value && !writeBusy.value) void loadGrant(grantIdInput.value, true)
+}
+
+async function onCreateGrant() {
+  if (writeBusy.value) return
+  const input = readGrantInput()
+  if (!input) return
+  await sendWrite('grant', input.grantId, input as unknown as Record<string, unknown>, false)
+}
+
+function readApprovalId(): string | null {
+  const id = (approvalIdInput.value.trim() || approval.value?.approvalId || '').trim()
+  if (!BUSINESS_ID_RE.test(id)) {
+    approvalError.value = 'INVALID_ARGUMENT：approvalId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
+    return null
+  }
+  return id
+}
+
+async function loadApproval(approvalId: string, manual = true) {
+  const id = approvalId.trim()
+  if (!BUSINESS_ID_RE.test(id)) {
+    approvalError.value = 'INVALID_ARGUMENT：approvalId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
+    return
+  }
+  const seq = ++approvalSeq
+  if (manual) {
+    approvalBusy.value = true
+    approvalError.value = ''
+  }
+  try {
+    const res = await procurementApi.getApproval(id)
+    if (seq !== approvalSeq) return
+    noteMode(res)
+    if (res.data.approvalId !== id) {
+      approvalError.value = `响应的 approvalId（${res.data.approvalId}）与请求（${id}）不一致，已忽略该响应`
+      return
+    }
+    approval.value = res.data
+    approvalTx.value = null
+    approvalError.value = ''
+    approvalIdInput.value = id
+    saveApproval(id)
+  } catch (err) {
+    if (seq !== approvalSeq) return
+    approvalError.value = describeError(err, '采购服务')
+    if (manual && err instanceof ApiError && err.httpStatus === 404) {
+      approvalError.value += '（未查到该审批；尚未审批或编号有误）'
+    }
+  } finally {
+    if (manual && seq === approvalSeq) approvalBusy.value = false
+  }
+}
+
+function onQueryApproval() {
+  if (!approvalBusy.value && !writeBusy.value) {
+    const id = readApprovalId()
+    if (id) void loadApproval(id, true)
+  }
+}
+
+async function onCreateApproval() {
+  if (writeBusy.value) return
+  if (!plan.value) {
+    approvalError.value = '请先查询方案（planId），审批只使用服务端存储的方案快照'
+    return
+  }
+  let approvalId = approvalIdInput.value.trim()
+  if (!approvalId) {
+    approvalId = newApprovalId()
+    approvalIdInput.value = approvalId
+  }
+  if (!BUSINESS_ID_RE.test(approvalId)) {
+    approvalError.value = 'INVALID_ARGUMENT：approvalId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
+    return
+  }
+  // 审批与发证严格分离：此处只提交 POST /approvals，不调用发证接口。
+  await sendWrite('approval', approvalId, { approvalId, planId: plan.value.planId }, false)
+}
+
+async function loadPermitByApproval(approvalId: string, manual = true) {
+  const id = approvalId.trim()
+  if (!BUSINESS_ID_RE.test(id)) {
+    permitError.value = 'INVALID_ARGUMENT：approvalId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
+    return
+  }
+  const seq = ++permitSeq
+  if (manual) {
+    permitBusy.value = true
+    permitError.value = ''
+  }
+  try {
+    const res = await procurementApi.getPermitByApproval(id)
+    if (seq !== permitSeq) return
+    noteMode(res)
+    if (res.data.approvalId !== id) {
+      permitError.value = `响应的 approvalId（${res.data.approvalId}）与请求（${id}）不一致，已忽略该响应`
+      return
+    }
+    permit.value = res.data
+    permitTx.value = null
+    permitError.value = ''
+  } catch (err) {
+    if (seq !== permitSeq) return
+    permitError.value = describeError(err, '采购服务')
+    if (manual && err instanceof ApiError && err.httpStatus === 404) {
+      permitError.value += '（尚未发证或未查到该凭证；GET 不会隐式发证）'
+    }
+  } finally {
+    if (manual && seq === permitSeq) permitBusy.value = false
+  }
+}
+
+function onQueryPermit() {
+  if (permitBusy.value || writeBusy.value) return
+  const id = (approval.value?.approvalId || approvalIdInput.value.trim()).trim()
+  if (!id) {
+    permitError.value = '请先填写 approvalId 或查询审批'
+    return
+  }
+  void loadPermitByApproval(id, true)
+}
+
+async function onIssuePermit() {
+  if (writeBusy.value) return
+  const approvalId = approval.value?.approvalId
+  if (!approvalId) {
+    permitError.value = '请先完成或查询人工审批（Approval），再由主管显式发证'
+    return
+  }
+  // 显式发证：只有点击本按钮才 POST /approvals/:approvalId/permit。
+  await sendWrite('permit', approvalId, {}, false)
+}
+
+type WriteObject = Grant | Approval | Permit
+
+/** 回读业务对象：只有 200 且业务编号匹配才算找到；404 返回 found=false；其余错误抛出。 */
+async function readbackWrite(kind: 'grant' | 'approval' | 'permit', key: string): Promise<{ found: boolean; data?: WriteObject }> {
+  try {
+    if (kind === 'grant') {
+      const res = await procurementApi.getGrant(key)
+      noteMode(res)
+      if (res.data.grantId !== key) throw new Error(`回读的 grantId（${res.data.grantId}）与待查编号（${key}）不一致`)
+      return { found: true, data: res.data }
+    }
+    if (kind === 'approval') {
+      const res = await procurementApi.getApproval(key)
+      noteMode(res)
+      if (res.data.approvalId !== key) throw new Error(`回读的 approvalId（${res.data.approvalId}）与待查编号（${key}）不一致`)
+      return { found: true, data: res.data }
+    }
+    const res = await procurementApi.getPermitByApproval(key)
+    noteMode(res)
+    if (res.data.approvalId !== key) throw new Error(`回读凭证的 approvalId（${res.data.approvalId}）与待查审批（${key}）不一致`)
+    return { found: true, data: res.data }
+  } catch (err) {
+    if (err instanceof ApiError && err.httpStatus === 404) return { found: false }
+    throw err
+  }
+}
+
+/** 只更新展示对象，不改待查状态；用于 INVALID 回读发现异常对象时的人工核对。 */
+function displayWriteObject(kind: 'grant' | 'approval' | 'permit', data: WriteObject) {
+  if (kind === 'grant') grant.value = data as Grant
+  else if (kind === 'approval') approval.value = data as Approval
+  else permit.value = data as Permit
+}
+
+function validateWriteResponse(kind: 'grant' | 'approval' | 'permit', key: string, data: WriteObject) {
+  if (kind === 'grant' && (data as Grant).grantId !== key) {
+    throw new Error(`响应的 grantId（${(data as Grant).grantId}）与请求（${key}）不一致`)
+  }
+  if (kind === 'approval' && (data as Approval).approvalId !== key) {
+    throw new Error(`响应的 approvalId（${(data as Approval).approvalId}）与请求（${key}）不一致`)
+  }
+  if (kind === 'permit' && (data as Permit).approvalId !== key) {
+    throw new Error(`响应的 approvalId（${(data as Permit).approvalId}）与请求审批（${key}）不一致`)
+  }
+}
+
+/** 写入确认或 VALID 回读成功后的统一落地：清待查记录，更新业务对象并做后续只读刷新。 */
+function applyWriteData(kind: 'grant' | 'approval' | 'permit', key: string, data: WriteObject, tx: TxView) {
+  validateWriteResponse(kind, key, data)
+  clearPendingWrite()
+  setWriteTx(kind, tx)
+  displayWriteObject(kind, data)
+  if (kind === 'grant') {
+    grantError.value = ''
+    saveGrant(key)
+    writeNotice.value = tx.mock
+      ? 'Grant 已在本地 mock 创建（不代表链上 CreateGrant 已执行）。'
+      : 'Grant 结果已确认，可继续查询或进入审批流程。'
+  } else if (kind === 'approval') {
+    approvalError.value = ''
+    approvalIdInput.value = key
+    saveApproval(key)
+    writeNotice.value = '审批结果已确认；审批不会自动发证，发证需由主管另行点击“显式发证”。'
+    if (plan.value?.planId) void loadPlan(plan.value.planId, false, run.value?.runId)
+  } else {
+    permitError.value = ''
+    writeNotice.value = '凭证已显式发放；正在按原 runId 刷新 Run（仅 GET）。'
+    if (plan.value?.planId) void loadPlan(plan.value.planId, false, run.value?.runId)
+    const runId = run.value?.runId ?? restoreIds()?.runId
+    if (runId) void refreshRun(runId)
+  }
+}
+
+/** INVALID 后回读业务对象：200 或 404 才算回读完成，之后才允许人工决定是否同参重试。 */
+async function readbackInvalidWrite(kind: 'grant' | 'approval' | 'permit') {
+  const w = session.write
+  if (!w || w.status !== 'invalid') return
+  try {
+    const rb = await readbackWrite(w.kind, w.key)
+    updatePendingWrite({ readbackOk: true })
+    if (rb.found && rb.data) {
+      displayWriteObject(w.kind, rb.data)
+      writeNotice.value = `INVALID 后回读发现业务对象已存在（${w.key}），请人工核对；未自动重试。`
+    } else {
+      writeNotice.value = `已回读业务对象：当前未查到 ${w.key}。${w.validationCode ? `validationCode=${w.validationCode}。` : ''}请人工决定是否按原参数重试。`
+    }
+  } catch (err) {
+    updatePendingWrite({ readbackOk: false })
+    const current = writeErrorOf(kind)
+    setWriteError(kind, `${current ? `${current}；` : ''}业务对象回读失败（${describeError(err, '采购服务')}），暂不允许重试`)
+  }
+}
+
+/** 采购写操作统一入口：发送前落盘原编号与参数；待查时拦截重复写入。 */
+async function sendWrite(kind: 'grant' | 'approval' | 'permit', key: string, params: Record<string, unknown>, retry: boolean) {
+  if (writeBusy.value) return
+  const existing = session.write
+  if (existing) {
+    const allowed = retry && existing.kind === kind && existing.key === key
+      && existing.status === 'invalid' && existing.readbackOk === true
+    if (!allowed) {
+      setWriteError(kind, `存在待查写操作（${writeKindLabel(existing.kind)}：${existing.key}），请先查询确认或按原参数重试；待查期间已拦截重复写入`)
+      return
+    }
+  }
+  // 发送前保存原业务编号、原参数与待查状态：刷新后只查原 Operation 并回读业务对象。
+  setPendingWrite({ kind, key, params: { ...params }, status: 'pending' })
+  writeBusy.value = true
+  writeNotice.value = ''
+  setWriteError(kind, '')
+  try {
+    let res: ApiSuccess<Grant> | ApiSuccess<Approval> | ApiSuccess<Permit>
+    if (kind === 'grant') {
+      res = await procurementApi.createGrant(params as unknown as GrantInput)
+    } else if (kind === 'approval') {
+      res = await procurementApi.createApproval(key, String(params.planId ?? ''))
+    } else {
+      res = await procurementApi.issuePermit(key)
+    }
+    noteMode(res)
+    applyWriteData(kind, key, res.data as WriteObject, txFromSuccess(res))
+  } catch (err) {
+    if (!(err instanceof ApiError)) {
+      setWriteError(kind, '请求失败：未知错误；保留原编号与原参数，刷新后只做只读回读')
+      return
+    }
+    setWriteError(kind, `${err.code}（HTTP ${err.httpStatus}）：${err.message}`)
+    const opId = err.operationId ?? err.recovery?.operationId
+    if (err.pending || err.transaction?.status === 'UNKNOWN' || err.code === 'COMMIT_TIMEOUT'
+      || err.code === 'NETWORK_ERROR' || err.httpStatus === 0 || err.code === 'INTERNAL_ERROR') {
+      updatePendingWrite({ operationId: opId, txId: err.transaction?.txId, status: 'pending' })
+      if (err.transaction) setWriteTx(kind, txFromError(err))
+      writeNotice.value = opId
+        ? `结果待查：已保留原 operationId ${opId}，刷新后用主管会话查询原 Operation，再回读业务对象；不自动重发。`
+        : '结果待查且未返回 operationId：保留原编号与原参数，刷新后只做只读回读，不自动重发。'
+    } else if (err.code === 'COMMIT_INVALID' || err.transaction?.status === 'INVALID') {
+      const validationCode = err.transaction?.validationCode
+      updatePendingWrite({
+        operationId: opId, txId: err.transaction?.txId,
+        validationCode, status: 'invalid', readbackOk: false,
+      })
+      setWriteTx(kind, txFromError(err))
+      setWriteError(kind, `${err.code}（HTTP ${err.httpStatus}）：${err.message}${validationCode ? `；validationCode=${validationCode}` : ''}`)
+      await readbackInvalidWrite(kind)
+    } else if (err.httpStatus === 503 && err.code === 'DEPENDENCY_UNAVAILABLE') {
+      clearPendingWrite()
+      setWriteError(kind, `${writeErrorOf(kind)}（确定未提交，可用相同参数重新发起）`)
+    } else if (err.httpStatus < 500) {
+      // 400 / 403 / 404 / 409（非 COMMIT_INVALID）：明确拒绝，不保留待查占位。
+      clearPendingWrite()
+    } else {
+      // 其他 5xx 无法证明未提交：保留原编号与原参数等待核对，不自动重发。
+      updatePendingWrite({ operationId: opId, txId: err.transaction?.txId, status: 'pending' })
+      writeNotice.value = '服务返回 5xx 且未明确证明未提交：保留原参数与待查记录，刷新后只做只读核对，不自动重发。'
+    }
+  } finally {
+    writeBusy.value = false
+  }
+}
+
+/** 刷新/手动恢复采购待查：只发 GET，先查主管会话的 Operation，再回读业务对象。 */
+async function resolvePendingWrite() {
+  if (writeBusy.value) return
+  const w = session.write
+  if (!w) return
+  writeBusy.value = true
+  writeNotice.value = ''
+  const kind = w.kind
+  try {
+    if (w.operationId) {
+      const res = await procurementApi.getOperation(w.operationId)
+      noteMode(res)
+      const op: Operation = res.data
+      if (op.operationId !== w.operationId) {
+        setWriteError(kind, `响应的 operationId（${op.operationId}）与待查记录（${w.operationId}）不一致，已忽略该响应`)
+        return
+      }
+      if (op.resourceType && op.resourceType !== resourceTypeOf(w.kind)) {
+        setWriteError(kind, `Operation 的 resourceType（${op.resourceType}）与待查操作（${resourceTypeOf(w.kind)}）不一致，保留原记录待人工核对`)
+        return
+      }
+      if (op.resourceId && w.kind !== 'permit' && op.resourceId !== w.key) {
+        setWriteError(kind, `Operation 的 resourceId（${op.resourceId}）与待查编号（${w.key}）不一致，保留原记录待人工核对`)
+        return
+      }
+      if (op.status === 'VALID') {
+        const rb = await readbackWrite(w.kind, w.key)
+        if (!rb.found || !rb.data) {
+          writeNotice.value = `Operation 已 VALID（txId=${op.txId ?? '未返回'}），但业务对象尚未回读成功；保留原操作号，稍后再查，不重复提交。`
+          return
+        }
+        applyWriteData(w.kind, w.key, rb.data, {
+          mock: res.meta?.mode === 'mock',
+          status: 'VALID',
+          txId: op.txId,
+          validationCode: op.validationCode,
+          mode: res.meta?.mode,
+        })
+        writeNotice.value = `Operation 已 VALID（txId=${op.txId ?? '未返回'}），已回读业务对象并确认。`
+        return
+      }
+      if (op.status === 'INVALID') {
+        updatePendingWrite({ status: 'invalid', validationCode: op.validationCode, txId: op.txId, readbackOk: false })
+        setWriteError(kind, `Operation INVALID${op.validationCode ? `（validationCode=${op.validationCode}）` : ''}；正在回读业务对象，回读后才允许人工决定是否按原参数重试`)
+        await readbackInvalidWrite(kind)
+        return
+      }
+      updatePendingWrite({ txId: op.txId })
+      writeNotice.value = `Operation ${op.operationId} 当前状态 ${op.status}：继续等待，不要重复提交；可稍后再次查询。`
+      return
+    }
+    if (w.status === 'invalid') {
+      await readbackInvalidWrite(kind)
+      return
+    }
+    // 没有 operationId（网络中断/未返回）：只回读业务对象，绝不自动重发 POST。
+    const rb = await readbackWrite(kind, w.key)
+    if (rb.found && rb.data) {
+      applyWriteData(kind, w.key, rb.data, {
+        mock: USE_MOCK, status: 'READBACK', mode: USE_MOCK ? 'mock' : 'real',
+      })
+      writeNotice.value = '未取得 operationId，但按原业务编号回读到对象，已确认为当前结果。'
+    } else {
+      writeNotice.value = '尚无 operationId 且未回读到业务对象：保留原编号与原参数，继续等待，不自动重发。'
+    }
+  } catch (err) {
+    if (err instanceof ApiError && err.httpStatus === 404) {
+      writeNotice.value = `Operation ${w.operationId ?? ''} 当前未查到（可能尚未持久化）：保留原记录，稍后再查，不重复写入。`
+    } else {
+      setWriteError(kind, describeError(err, '采购服务'))
+    }
+  } finally {
+    writeBusy.value = false
+  }
+}
+
+function onRetryWrite() {
+  const w = session.write
+  if (!w || w.status !== 'invalid' || !w.readbackOk || writeBusy.value) return
+  void sendWrite(w.kind, w.key, w.params, true)
+}
+
+function onDiscardWrite() {
+  const w = session.write
+  if (!w || w.status !== 'invalid' || !w.readbackOk || writeBusy.value) return
+  clearPendingWrite()
+  writeNotice.value = '已放弃本次 INVALID 尝试；服务端保留原 Operation 记录。'
+}
+
+async function loadExecution(executionId: string, manual = true) {
+  const id = executionId.trim()
+  if (!BUSINESS_ID_RE.test(id)) {
+    executionError.value = 'INVALID_ARGUMENT：executionId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
+    return
+  }
+  const seq = ++executionSeq
+  if (manual) {
+    executionBusy.value = true
+    executionError.value = ''
+  }
+  try {
+    const res = await procurementApi.getExecution(id)
+    if (seq !== executionSeq) return
+    noteMode(res)
+    const data = res.data
+    if (data.execution.executionId !== id) {
+      executionError.value = `响应的 executionId（${data.execution.executionId}）与请求（${id}）不一致，已忽略该响应`
+      return
+    }
+    if (data.execution.orderId !== data.order.orderId) {
+      executionError.value = '执行关联的 orderId 与订单对象不一致，已忽略该响应'
+      return
+    }
+    execution.value = data.execution
+    executionError.value = ''
+    executionIdInput.value = id
+    saveExecution(id)
+    // 通过主管有权调用的 GET /executions/:executionId 取得 orderId，再支持按 orderId 查询订单。
+    const oid = data.order.orderId
+    orderIdInput.value = oid
+    saveOrder(oid)
+    if (order.value && order.value.orderId !== oid) {
+      order.value = null
+      orderError.value = ''
+    }
+  } catch (err) {
+    if (seq !== executionSeq) return
+    executionError.value = describeError(err, '采购服务')
+    if (manual && err instanceof ApiError && err.httpStatus === 404) {
+      executionError.value += '（尚未查到该执行；消费由 agent 服务完成，可稍后刷新 Run 再查询）'
+    }
+  } finally {
+    if (manual && seq === executionSeq) executionBusy.value = false
+  }
+}
+
+function onQueryExecution() {
+  if (!executionBusy.value && !writeBusy.value) void loadExecution(executionIdInput.value, true)
+}
+
+async function loadOrder(orderId: string, manual = true) {
+  const id = orderId.trim()
+  if (!BUSINESS_ID_RE.test(id)) {
+    orderError.value = 'INVALID_ARGUMENT：orderId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
+    return
+  }
+  const seq = ++orderSeq
+  if (manual) {
+    orderBusy.value = true
+    orderError.value = ''
+  }
+  try {
+    const res = await procurementApi.getOrder(id)
+    if (seq !== orderSeq) return
+    noteMode(res)
+    if (res.data.orderId !== id) {
+      orderError.value = `响应的 orderId（${res.data.orderId}）与请求（${id}）不一致，已忽略该响应`
+      return
+    }
+    order.value = res.data
+    orderError.value = ''
+    orderIdInput.value = id
+    saveOrder(id)
+  } catch (err) {
+    if (seq !== orderSeq) return
+    orderError.value = describeError(err, '采购服务')
+    if (manual && err instanceof ApiError && err.httpStatus === 404) {
+      orderError.value += '（未查到该订单或不属于当前主管）'
+    }
+  } finally {
+    if (manual && seq === orderSeq) orderBusy.value = false
+  }
+}
+
+function onQueryOrder() {
+  if (!orderBusy.value && !writeBusy.value) void loadOrder(orderIdInput.value, true)
+}
+
+function maybeLoadRunExecution() {
+  const id = run.value?.executionId
+  if (id && execution.value?.executionId !== id && !executionBusy.value) void loadExecution(id, false)
+}
+
 function onClearSession() {
   const attempt = session.attempt
   if (attempt && isUnconfirmedAttempt()) {
@@ -300,25 +992,59 @@ function onClearSession() {
     errorMsg.value = `存在未确认的启动尝试（runId=${attempt.runId}，taskId=${attempt.taskId}）：请先按原 ID 查询确认结果，或按原参数重试；确认前保留原编号`
     return
   }
+  if (session.write) {
+    errorMsg.value = `存在待查采购写操作（${writeKindLabel(session.write.kind)}：${session.write.key}）：请先查询原 Operation 并回读业务对象，确认前保留原编号与原参数`
+    return
+  }
   clearSession()
-  // 使在途 Task / Plan / Run 查询与轮询过期：清除后旧响应不得把业务 ID 写回本地。
+  // 使在途 Task / Plan / Grant / Approval / Permit / 执行 / 订单查询与轮询过期：
+  // 清除后旧响应不得把业务 ID 写回本地。
   taskSeq++
   planSeq++
+  grantSeq++
+  approvalSeq++
+  permitSeq++
+  executionSeq++
+  orderSeq++
   querySeq++
   cancelPoll()
   busy.value = false
   taskBusy.value = false
   planBusy.value = false
+  grantBusy.value = false
+  approvalBusy.value = false
+  permitBusy.value = false
+  executionBusy.value = false
+  orderBusy.value = false
   followedPlanId = ''
+  followedExecutionId = ''
   planInflight = null
   errorMsg.value = ''
   pollError.value = ''
   pollFailures.value = 0
+  writeNotice.value = ''
   task.value = null
   plan.value = null
   planIdInput.value = ''
+  grant.value = null
+  grantIdInput.value = ''
+  grantTx.value = null
+  approval.value = null
+  approvalIdInput.value = ''
+  approvalTx.value = null
+  permit.value = null
+  permitTx.value = null
+  execution.value = null
+  executionIdInput.value = ''
+  order.value = null
+  orderIdInput.value = ''
   taskError.value = ''
   planError.value = ''
+  grantError.value = ''
+  approvalError.value = ''
+  permitError.value = ''
+  executionError.value = ''
+  orderError.value = ''
 }
 
 let querySeq = 0
@@ -355,6 +1081,7 @@ async function refreshRun(runId: string) {
     if (seq !== querySeq) return
     noteMode(res)
     if (applyRun(runId, res.data)) await loadTraces(runId, seq)
+    if (seq === querySeq) maybeLoadRunExecution()
   } catch (err) {
     if (seq !== querySeq) return
     applyError(err, runId)
@@ -386,6 +1113,7 @@ async function pollRun(runId: string) {
     noteMode(res)
     if (applyRun(runId, res.data)) await loadTraces(runId, seq)
     if (seq !== querySeq || busy.value || run.value?.runId !== runId) return
+    maybeLoadRunExecution()
     pollFailures.value = 0
     pollError.value = ''
   } catch {
@@ -439,6 +1167,7 @@ async function onStart() {
     noteMode(res)
     if (applyRun(runId, res.data)) {
       await loadTraces(res.data.runId, seq)
+      if (seq === querySeq) maybeLoadRunExecution()
       schedulePoll(res.data.runId)
     }
   } catch (err) {
@@ -474,28 +1203,6 @@ function onSubmit() {
   if (busy.value) return
   if (hasAttempt.value) void onRestore()
   else void onStart()
-}
-
-async function onSimulateApproval() {
-  if (!run.value) return
-  const seq = ++querySeq
-  busy.value = true
-  errorMsg.value = ''
-  try {
-    const res = await simulateApproval(run.value.runId)
-    if (seq !== querySeq) return
-    noteMode(res)
-    run.value = res.data
-    await loadTraces(res.data.runId, seq)
-    if (seq !== querySeq) return
-    // 模拟审批仅用于 mock 演示：若已加载该方案，按原 planId 重新查询以同步状态。
-    if (run.value.planId && plan.value?.planId === run.value.planId) void loadPlan(run.value.planId, false, run.value.runId)
-  } catch (err) {
-    if (seq !== querySeq) return
-    applyError(err)
-  } finally {
-    if (seq === querySeq) busy.value = false
-  }
 }
 
 const kvItems = computed(() => {
@@ -567,6 +1274,102 @@ const budgetPreview = computed(() => {
   return Number.isFinite(value) && value > 0 ? money(value) : '预算需为不小于 1 的整数（分）'
 })
 
+const grantKvItems = computed(() => {
+  const g = grant.value
+  if (!g) return []
+  return [
+    { k: 'grantId', v: g.grantId },
+    { k: 'taskId', v: g.taskId },
+    { k: 'agentIdentity', v: g.agentIdentity },
+    { k: 'allowedSuppliers', v: g.allowedSuppliers.join('、') },
+    { k: 'allowedActions', v: g.allowedActions.join('、') },
+    { k: 'budgetLimit', v: money(g.budgetLimit) },
+    { k: 'budgetUsed', v: money(g.budgetUsed) },
+    { k: 'policyVersion', v: g.policyVersion },
+    { k: 'principalId', v: g.principalId },
+    { k: 'createTxId', v: g.createTxId },
+    ...(g.lastTxId ? [{ k: 'lastTxId', v: g.lastTxId }] : []),
+  ]
+})
+
+const approvalKvItems = computed(() => {
+  const a = approval.value
+  if (!a) return []
+  return [
+    { k: 'approvalId', v: a.approvalId },
+    { k: 'grantId', v: a.grantId },
+    { k: 'supplierId', v: a.supplierId },
+    { k: 'amount', v: money(a.amount) },
+    { k: 'planHash', v: a.planHash },
+    { k: 'approverIdentity', v: a.approverIdentity },
+    { k: 'permitId', v: a.permitId || '（尚未发证）' },
+    { k: 'createTxId', v: a.createTxId },
+    ...(a.lastTxId ? [{ k: 'lastTxId', v: a.lastTxId }] : []),
+  ]
+})
+
+const permitKvItems = computed(() => {
+  const p = permit.value
+  if (!p) return []
+  return [
+    { k: 'permitId', v: p.permitId },
+    { k: 'approvalId', v: p.approvalId },
+    { k: 'grantId', v: p.grantId },
+    { k: 'supplierId', v: p.supplierId },
+    { k: 'amount', v: money(p.amount) },
+    { k: 'action', v: p.action },
+    { k: 'agentIdentity', v: p.agentIdentity },
+    { k: 'executionId', v: p.executionId || '（尚未消费）' },
+    { k: 'createTxId', v: p.createTxId },
+    ...(p.lastTxId ? [{ k: 'lastTxId', v: p.lastTxId }] : []),
+  ]
+})
+
+const executionKvItems = computed(() => {
+  const e = execution.value
+  if (!e) return []
+  return [
+    { k: 'executionId', v: e.executionId },
+    { k: 'orderId', v: e.orderId },
+    { k: 'requestId', v: e.requestId },
+    { k: 'permitId', v: e.permitId },
+    { k: 'grantId', v: e.grantId },
+    { k: 'approvalId', v: e.approvalId },
+    { k: 'callerIdentity', v: e.callerIdentity },
+    { k: 'planHash', v: e.planHash },
+    { k: 'createTxId', v: e.createTxId },
+    { k: 'consumeTxId', v: e.consumeTxId },
+  ]
+})
+
+const orderKvItems = computed(() => {
+  const o = order.value
+  if (!o) return []
+  return [
+    { k: 'orderId', v: o.orderId },
+    { k: 'executionId', v: o.executionId },
+    { k: 'permitId', v: o.permitId },
+    { k: 'supplierId', v: o.supplierId },
+    { k: 'amount', v: money(o.amount) },
+    { k: 'planHash', v: o.planHash },
+    { k: 'createTxId', v: o.createTxId },
+    ...(o.lastTxId ? [{ k: 'lastTxId', v: o.lastTxId }] : []),
+  ]
+})
+
+const orderStatusText = computed(() => {
+  const o = order.value
+  if (!o) return ''
+  return o.status === 'Confirmed' ? '已确认接单（Confirmed）' : '待供应商确认（PendingSupplier）'
+})
+
+function txStatusText(tx: TxView) {
+  if (tx.mock && (tx.status === 'MOCK_LOCAL' || tx.status === 'NO_TRANSACTION')) {
+    return 'mock 本地结果（无链上交易，不代表 VALID）'
+  }
+  return tx.status
+}
+
 const savedIds = computed(() => session.attempt ?? session.confirmed)
 const savedTag = computed(() => (isUnconfirmedAttempt() ? '（启动尝试，未确认）' : ''))
 // 存在未确认尝试时：主按钮为“按原参数重试”（重发 POST），恢复按钮突出为主操作（仅 GET）
@@ -590,11 +1393,36 @@ onMounted(() => {
     planIdInput.value = session.planId
     void loadPlan(session.planId, false)
   }
+  if (session.grantId) {
+    grantIdInput.value = session.grantId
+    void loadGrant(session.grantId, false)
+  }
+  if (session.approvalId) {
+    approvalIdInput.value = session.approvalId
+    void loadApproval(session.approvalId, false)
+  }
+  if (session.executionId) {
+    executionIdInput.value = session.executionId
+    void loadExecution(session.executionId, false)
+  }
+  if (session.orderId) {
+    orderIdInput.value = session.orderId
+    void loadOrder(session.orderId, false)
+  }
+  // 刷新恢复采购待查：只按原 operationId 查询主管会话 Operation 并回读业务对象，绝不重发 POST。
+  if (session.write) void resolvePendingWrite()
 })
 
 onUnmounted(() => {
   alive = false
   querySeq++ // 使在途响应过期，离页后不再更新页面
+  taskSeq++
+  planSeq++
+  grantSeq++
+  approvalSeq++
+  permitSeq++
+  executionSeq++
+  orderSeq++
   window.clearTimeout(pollTimer)
 })
 </script>
@@ -603,8 +1431,8 @@ onUnmounted(() => {
   <section class="stack">
     <header class="page-head">
       <div>
-        <h1>采购主管 · Task / AI Run / Plan</h1>
-        <p class="sub">创建或查询 Task，启动或恢复 AI Run，查看待审批方案。刷新后按保存的 taskId、runId、planId 恢复查询；结果待查时沿用原 ID，不重复启动。</p>
+        <h1>采购主管 · Task / Grant / AI Run / Plan / 审批发证 / 订单</h1>
+        <p class="sub">创建或查询 Task，绑定 Grant，启动或恢复 AI Run，查看方案，人工审批后显式发证，再查询执行与订单。刷新只按保存的原 ID 与待查 Operation 做 GET 恢复；审批与发证相互独立。</p>
       </div>
       <StatusBadge v-if="run" :status="run.status" />
     </header>
@@ -680,7 +1508,74 @@ onUnmounted(() => {
     </div>
 
     <div class="card">
-      <h2>2. 启动 / 恢复 Run</h2>
+      <div class="card-head">
+        <h2>2. 创建 / 查询 Grant</h2>
+        <span v-if="USE_MOCK" class="mock-tag">mock 本地演示，无链上 VALID</span>
+      </div>
+      <form class="form-grid" @submit.prevent="onCreateGrant">
+        <label class="field">
+          <span>taskId（沿用当前 Task）</span>
+          <input :value="task?.taskId ?? ''" name="grantTaskId" readonly aria-readonly="true" />
+        </label>
+        <label class="field">
+          <span>grantId（沿用当前 Task）</span>
+          <input :value="task?.grantId ?? ''" name="grantBoundId" readonly aria-readonly="true" />
+        </label>
+        <label class="field">
+          <span>budgetLimit（沿用当前 Task，分）</span>
+          <input :value="task ? money(task.budgetLimit) : ''" name="grantBudget" readonly aria-readonly="true" />
+        </label>
+        <label class="field">
+          <span>agentIdentity（canonicalIdentity 本地配置）</span>
+          <input :value="AGENT_IDENTITY || '（未配置 VITE_AGENT_IDENTITY）'" name="grantAgentIdentity" readonly aria-readonly="true" />
+        </label>
+        <label class="field">
+          <span>allowedSuppliers（逗号分隔，1—20 个）</span>
+          <input v-model="allowedSuppliersInput" name="allowedSuppliers" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>allowedActions / policyVersion（固定）</span>
+          <input value="CREATE_ORDER / v1" name="grantPolicy" readonly aria-readonly="true" />
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" :disabled="writeBusy || hasPendingWrite || !task">创建 Grant</button>
+        </div>
+      </form>
+      <form class="form-row" @submit.prevent="onQueryGrant">
+        <label class="field">
+          <span>按 grantId 查询（只读 GET）</span>
+          <input v-model="grantIdInput" name="grantIdQuery" autocomplete="off" placeholder="如 demo01_grant" />
+        </label>
+        <button type="submit" class="btn" :disabled="grantBusy || writeBusy">查询 Grant</button>
+      </form>
+      <p class="hint">Grant 的 grantId 与预算沿用当前 Task；agentIdentity 只取本地 canonicalIdentity 配置，不从 alias 推导，浏览器不持有 agent 令牌。待查写操作期间会拦截重复创建。</p>
+      <p v-if="grantError" class="banner banner-error" role="alert">{{ grantError }}</p>
+      <div v-if="grant" class="section-block">
+        <div class="section-head">
+          <h3>Grant 信息</h3>
+          <span class="badge" :class="grant.status === 'Active' ? 'tone-completed' : 'tone-failed'">{{ grant.status }}</span>
+        </div>
+        <dl class="kv">
+          <div v-for="item in grantKvItems" :key="item.k">
+            <dt>{{ item.k }}</dt>
+            <dd>{{ item.v }}</dd>
+          </div>
+        </dl>
+        <div v-if="grantTx" class="tx-box">
+          <div><span class="hint-inline">业务状态</span> <span class="badge" :class="grant.status === 'Active' ? 'tone-completed' : 'tone-failed'">{{ grant.status }}</span></div>
+          <dl class="kv">
+            <div><dt>交易状态</dt><dd>{{ txStatusText(grantTx) }}</dd></div>
+            <div v-if="grantTx.txId"><dt>txId</dt><dd>{{ grantTx.txId }}</dd></div>
+            <div v-if="grantTx.validationCode"><dt>validationCode</dt><dd>{{ grantTx.validationCode }}</dd></div>
+            <div v-if="grantTx.replayed"><dt>replayed</dt><dd>是（未重复写入）</dd></div>
+          </dl>
+        </div>
+      </div>
+      <p v-else class="empty-note">尚未创建或查询 Grant。先加载 Task，再点击“创建 Grant”。</p>
+    </div>
+
+    <div class="card">
+      <h2>3. 启动 / 恢复 Run</h2>
       <form class="form-row" @submit.prevent="onSubmit">
         <label class="field">
           <span>taskId（必填）</span>
@@ -699,18 +1594,21 @@ onUnmounted(() => {
           <button type="button" class="btn" :disabled="busy || !savedIds" @click="onRestore">按保存的 ID 恢复</button>
         </template>
       </form>
-      <p v-if="savedIds || session.taskId || session.planId" class="hint">
+      <p v-if="savedIds || session.taskId || session.planId || session.grantId || session.approvalId || session.orderId" class="hint">
         <template v-if="savedIds">已保存{{ savedTag }}：<span class="mono">runId={{ savedIds.runId }}</span>，<span class="mono">taskId={{ savedIds.taskId }}</span>。</template>
         <template v-if="session.taskId">最近 Task：<span class="mono">{{ session.taskId }}</span>。</template>
+        <template v-if="session.grantId">最近 Grant：<span class="mono">{{ session.grantId }}</span>。</template>
         <template v-if="session.planId">最近 Plan：<span class="mono">{{ session.planId }}</span>。</template>
-        <button type="button" class="btn-link" :disabled="hasAttempt" @click="onClearSession">清除保存的 ID</button>
-        <span v-if="hasAttempt" class="hint-inline">结果待查时保留原编号，确认后再清除</span>
+        <template v-if="session.approvalId">最近 Approval：<span class="mono">{{ session.approvalId }}</span>。</template>
+        <template v-if="session.orderId">最近 Order：<span class="mono">{{ session.orderId }}</span>。</template>
+        <button type="button" class="btn-link" :disabled="hasAttempt || hasPendingWrite" @click="onClearSession">清除保存的 ID</button>
+        <span v-if="hasAttempt || hasPendingWrite" class="hint-inline">结果待查时保留原编号，确认后再清除</span>
       </p>
       <p v-else class="hint">尚无保存的 ID。创建 Task、启动 Run 或查询方案成功后会记录原 ID，页面刷新后按原 ID 恢复。</p>
     </div>
 
     <p v-if="!USE_MOCK && lastMetaMode === 'mock'" class="hint">
-      后端响应 meta.mode=mock：AI 服务当前运行在 mock 模式，显示的不是真实链上结果。
+      后端响应 meta.mode=mock：当前连接的服务运行在 mock 模式，显示的不是真实链上结果。
     </p>
 
     <p v-if="errorMsg" class="banner banner-error" role="alert">
@@ -729,6 +1627,35 @@ onUnmounted(() => {
       <button type="button" class="btn" :disabled="busy" @click="refreshRun(pendingInfo.runId)">按原 ID 查询</button>
     </div>
 
+    <div v-if="pendingWrite" class="banner banner-pending" role="status">
+      <span>
+        采购写入待查（{{ writeKindLabel(pendingWrite.kind) }}）：业务编号 <span class="pending-op">{{ pendingWrite.key }}</span>，
+        operationId：<span class="pending-op">{{ pendingWrite.operationId || '（尚未返回）' }}</span>，
+        状态：<span class="pending-op">{{ pendingWrite.status === 'invalid' ? 'INVALID' : 'UNKNOWN / 待查' }}</span>
+        <template v-if="pendingWrite.validationCode">，validationCode：<span class="pending-op">{{ pendingWrite.validationCode }}</span></template>
+        。刷新只查原 Operation 并回读业务对象；待查期间已拦截重复写入。
+      </span>
+      <span class="spacer"></span>
+      <button type="button" class="btn" :disabled="writeBusy" @click="resolvePendingWrite">
+        {{ pendingWrite.status === 'invalid' ? '回读业务对象' : '查询原 Operation 并回读' }}
+      </button>
+      <button
+        v-if="pendingWrite.status === 'invalid'"
+        type="button"
+        class="btn btn-primary"
+        :disabled="writeBusy || !pendingWrite.readbackOk"
+        @click="onRetryWrite"
+      >按原参数重试</button>
+      <button
+        v-if="pendingWrite.status === 'invalid'"
+        type="button"
+        class="btn"
+        :disabled="writeBusy || !pendingWrite.readbackOk"
+        @click="onDiscardWrite"
+      >放弃本次尝试</button>
+    </div>
+    <p v-if="writeNotice" class="banner banner-info" role="status">{{ writeNotice }}</p>
+
     <div v-if="run" class="card">
       <div class="card-head">
         <h2>Run 状态</h2>
@@ -736,15 +1663,6 @@ onUnmounted(() => {
           <StatusBadge :status="run.status" />
           <button v-if="run.planId" type="button" class="btn" :disabled="planBusy" @click="onOpenRunPlan">查看方案</button>
           <button type="button" class="btn" :disabled="busy" @click="refreshRun(run.runId)">刷新</button>
-          <button
-            v-if="USE_MOCK && run.status === 'WaitingApproval'"
-            type="button"
-            class="btn"
-            :disabled="busy"
-            @click="onSimulateApproval"
-          >
-            模拟审批通过（mock）
-          </button>
         </div>
       </div>
       <dl class="kv">
@@ -776,7 +1694,7 @@ onUnmounted(() => {
 
     <div class="card">
       <div class="card-head">
-        <h2>3. 查看 Plan（方案）</h2>
+        <h2>4. 查看 Plan（方案）</h2>
         <button v-if="run && run.planId" type="button" class="btn" :disabled="planBusy" @click="onOpenRunPlan">
           查看当前 Run 的方案
         </button>
@@ -819,6 +1737,140 @@ onUnmounted(() => {
         </p>
       </div>
       <p v-else class="empty-note">尚未查询方案。方案状态、选中报价与金额会显示在这里。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>5. 人工审批与显式发证</h2>
+        <span class="hint-inline">审批与发证是两个独立动作：审批成功不会自动发证</span>
+      </div>
+      <p v-if="plan" class="hint">
+        当前方案 <span class="mono">{{ plan.planId }}</span>（{{ plan.status }}）。审批提交 <span class="mono">POST /approvals</span>；发证仅在主管点击“显式发证”时提交 <span class="mono">POST /approvals/:approvalId/permit</span>。
+      </p>
+      <p v-else class="hint">请先在“查看 Plan”加载方案，再提交人工审批；审批只使用服务端存储的方案快照。</p>
+      <form class="form-row" @submit.prevent="onCreateApproval">
+        <label class="field">
+          <span>approvalId（必填，可自动生成）</span>
+          <input v-model="approvalIdInput" name="approvalId" autocomplete="off" placeholder="如 demo01_approval" />
+        </label>
+        <button type="submit" class="btn btn-primary" :disabled="writeBusy || hasPendingWrite || !plan || plan.status === 'Approved'">提交审批</button>
+        <button type="button" class="btn" :disabled="approvalBusy || writeBusy" @click="onQueryApproval">查询审批</button>
+      </form>
+      <p v-if="approvalError" class="banner banner-error" role="alert">{{ approvalError }}</p>
+      <div v-if="approval" class="section-block">
+        <div class="section-head">
+          <h3>审批结果（Approval）</h3>
+          <span class="badge tone-completed">{{ approval.status }}</span>
+        </div>
+        <dl class="kv">
+          <div v-for="item in approvalKvItems" :key="item.k">
+            <dt>{{ item.k }}</dt>
+            <dd>{{ item.v }}</dd>
+          </div>
+        </dl>
+        <div v-if="approvalTx" class="tx-box">
+          <div><span class="hint-inline">业务状态</span> <span class="badge tone-completed">{{ approval.status }}</span></div>
+          <dl class="kv">
+            <div><dt>交易状态</dt><dd>{{ txStatusText(approvalTx) }}</dd></div>
+            <div v-if="approvalTx.txId"><dt>txId</dt><dd>{{ approvalTx.txId }}</dd></div>
+            <div v-if="approvalTx.validationCode"><dt>validationCode</dt><dd>{{ approvalTx.validationCode }}</dd></div>
+            <div v-if="approvalTx.replayed"><dt>replayed</dt><dd>是（未重复写入）</dd></div>
+          </dl>
+        </div>
+      </div>
+      <p v-else class="empty-note">尚未加载审批结果。提交或查询 Approval 后显示审批业务状态与交易状态。</p>
+
+      <form class="form-row" @submit.prevent="onIssuePermit">
+        <span class="hint-inline">显式发证使用上方已加载的 approvalId：<span class="mono">{{ approval?.approvalId || '（请先加载审批）' }}</span></span>
+        <button type="submit" class="btn btn-primary" :disabled="writeBusy || hasPendingWrite || !approval">显式发证</button>
+        <button type="button" class="btn" :disabled="permitBusy || writeBusy" @click="onQueryPermit">查询凭证（只读 GET）</button>
+      </form>
+      <p v-if="permitError" class="banner banner-error" role="alert">{{ permitError }}</p>
+      <div v-if="permit" class="section-block">
+        <div class="section-head">
+          <h3>凭证结果（Permit）</h3>
+          <span class="badge" :class="permit.status === 'Revoked' ? 'tone-failed' : permit.status === 'Consumed' ? 'tone-neutral' : 'tone-completed'">{{ permit.status }}</span>
+        </div>
+        <dl class="kv">
+          <div v-for="item in permitKvItems" :key="item.k">
+            <dt>{{ item.k }}</dt>
+            <dd>{{ item.v }}</dd>
+          </div>
+        </dl>
+        <div v-if="permitTx" class="tx-box">
+          <div><span class="hint-inline">业务状态</span> <span class="badge" :class="permit.status === 'Revoked' ? 'tone-failed' : permit.status === 'Consumed' ? 'tone-neutral' : 'tone-completed'">{{ permit.status }}</span></div>
+          <dl class="kv">
+            <div><dt>交易状态</dt><dd>{{ txStatusText(permitTx) }}</dd></div>
+            <div v-if="permitTx.txId"><dt>txId</dt><dd>{{ permitTx.txId }}</dd></div>
+            <div v-if="permitTx.validationCode"><dt>validationCode</dt><dd>{{ permitTx.validationCode }}</dd></div>
+            <div v-if="permitTx.replayed"><dt>replayed</dt><dd>是（未重复写入）</dd></div>
+          </dl>
+        </div>
+      </div>
+      <p v-else class="empty-note">尚未发证。审批成功后仍需主管单独点击“显式发证”；GET 查询不会隐式发证。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>6. 查询执行与订单</h2>
+        <span class="hint-inline">消费由 agent 服务完成；主管只做只读 GET</span>
+      </div>
+      <form class="form-row" @submit.prevent="onQueryExecution">
+        <label class="field">
+          <span>executionId（Run 有 executionId 时自动带入）</span>
+          <input v-model="executionIdInput" name="executionId" autocomplete="off" placeholder="如 e_..." />
+        </label>
+        <button type="submit" class="btn btn-primary" :disabled="executionBusy || writeBusy">查询执行</button>
+      </form>
+      <p class="hint">主管使用本人会话调用 <span class="mono">GET /executions/:executionId</span> 取得关联 orderId；再按 orderId 查询订单。</p>
+      <p v-if="executionError" class="banner banner-error" role="alert">{{ executionError }}</p>
+      <div v-if="execution" class="section-block">
+        <div class="section-head">
+          <h3>执行结果（Execution）</h3>
+          <span class="hint-inline">orderId={{ execution.orderId }}</span>
+        </div>
+        <dl class="kv">
+          <div v-for="item in executionKvItems" :key="item.k">
+            <dt>{{ item.k }}</dt>
+            <dd>{{ item.v }}</dd>
+          </div>
+        </dl>
+      </div>
+      <p v-else class="empty-note">尚未查询执行。发证后刷新 Run，若 Run 返回 executionId 会自动带入并查询执行。</p>
+
+      <form class="form-row" @submit.prevent="onQueryOrder">
+        <label class="field">
+          <span>orderId（由执行结果带入，也可手工输入）</span>
+          <input v-model="orderIdInput" name="orderId" autocomplete="off" placeholder="如 o_..." />
+        </label>
+        <button type="submit" class="btn btn-primary" :disabled="orderBusy || writeBusy">查询订单</button>
+      </form>
+      <p v-if="orderError" class="banner banner-error" role="alert">{{ orderError }}</p>
+      <div v-if="order" class="section-block">
+        <div class="section-head">
+          <h3>订单结果（Order）</h3>
+          <span class="badge" :class="order.status === 'Confirmed' ? 'tone-completed' : 'tone-waiting'">{{ orderStatusText }}</span>
+        </div>
+        <dl class="kv">
+          <div v-for="item in orderKvItems" :key="item.k">
+            <dt>{{ item.k }}</dt>
+            <dd>{{ item.v }}</dd>
+          </div>
+          <div>
+            <dt>supplierConfirmation</dt>
+            <dd class="plain">{{ order.supplierConfirmation ? `${order.supplierConfirmation.confirmationId}（${order.supplierConfirmation.confirmTxId}）` : '尚未由供应商确认' }}</dd>
+          </div>
+        </dl>
+        <div class="tx-box">
+          <div><span class="hint-inline">业务状态</span> <span class="badge" :class="order.status === 'Confirmed' ? 'tone-completed' : 'tone-waiting'">{{ order.status }}</span></div>
+          <dl class="kv">
+            <div><dt>创建交易</dt><dd>{{ order.createTxId }}</dd></div>
+            <div v-if="order.lastTxId"><dt>最后交易</dt><dd>{{ order.lastTxId }}</dd></div>
+            <div><dt>供应商确认交易</dt><dd>{{ order.supplierConfirmation?.confirmTxId || '（尚未确认）' }}</dd></div>
+          </dl>
+        </div>
+      </div>
+      <p v-else class="empty-note">尚未查询订单。执行结果返回 orderId 后点击“查询订单”。</p>
     </div>
   </section>
 </template>

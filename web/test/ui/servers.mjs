@@ -16,6 +16,9 @@ export const TEST_TOKENS = {
   auditor: 'ui_regression_auditor_0003',
 }
 
+/** 主管主流程 real + HTTP 替身使用的 canonicalIdentity 本地配置占位值。 */
+export const TEST_AGENT_IDENTITY = 'x509::/O=OrgP/OU=client/CN=orgp-agent-01::/CN=ui-regression-ca'
+
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -204,6 +207,327 @@ export function startDouble(port) {
       for (const held of state.held.splice(0)) { try { held.destroy() } catch {} }
       server.close(r)
     }),
+  })))
+}
+
+// 主管主流程替身（契约 A3/A4/A7）：Task/Grant/Run/Plan/Approval/Permit/Operation/Execution/Order。
+// 仅模拟 HTTP 字段与状态码，不实现真实链码或鉴权；用于验证审批与发证分离、待查恢复与业务回读。
+export function createSupervisorDoubleState() {
+  const now = '2026-12-18T10:00:00.000Z'
+  const hash = (s) => createHash('sha256').update(String(s)).digest('hex')
+  const plan = {
+    planId: 'plan_flow_01',
+    planSnapshot: {
+      schemaVersion: 1, taskId: 'task_flow_01', grantId: 'grant_flow_01', quoteId: 'quote_C',
+      quoteVersion: 'v1', supplierId: 'supplier_01', productId: 'keyboard', quantity: 10,
+      unitPrice: 19000, amount: 190000, deliveryDays: 2, warrantyMonths: 24,
+    },
+    planHash: hash('plan_flow_01'),
+    rationale: '主管主流程 HTTP 替身方案',
+    quoteRefs: [{ quoteId: 'quote_A', quoteVersion: 'v1' }, { quoteId: 'quote_C', quoteVersion: 'v1' }],
+    schemaVersion: 1, status: 'PendingApproval', createdAt: now,
+  }
+  const state = {
+    task: null,
+    grant: null,
+    plan,
+    approval: null,
+    permit: null,
+    execution: null,
+    order: null,
+    run: null,
+    runStatus: 'WaitingApproval',
+    operations: new Map(),
+    queues: { grant: [], approval: [], permit: [] },
+    posts: [],
+    gets: [],
+    other: [],
+  }
+  state.markApproval = (approvalId) => {
+    state.plan.status = 'Approved'
+    state.plan.approvalId = approvalId
+    state.approval = {
+      schemaVersion: 1,
+      approvalId,
+      grantId: state.plan.planSnapshot.grantId,
+      planSnapshot: state.plan.planSnapshot,
+      planHash: state.plan.planHash,
+      supplierId: state.plan.planSnapshot.supplierId,
+      amount: state.plan.planSnapshot.amount,
+      approverIdentity: 'x509::CN=orgp-supervisor',
+      permitId: '',
+      status: 'Approved',
+      createTxId: hash(`approval:${approvalId}`),
+    }
+    return state.approval
+  }
+  state.markPermit = (approvalId) => {
+    const approval = state.approval
+    if (!approval || approval.approvalId !== approvalId) return null
+    const permitId = `permit_flow_${hash(`permit:${approvalId}`).slice(0, 8)}`
+    const executionId = `exec_flow_${hash(`exec:${approvalId}`).slice(0, 8)}`
+    const orderId = `order_flow_${hash(`order:${approvalId}`).slice(0, 8)}`
+    const requestId = `req_flow_${hash(`req:${approvalId}`).slice(0, 8)}`
+    state.permit = {
+      schemaVersion: 1,
+      permitId,
+      approvalId,
+      grantId: approval.grantId,
+      planHash: approval.planHash,
+      supplierId: approval.supplierId,
+      amount: approval.amount,
+      action: 'CREATE_ORDER',
+      agentIdentity: 'x509::CN=orgp-agent-01',
+      executionId: '',
+      status: 'Active',
+      createTxId: hash(`permit:${approvalId}`),
+    }
+    approval.permitId = permitId
+    state.plan.permitId = permitId
+    // 替身模拟 agent 在凭证生效后消费并创建订单，用于主管页刷新 Run 后的只读查询。
+    state.execution = {
+      schemaVersion: 1,
+      executionId,
+      orderId,
+      requestId,
+      callerIdentity: 'x509::CN=orgp-agent-01',
+      payloadHash: state.plan.planHash,
+      permitId,
+      grantId: approval.grantId,
+      approvalId,
+      planHash: state.plan.planHash,
+      consumeTxId: hash(`consume:${executionId}`),
+      createTxId: hash(`exec:${executionId}`),
+    }
+    state.order = {
+      schemaVersion: 1,
+      orderId,
+      executionId,
+      permitId,
+      supplierId: approval.supplierId,
+      planSnapshot: state.plan.planSnapshot,
+      planHash: state.plan.planHash,
+      amount: approval.amount,
+      status: 'PendingSupplier',
+      supplierConfirmation: null,
+      createTxId: hash(`order:${orderId}`),
+    }
+    state.permit.status = 'Consumed'
+    state.permit.executionId = executionId
+    state.runStatus = 'Completed'
+    if (state.run) {
+      state.run = {
+        ...state.run,
+        status: 'Completed',
+        approvalId,
+        permitId,
+        requestId,
+        executionId,
+        updatedAt: now,
+      }
+    }
+    return state.permit
+  }
+  state.setOperation = (operationId, patch) => {
+    const current = state.operations.get(operationId) ?? {
+      operationId, status: 'UNKNOWN', createdAt: now, updatedAt: now,
+    }
+    state.operations.set(operationId, { ...current, ...patch, updatedAt: now })
+  }
+  return state
+}
+
+export function startSupervisorDouble(port, state = createSupervisorDoubleState()) {
+  const NOW = '2026-12-18T10:00:00.000Z'
+  const hash = (s) => createHash('sha256').update(String(s)).digest('hex')
+  const send = (res, status, body, origin) => {
+    res.writeHead(status, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Access-Control-Allow-Origin': origin || '*',
+      'Access-Control-Allow-Headers': 'authorization, content-type',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      Vary: 'Origin',
+    })
+    res.end(JSON.stringify(body))
+  }
+  const readBody = (req) => new Promise((resolve) => {
+    let raw = ''
+    req.on('data', (c) => { raw += c })
+    req.on('end', () => resolve(raw))
+  })
+  const fail = (res, status, code, message, origin, extra = {}) => send(res, status, {
+    ok: false, error: { code, message, retryable: status === 202 || status === 503 }, ...extra, meta: { mode: 'real' },
+  }, origin)
+  const runOf = () => {
+    const r = state.run ?? { runId: 'run_flow_01', taskId: 'task_flow_01' }
+    return {
+      ...r,
+      status: state.runStatus,
+      planId: state.plan.planId,
+      traceRefs: [`/api/v1/runs/${r.runId}/traces`],
+      createdAt: NOW,
+      updatedAt: NOW,
+      ...(state.runStatus === 'Completed' && state.execution ? {
+        approvalId: state.approval?.approvalId,
+        permitId: state.permit?.permitId,
+        requestId: state.execution.requestId,
+        executionId: state.execution.executionId,
+      } : {}),
+    }
+  }
+  const nextWrite = (res, origin, kind, key, body) => {
+    const plan = state.queues[kind].shift() ?? { status: 200 }
+    const resourceType = kind === 'grant' ? 'Grant' : kind === 'approval' ? 'Approval' : 'Permit'
+    if (plan.status === 503) return fail(res, 503, 'DEPENDENCY_UNAVAILABLE', '替身依赖暂不可用', origin)
+    if (plan.status === 202) {
+      const operationId = plan.operationId ?? `op_${kind}_${key}`
+      state.setOperation(operationId, {
+        status: 'UNKNOWN', resourceType, resourceId: plan.resourceId ?? key, ...(plan.operation ?? {}),
+      })
+      return send(res, 202, {
+        ok: false,
+        error: { code: 'COMMIT_TIMEOUT', message: '提交结果待查', retryable: true },
+        transaction: { status: 'UNKNOWN' },
+        recovery: { operationId, requestId: key },
+        meta: { mode: 'real' },
+      }, origin)
+    }
+    if (plan.status === 409 && plan.code === 'COMMIT_INVALID') {
+      const operationId = plan.operationId ?? `op_${kind}_${key}`
+      state.setOperation(operationId, {
+        status: 'INVALID', resourceType, resourceId: key,
+        validationCode: plan.validationCode ?? 'MVCC_READ_CONFLICT',
+      })
+      return send(res, 409, {
+        ok: false,
+        operationId,
+        error: { code: 'COMMIT_INVALID', message: '交易已确认 INVALID，请回读业务对象后人工决定是否重试', retryable: false },
+        transaction: { txId: hash(`invalid:${operationId}`), status: 'INVALID', validationCode: plan.validationCode ?? 'MVCC_READ_CONFLICT' },
+        meta: { mode: 'real' },
+      }, origin)
+    }
+    if (plan.status === 400) return fail(res, 400, plan.code ?? 'INVALID_ARGUMENT', plan.message ?? '请求字段不符合契约', origin)
+    if (plan.status === 409) return fail(res, 409, plan.code ?? 'IDEMPOTENCY_CONFLICT', plan.message ?? '编号冲突', origin)
+    if (kind === 'grant') {
+      const grant = {
+        ...body, schemaVersion: 1, principalId: 'x509::CN=orgp-supervisor',
+        budgetUsed: 0, status: 'Active', createTxId: hash(`grant:${body.grantId}`),
+      }
+      state.grant = grant
+      return send(res, 200, {
+        ok: true, data: grant, operationId: `op_grant_${body.grantId}`,
+        transaction: { txId: grant.createTxId, status: 'VALID', validationCode: 'VALID' },
+        meta: { mode: 'real' },
+      }, origin)
+    }
+    if (kind === 'approval') {
+      const approval = state.markApproval(key)
+      return send(res, 200, {
+        ok: true, data: approval, operationId: `op_approval_${key}`,
+        transaction: { txId: approval.createTxId, status: 'VALID', validationCode: 'VALID' },
+        meta: { mode: 'real' },
+      }, origin)
+    }
+    const permit = state.markPermit(key)
+    if (!permit) return fail(res, 404, 'NOT_FOUND', '审批不存在，无法发证', origin)
+    return send(res, 200, {
+      ok: true, data: permit, operationId: `op_permit_${key}`,
+      transaction: { txId: permit.createTxId, status: 'VALID', validationCode: 'VALID' },
+      meta: { mode: 'real' },
+    }, origin)
+  }
+  const server = createServer(async (req, res) => {
+    const origin = req.headers.origin
+    const path = (req.url || '/').split('?')[0] || '/'
+    if (req.method === 'OPTIONS') {
+      state.other.push({ method: 'OPTIONS', path })
+      return send(res, 204, {}, origin)
+    }
+    if (req.method === 'POST') {
+      const raw = await readBody(req)
+      let body = {}
+      try { body = raw ? JSON.parse(raw) : {} } catch { return fail(res, 400, 'INVALID_ARGUMENT', '请求体不是合法 JSON', origin) }
+      state.posts.push({ path, body: raw, authorization: req.headers.authorization, parsed: body })
+      if (path === '/api/v1/tasks') {
+        state.task = { ...body, schemaVersion: 1, createdAt: NOW, preference: body.preference ?? 'FASTEST_DELIVERY' }
+        return send(res, 200, { ok: true, data: state.task, meta: { mode: 'real' } }, origin)
+      }
+      if (path === '/api/v1/grants') return nextWrite(res, origin, 'grant', body.grantId, body)
+      if (path === '/api/v1/approvals') return nextWrite(res, origin, 'approval', body.approvalId, body)
+      const permitMatch = /^\/api\/v1\/approvals\/([^/]+)\/permit$/.exec(path)
+      if (permitMatch) return nextWrite(res, origin, 'permit', decodeURIComponent(permitMatch[1]), body)
+      if (path === '/api/v1/runs') {
+        state.run = {
+          runId: body.runId, taskId: body.taskId, status: state.runStatus,
+          createdAt: NOW, updatedAt: NOW, traceRefs: [`/api/v1/runs/${body.runId}/traces`],
+          planId: state.plan.planId,
+        }
+        return send(res, 200, { ok: true, data: runOf(), meta: { mode: 'real' } }, origin)
+      }
+      return fail(res, 404, 'NOT_FOUND', '替身未实现该 POST 路由', origin)
+    }
+    if (req.method === 'GET') {
+      state.gets.push({ path, authorization: req.headers.authorization })
+      if (path === `/api/v1/runs/${state.run?.runId ?? 'run_flow_01'}`) {
+        return send(res, 200, { ok: true, data: runOf(), meta: { mode: 'real' } }, origin)
+      }
+      if (/^\/api\/v1\/runs\/[^/]+\/traces$/.test(path)) {
+        return send(res, 200, { ok: true, data: { runId: state.run?.runId ?? 'run_flow_01', items: [] }, meta: { mode: 'real' } }, origin)
+      }
+      const taskMatch = /^\/api\/v1\/tasks\/([^/]+)$/.exec(path)
+      if (taskMatch) {
+        if (!state.task) return fail(res, 404, 'NOT_FOUND', '未查到该 Task', origin)
+        return send(res, 200, { ok: true, data: state.task, meta: { mode: 'real' } }, origin)
+      }
+      const grantMatch = /^\/api\/v1\/grants\/([^/]+)$/.exec(path)
+      if (grantMatch) {
+        const id = decodeURIComponent(grantMatch[1])
+        if (!state.grant || state.grant.grantId !== id) return fail(res, 404, 'NOT_FOUND', '未查到该 Grant', origin)
+        return send(res, 200, { ok: true, data: state.grant, meta: { mode: 'real' } }, origin)
+      }
+      const planMatch = /^\/api\/v1\/plans\/([^/]+)$/.exec(path)
+      if (planMatch) {
+        if (decodeURIComponent(planMatch[1]) !== state.plan.planId) return fail(res, 404, 'NOT_FOUND', '未查到该 Plan', origin)
+        return send(res, 200, { ok: true, data: state.plan, meta: { mode: 'real' } }, origin)
+      }
+      const approvalMatch = /^\/api\/v1\/approvals\/([^/]+)$/.exec(path)
+      if (approvalMatch) {
+        const id = decodeURIComponent(approvalMatch[1])
+        if (!state.approval || state.approval.approvalId !== id) return fail(res, 404, 'NOT_FOUND', '未查到该 Approval', origin)
+        return send(res, 200, { ok: true, data: state.approval, meta: { mode: 'real' } }, origin)
+      }
+      const permitMatch = /^\/api\/v1\/approvals\/([^/]+)\/permit$/.exec(path)
+      if (permitMatch) {
+        const id = decodeURIComponent(permitMatch[1])
+        if (!state.permit || state.permit.approvalId !== id) return fail(res, 404, 'NOT_FOUND', '尚未发证或未查到该 Permit', origin)
+        return send(res, 200, { ok: true, data: state.permit, meta: { mode: 'real' } }, origin)
+      }
+      const opMatch = /^\/api\/v1\/operations\/([^/]+)$/.exec(path)
+      if (opMatch) {
+        const op = state.operations.get(decodeURIComponent(opMatch[1]))
+        if (!op) return fail(res, 404, 'NOT_FOUND', '未查到该操作', origin)
+        return send(res, 200, { ok: true, data: op, meta: { mode: 'real' } }, origin)
+      }
+      const execMatch = /^\/api\/v1\/executions\/([^/]+)$/.exec(path)
+      if (execMatch) {
+        const id = decodeURIComponent(execMatch[1])
+        if (!state.execution || state.execution.executionId !== id) return fail(res, 404, 'NOT_FOUND', '未查到该执行', origin)
+        return send(res, 200, { ok: true, data: { execution: state.execution, order: state.order }, meta: { mode: 'real' } }, origin)
+      }
+      const orderMatch = /^\/api\/v1\/orders\/([^/]+)$/.exec(path)
+      if (orderMatch) {
+        const id = decodeURIComponent(orderMatch[1])
+        if (!state.order || state.order.orderId !== id) return fail(res, 404, 'NOT_FOUND', '未查到该订单', origin)
+        return send(res, 200, { ok: true, data: state.order, meta: { mode: 'real' } }, origin)
+      }
+      return fail(res, 404, 'NOT_FOUND', '替身未实现该 GET 路由', origin)
+    }
+    state.other.push({ method: req.method, path })
+    return fail(res, 405, 'FORBIDDEN', '方法不支持', origin)
+  })
+  return new Promise((resolveListen) => server.listen(port, '127.0.0.1', () => resolveListen({
+    state,
+    close: () => new Promise((r) => server.close(r)),
   })))
 }
 

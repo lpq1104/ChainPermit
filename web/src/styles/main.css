@@ -599,6 +599,28 @@ body {
   margin-top: 8px;
 }
 
+/* ---- 业务状态与交易状态分栏 ---- */
+.tx-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.tx-box > * + * {
+  margin-top: 8px;
+}
+
+.banner-info {
+  background: #eef4fb;
+  border: 1px solid #c9dcf3;
+  color: #23476f;
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
 /* ---- 骨架页（供应商 / 审计） ---- */
 .todo-list {
   margin: 12px 0 0;
