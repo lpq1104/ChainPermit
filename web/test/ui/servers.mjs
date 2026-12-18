@@ -570,6 +570,7 @@ export function startSupervisorDouble(port, state = createSupervisorDoubleState(
       if (grantMatch) {
         const id = decodeURIComponent(grantMatch[1])
         if (state.grantGetStatus === '503') return fail(res, 503, 'DEPENDENCY_UNAVAILABLE', '替身 Grant 回读暂不可用', origin)
+        if (state.grantGetStatus === '404') return fail(res, 404, 'NOT_FOUND', '未查到该 Grant', origin)
         if (!state.grant || state.grant.grantId !== id) return fail(res, 404, 'NOT_FOUND', '未查到该 Grant', origin)
         return send(res, 200, { ok: true, data: state.grant, meta: { mode: 'real' } }, origin)
       }
@@ -588,6 +589,7 @@ export function startSupervisorDouble(port, state = createSupervisorDoubleState(
       if (permitByIdMatch) {
         const id = decodeURIComponent(permitByIdMatch[1])
         if (state.permitGetStatus === '503') return fail(res, 503, 'DEPENDENCY_UNAVAILABLE', '替身 Permit 回读暂不可用', origin)
+        if (state.permitGetStatus === '404') return fail(res, 404, 'NOT_FOUND', '未查到该 Permit', origin)
         if (!state.permit || state.permit.permitId !== id) return fail(res, 404, 'NOT_FOUND', '未查到该 Permit', origin)
         return send(res, 200, { ok: true, data: state.permit, meta: { mode: 'real' } }, origin)
       }

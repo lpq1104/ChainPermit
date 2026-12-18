@@ -471,6 +471,11 @@ body {
   word-break: break-all;
 }
 
+.banner .confirm-box {
+  flex-basis: 100%;
+  margin-top: 4px;
+}
+
 .banner .spacer {
   flex: 1;
 }

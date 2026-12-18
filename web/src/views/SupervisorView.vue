@@ -63,6 +63,8 @@ const grantRevokeConfirm = ref<{ grantId: string } | null>(null)
 const permitRevokeError = ref('')
 const permitRevokeTx = ref<TxView | null>(null)
 const permitRevokeConfirm = ref<{ permitId: string } | null>(null)
+// 撤销 INVALID 人工重试前的再次确认：目标取自待查记录，不取查询输入框。
+const revokeRetryConfirm = ref<{ kind: 'grant_revoke' | 'permit_revoke'; key: string } | null>(null)
 const writeBusy = ref(false)
 const writeNotice = ref('')
 
@@ -460,6 +462,13 @@ type WriteKind = PendingWriteKind
 
 function isRevokeKind(kind: WriteKind): kind is 'grant_revoke' | 'permit_revoke' {
   return kind === 'grant_revoke' || kind === 'permit_revoke'
+}
+
+/** 撤销 INVALID 人工重试资格：必须是同一条待查记录、已完成回读且对象仍为 Active（retryAllowed 非 false）。 */
+function canRetryRevoke(kind: 'grant_revoke' | 'permit_revoke', key: string): boolean {
+  const w = session.write
+  return !!w && w.kind === kind && w.key === key && w.status === 'invalid'
+    && w.readbackOk === true && w.retryAllowed !== false
 }
 
 function writeErrorOf(kind: WriteKind) {
@@ -941,15 +950,17 @@ async function readbackInvalidWrite(kind: WriteKind) {
     }
     if (isRevokeKind(w.kind)) {
       const status = rb.found && rb.data ? (rb.data as Grant | Permit).status : null
-      const retryAllowed = !rb.found || status === 'Active'
+      // 只有回读到原对象且仍为 Active 才允许人工重试；404 只代表未查到，不能证明仍可撤销。
+      const retryAllowed = rb.found && status === 'Active'
       updatePendingWrite({ readbackOk: true, retryAllowed })
+      revokeRetryConfirm.value = null
       if (rb.found && rb.data) {
         displayWriteObject(w.kind, rb.data)
         writeNotice.value = retryAllowed
           ? `INVALID 后回读：${w.key} 仍为 Active，可人工决定是否按原参数重试；未自动重试。`
           : `INVALID 后回读：${w.key} 当前状态为 ${status}，已不可撤销，无需重试；可放弃本次尝试。`
       } else {
-        writeNotice.value = `已回读业务对象：当前未查到 ${w.key}。${w.validationCode ? `validationCode=${w.validationCode}。` : ''}请人工决定是否按原参数重试。`
+        writeNotice.value = `INVALID 后回读：当前未查到 ${w.key}，无法确认对象仍为 Active，暂不允许重试；可放弃本次尝试。`
       }
       return
     }
@@ -1058,6 +1069,7 @@ async function resolvePendingWrite() {
   if (writeBusy.value) return
   const w = session.write
   if (!w) return
+  revokeRetryConfirm.value = null
   writeBusy.value = true
   writeNotice.value = ''
   const kind = w.kind
@@ -1143,12 +1155,36 @@ async function resolvePendingWrite() {
 function onRetryWrite() {
   const w = session.write
   if (!w || w.status !== 'invalid' || !w.readbackOk || w.retryAllowed === false || writeBusy.value) return
+  // 撤销重试必须先按待查记录重新确认目标，不能直接重发 POST。
+  if (isRevokeKind(w.kind)) {
+    revokeRetryConfirm.value = { kind: w.kind, key: w.key }
+    return
+  }
   void sendWrite(w.kind, w.key, w.params, true)
+}
+
+async function onConfirmRetryWrite() {
+  const c = revokeRetryConfirm.value
+  const w = session.write
+  if (!c || writeBusy.value) return
+  if (!w || !canRetryRevoke(c.kind, c.key)) {
+    setWriteError(c.kind, '原撤销记录已变化或当前不可重试，请重新回读后再确认')
+    revokeRetryConfirm.value = null
+    return
+  }
+  revokeRetryConfirm.value = null
+  await sendWrite(w.kind, w.key, w.params, true)
+}
+
+function onCancelRetryWrite() {
+  if (writeBusy.value) return
+  revokeRetryConfirm.value = null
 }
 
 function onDiscardWrite() {
   const w = session.write
   if (!w || w.status !== 'invalid' || !w.readbackOk || writeBusy.value) return
+  revokeRetryConfirm.value = null
   clearPendingWrite()
   writeNotice.value = '已放弃本次 INVALID 尝试；服务端保留原 Operation 记录。'
 }
@@ -1950,10 +1986,10 @@ onUnmounted(() => {
         v-if="pendingWrite.status === 'invalid'"
         type="button"
         class="btn btn-primary"
-        :disabled="writeBusy || !pendingWrite.readbackOk || pendingWrite.retryAllowed === false"
+        :disabled="writeBusy || !pendingWrite.readbackOk || pendingWrite.retryAllowed === false || !!revokeRetryConfirm"
         @click="onRetryWrite"
       >按原参数重试</button>
-      <span v-if="pendingWrite.status === 'invalid' && pendingWrite.retryAllowed === false" class="hint-inline">回读对象已不可撤销，无需重试；可放弃本次尝试</span>
+      <span v-if="pendingWrite.status === 'invalid' && pendingWrite.retryAllowed === false" class="hint-inline">当前不可重试，可放弃本次尝试</span>
       <button
         v-if="pendingWrite.status === 'invalid'"
         type="button"
@@ -1961,6 +1997,19 @@ onUnmounted(() => {
         :disabled="writeBusy || !pendingWrite.readbackOk"
         @click="onDiscardWrite"
       >放弃本次尝试</button>
+      <div v-if="revokeRetryConfirm" class="confirm-box" role="alertdialog" aria-label="确认重试撤销">
+        <p>确认按原参数重试{{ revokeRetryConfirm.kind === 'grant_revoke' ? '撤销 Grant' : '撤销 Permit' }} <span class="mono break-all">{{ revokeRetryConfirm.key }}</span>？</p>
+        <p class="hint">将复用待查记录中的原目标编号与原请求体，不使用查询输入框；取消不会提交，也不会清除待查记录。</p>
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn btn-danger"
+            :disabled="writeBusy || !canRetryRevoke(revokeRetryConfirm.kind, revokeRetryConfirm.key)"
+            @click="onConfirmRetryWrite"
+          >确认重试撤销</button>
+          <button type="button" class="btn" :disabled="writeBusy" @click="onCancelRetryWrite">取消</button>
+        </div>
+      </div>
     </div>
     <p v-if="writeNotice" class="banner banner-info" role="status">{{ writeNotice }}</p>
 

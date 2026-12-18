@@ -31,7 +31,7 @@ export interface PendingWrite {
   txId?: string
   /** INVALID 后是否已完成业务对象回读（200 或 404） */
   readbackOk?: boolean
-  /** 撤销 INVALID 回读后对象已不可撤销（Revoked/Consumed）时为 false：不再开放重试，只可放弃本次尝试。 */
+  /** 撤销 INVALID 回读未查到或对象已不可撤销（Revoked/Consumed）时为 false：不再开放重试，只可放弃本次尝试。 */
   retryAllowed?: boolean
 }
 

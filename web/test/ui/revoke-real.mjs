@@ -1,7 +1,8 @@
 // 场景：real 模式 + HTTP 替身，主管 Grant / Permit 撤销：
 // 确认框展示完整编号、取消不发 POST；成功（200 VALID）后必须 GET 回读原对象才展示 Revoked；
 // 202/UNKNOWN 保存原 operationId，刷新后按主管会话查原 Operation 且待查期间拦截重复提交；
-// INVALID 展示 validationCode，回读失败/对象已不可撤销时不允许重试；Consumed Permit 撤销返回 409 INVALID_STATE。
+// INVALID 展示 validationCode；回读失败/404 不允许重试，回读仍 Active 后先确认目标再同参重试；
+// 回读发现已不可撤销时不允许重试；Consumed Permit 撤销返回 409 INVALID_STATE。
 import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -144,7 +145,7 @@ try {
   report.check('Grant VALID 回读不新增 POST', postCount(grantRevokePath) === 3, `POST=${postCount(grantRevokePath)}`)
   report.check('Grant VALID 后回读原对象并清除待查', getCount(`/api/v1/grants/${GRANT_ID}`) > grantGetsBeforeValid && (await stored())?.write === null && await buttonDisabled('撤销 Grant'))
 
-  // ---- 3. Grant 撤销 INVALID：展示校验码；回读失败不允许重试；回读后人工同参重试 ----
+  // ---- 3. Grant 撤销 INVALID：展示校验码；回读失败/404 不允许重试；回读 Active 后人工确认同参重试 ----
   await resetGrantActive()
   sharedState.grantGetStatus = '503'
   sharedState.queues.grantRevoke.push({
@@ -159,18 +160,43 @@ try {
   report.check('Grant INVALID 回读失败时不允许重试', grantInvalidStored?.write?.readbackOk !== true && await buttonDisabled('按原参数重试') && (await bodyText()).includes('回读失败'))
   report.check('Grant INVALID 不自动重试', postCount(grantRevokePath) === 4, `POST=${postCount(grantRevokePath)}`)
 
+  sharedState.grantGetStatus = '404'
+  report.check('Grant 回读 404 按钮可用', (await clickBtn('回读业务对象')) === 'OK')
+  await waitFor(async () => {
+    const w = (await stored())?.write
+    return w?.readbackOk === true && w?.retryAllowed === false
+  }, { timeout: 10000, label: 'Grant INVALID 回读 404 完成' })
+  const grantNotFoundReadback = await stored()
+  report.check('Grant 回读 404 不允许重试且可放弃', grantNotFoundReadback?.write?.retryAllowed === false && await buttonDisabled('按原参数重试') && !(await buttonDisabled('放弃本次尝试')) && (await bodyText()).includes('无法确认对象仍为 Active'), JSON.stringify(grantNotFoundReadback?.write))
+  report.check('Grant 回读 404 不新增 POST', postCount(grantRevokePath) === 4, `POST=${postCount(grantRevokePath)}`)
+
   sharedState.grantGetStatus = '200'
   report.check('Grant 回读业务对象按钮可用', (await clickBtn('回读业务对象')) === 'OK')
-  await waitFor(async () => (await stored())?.write?.readbackOk === true, { timeout: 10000, label: 'Grant INVALID 回读完成' })
+  await waitFor(async () => {
+    const w = (await stored())?.write
+    return w?.readbackOk === true && w?.retryAllowed === true
+  }, { timeout: 10000, label: 'Grant INVALID 回读 Active 完成' })
   const grantInvalidReadback = await stored()
-  report.check('Grant 回读对象仍 Active 后才允许人工重试', grantInvalidReadback?.write?.retryAllowed !== false && !(await buttonDisabled('按原参数重试')) && (await grantStatus()) === 'Active' && (await bodyText()).includes('仍为 Active'))
+  report.check('Grant 回读对象仍 Active 后才允许人工重试', grantInvalidReadback?.write?.retryAllowed === true && !(await buttonDisabled('按原参数重试')) && (await grantStatus()) === 'Active' && (await bodyText()).includes('仍为 Active'))
   report.check('Grant 回读完成不新增 POST', postCount(grantRevokePath) === 4, `POST=${postCount(grantRevokePath)}`)
   const grantInvalidPost = lastPost(grantRevokePath)
 
-  report.check('Grant 按原参数重试按钮可用', (await clickBtn('按原参数重试')) === 'OK')
+  // 重试必须先按待查目标确认；确认框不采用查询输入框，取消不发 POST 且保留待查。
+  await setInput('grantIdQuery', 'grant_other_9999')
+  report.check('Grant 按原参数重试只打开确认框', (await clickBtn('按原参数重试')) === 'OK')
+  await waitFor(async () => (await confirmText()).includes(GRANT_ID) && (await confirmText()).includes('按原参数重试'), { timeout: 5000, label: 'Grant 重试确认框展示原目标' })
+  report.check('Grant 重试确认框使用待查目标而非查询输入', (await confirmText()).includes(GRANT_ID) && !(await confirmText()).includes('grant_other_9999') && postCount(grantRevokePath) === 4, await confirmText())
+  report.check('Grant 重试确认框取消按钮可用', (await clickBtn('取消')) === 'OK')
+  await waitFor(async () => !(await ev(`!!document.querySelector('.confirm-box')`)), { timeout: 5000, label: 'Grant 重试确认框取消关闭' })
+  report.check('Grant 取消重试不新增 POST 且保留待查记录', postCount(grantRevokePath) === 4 && (await stored())?.write?.kind === 'grant_revoke' && (await stored())?.write?.status === 'invalid')
+
+  await setInput('grantIdQuery', GRANT_ID)
+  report.check('Grant 再次按原参数重试打开确认框', (await clickBtn('按原参数重试')) === 'OK')
+  await waitFor(async () => (await confirmText()).includes(GRANT_ID), { timeout: 5000, label: 'Grant 再次重试确认框' })
+  report.check('Grant 确认重试撤销按钮可用', (await clickBtn('确认重试撤销')) === 'OK')
   await waitFor(async () => (await grantStatus()) === 'Revoked' && !(await ev(`!!document.querySelector('.banner-pending')`)), { timeout: 10000, label: 'Grant 人工重试成功' })
   const grantRetryPost = lastPost(grantRevokePath)
-  report.check('Grant 人工重试复用原请求体', grantRetryPost?.body === grantInvalidPost?.body && grantRetryPost?.body === '{}', `${grantInvalidPost?.body} vs ${grantRetryPost?.body}`)
+  report.check('Grant 人工重试只新增一次 POST 并复用原请求体', postCount(grantRevokePath) === 5 && grantRetryPost?.body === grantInvalidPost?.body && grantRetryPost?.body === '{}', `POST=${postCount(grantRevokePath)} body=${grantRetryPost?.body}`)
   report.check('Grant 重试成功后清除待查记录', (await stored())?.write === null && await buttonDisabled('撤销 Grant'))
 
   // ---- 4. Grant 撤销 INVALID 回读发现已 Revoked：不开放重试，可放弃本次尝试 ----
@@ -267,7 +293,7 @@ try {
   report.check('Permit VALID 回读不新增 POST', postCount(permitRevokePath) === 2, `POST=${postCount(permitRevokePath)}`)
   report.check('Permit VALID 后回读原对象并清除待查', getCount(permitReadbackPath) > permitGetsBeforeValid && (await stored())?.write === null && await buttonDisabled('撤销 Permit'))
 
-  // ---- 8. Permit 撤销 INVALID：展示校验码；回读失败不允许重试；回读后人工同参重试 ----
+  // ---- 8. Permit 撤销 INVALID：展示校验码；回读失败/404 不允许重试；回读 Active 后人工确认同参重试 ----
   await resetPermitActive(permitId)
   sharedState.permitGetStatus = '503'
   sharedState.queues.permitRevoke.push({
@@ -283,18 +309,42 @@ try {
   report.check('Permit INVALID 回读失败时不允许重试', permitInvalidStored?.write?.readbackOk !== true && await buttonDisabled('按原参数重试') && (await bodyText()).includes('回读失败'))
   report.check('Permit INVALID 不自动重试', postCount(permitRevokePath) === 3, `POST=${postCount(permitRevokePath)}`)
 
+  sharedState.permitGetStatus = '404'
+  report.check('Permit 回读 404 按钮可用', (await clickBtn('回读业务对象')) === 'OK')
+  await waitFor(async () => {
+    const w = (await stored())?.write
+    return w?.readbackOk === true && w?.retryAllowed === false
+  }, { timeout: 10000, label: 'Permit INVALID 回读 404 完成' })
+  const permitNotFoundReadback = await stored()
+  report.check('Permit 回读 404 不允许重试且可放弃', permitNotFoundReadback?.write?.retryAllowed === false && await buttonDisabled('按原参数重试') && !(await buttonDisabled('放弃本次尝试')) && (await bodyText()).includes('无法确认对象仍为 Active'), JSON.stringify(permitNotFoundReadback?.write))
+  report.check('Permit 回读 404 不新增 POST', postCount(permitRevokePath) === 3, `POST=${postCount(permitRevokePath)}`)
+
   sharedState.permitGetStatus = '200'
   report.check('Permit 回读业务对象按钮可用', (await clickBtn('回读业务对象')) === 'OK')
-  await waitFor(async () => (await stored())?.write?.readbackOk === true, { timeout: 10000, label: 'Permit INVALID 回读完成' })
+  await waitFor(async () => {
+    const w = (await stored())?.write
+    return w?.readbackOk === true && w?.retryAllowed === true
+  }, { timeout: 10000, label: 'Permit INVALID 回读 Active 完成' })
   const permitInvalidReadback = await stored()
-  report.check('Permit 回读对象仍 Active 后才允许人工重试', permitInvalidReadback?.write?.retryAllowed !== false && !(await buttonDisabled('按原参数重试')) && (await permitStatus()) === 'Active' && (await bodyText()).includes('仍为 Active'))
+  report.check('Permit 回读对象仍 Active 后才允许人工重试', permitInvalidReadback?.write?.retryAllowed === true && !(await buttonDisabled('按原参数重试')) && (await permitStatus()) === 'Active' && (await bodyText()).includes('仍为 Active'))
   report.check('Permit 回读完成不新增 POST', postCount(permitRevokePath) === 3, `POST=${postCount(permitRevokePath)}`)
   const permitInvalidPost = lastPost(permitRevokePath)
 
-  report.check('Permit 按原参数重试按钮可用', (await clickBtn('按原参数重试')) === 'OK')
+  await setInput('approvalId', 'appr_other_9999')
+  report.check('Permit 按原参数重试只打开确认框', (await clickBtn('按原参数重试')) === 'OK')
+  await waitFor(async () => (await confirmText()).includes(permitId) && (await confirmText()).includes('按原参数重试'), { timeout: 5000, label: 'Permit 重试确认框展示原目标' })
+  report.check('Permit 重试确认框使用待查目标而非审批输入', (await confirmText()).includes(permitId) && !(await confirmText()).includes('appr_other_9999') && postCount(permitRevokePath) === 3, await confirmText())
+  report.check('Permit 重试确认框取消按钮可用', (await clickBtn('取消')) === 'OK')
+  await waitFor(async () => !(await ev(`!!document.querySelector('.confirm-box')`)), { timeout: 5000, label: 'Permit 重试确认框取消关闭' })
+  report.check('Permit 取消重试不新增 POST 且保留待查记录', postCount(permitRevokePath) === 3 && (await stored())?.write?.kind === 'permit_revoke' && (await stored())?.write?.status === 'invalid')
+
+  await setInput('approvalId', APPROVAL_ID)
+  report.check('Permit 再次按原参数重试打开确认框', (await clickBtn('按原参数重试')) === 'OK')
+  await waitFor(async () => (await confirmText()).includes(permitId), { timeout: 5000, label: 'Permit 再次重试确认框' })
+  report.check('Permit 确认重试撤销按钮可用', (await clickBtn('确认重试撤销')) === 'OK')
   await waitFor(async () => (await permitStatus()) === 'Revoked' && !(await ev(`!!document.querySelector('.banner-pending')`)), { timeout: 10000, label: 'Permit 人工重试成功' })
   const permitRetryPost = lastPost(permitRevokePath)
-  report.check('Permit 人工重试复用原请求体', permitRetryPost?.body === permitInvalidPost?.body && permitRetryPost?.body === '{}', `${permitInvalidPost?.body} vs ${permitRetryPost?.body}`)
+  report.check('Permit 人工重试只新增一次 POST 并复用原请求体', postCount(permitRevokePath) === 4 && permitRetryPost?.body === permitInvalidPost?.body && permitRetryPost?.body === '{}', `POST=${postCount(permitRevokePath)} body=${permitRetryPost?.body}`)
   report.check('Permit 重试成功后清除待查记录', (await stored())?.write === null && await buttonDisabled('撤销 Permit'))
 
   // ---- 9. Permit 错误反馈：Consumed 撤销返回 409 INVALID_STATE，不保留待查、不伪装成功 ----
