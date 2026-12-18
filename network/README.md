@@ -16,7 +16,7 @@
 - **业务链码 `chainpermit` 已部署并跑通非 AI 闭环**：3/4 号的授权/审批/发证/撤销与消费/预算/订单/确认/证据，在真实三组织网络上全部 `VALID`（双组织背书），详见 §8.9。
 - **一键部署**：Windows 用 `network/setup.ps1`，WSL/Linux 用 `scripts/00-setup.sh`，自动检查环境、拉镜像、重建网络、部署两条链码、生成连接配置并验证端点；不需要手工修改 Docker Desktop 的 TCP 或 `min-api-version` 设置（代理改为走挂载的 `/var/run/docker.sock`，见 §7）。
 
-未完成（见 §10）：1/5/6/7 号 HTTP 服务与页面的真实业务联调、AI 流程、正式实验证据（D8–10）。
+**本线收口状态（2026-12-18）**：网络与身份模块功能完整、脚本可一键复现，除“等待其他成员在自己的机器上部署/正式实验/彩排”外没有未完成项。1 号 `check:orgp` 与本机 real `/health`、7 号 `check:orga`/`check:ledger`、5 号 `check-profile` 已在本机实例上验证通过；3/4 号真链 smoke 通过。剩余事项见 §10。
 
 ## 2. 版本与镜像（实测）
 
@@ -31,7 +31,7 @@
 
 Docker Hub 在本机不可直连，`scripts/00-pull-images.sh` 经 `IMAGE_MIRROR`（默认 `docker.m.daocloud.io`）拉取后重打标准标签；仓库中的 compose 只写标准镜像名。
 
-已提交的链码定义（2026-12-16 干净重建后的当前实例）：业务链码 `chainpermit` **version 1.1 / sequence 1**（3/4 号共用包，TS 构建），网络自检链码 `cpnetcheck` **version 1.0 / sequence 1**。升级路径已实测到 `chainpermit 1.2 / sequence 2` 与 `cpnetcheck 1.2 / sequence 2`（见 §8）。
+已提交的链码定义（2026-12-18 干净重建后的当前实例）：业务链码 `chainpermit` **version 1.1 / sequence 1**（3/4 号共用包，TS 构建），网络自检链码 `cpnetcheck` **version 1.0 / sequence 1**。升级路径已实测到 `chainpermit 1.2 / sequence 2` 与 `cpnetcheck 1.2 / sequence 2`（见 §8）。
 
 ## 3. 拓扑
 
@@ -156,7 +156,7 @@ node gateway-smoke.mjs orga auditor
 
 `.env` 关键项：`NET_HOST`、`IMAGE_MIRROR`、`DOCKER_ENDPOINT`、`FABRIC_VERSION`、`FABRIC_CA_VERSION`、`NODEENV_VERSION`。
 
-## 8. 本机验证结果（真实输出，2026-12-13 / 12-14）
+## 8. 本机验证结果（真实输出，2026-12-13 ～ 12-18）
 
 > 下列结果来自同一实例上连续多轮测试；升级验证会推进 `cpnetcheck` 的 sequence（实测最终到 sequence 4 / version 1.4）。干净重建（`05-bootstrap.sh`）后从 version 1.0 / sequence 1 开始。
 
@@ -179,6 +179,7 @@ node gateway-smoke.mjs orga auditor
    - 7 号审计服务：`npm run check:orga` → `IDENTITY_OK cpnetcheck.WhoAmI OrgAMSP auditor`；`npm run check:ledger` → `LEDGER_OK ListRecords(Order) 可读`（用 OrgA 身份经本机 peer 读业务链码）；
    - 5 号供应商服务：`node scripts/check-profile.mjs ../../network` → `5号 public mapping OK OrgSMSP chainpermit chainpermit peer0.orgs.example.com`；
    - 期间发现并修复：身份映射的 `certificateSha256` 在 12-14 重建后过期，导致 7 号 `CERT_DIGEST_MISMATCH`；重跑 `85-identity-map.mjs` 后通过，且 `05-bootstrap.sh` 已自动包含该步。
+11. 收口回归（2026-12-18，main `3c8cde3`）：`00-setup.sh` 从零重建通过（`cpnetcheck` 1.0/seq1、`chainpermit` 1.1/seq1）；`80/81/82/86/83/84/88/87` 全部通过（三 peer 高度一致 26/26/26）；3/4 号 `smoke.cjs`、`consume-smoke.cjs --supplier` 通过；1 号 `npm run check:orgp` 返回 `ORGP_SIGNERS_OK`（`peerEndpoint=localhost:7051`），其采购服务以 real 模式启动后 `GET /health` 返回 200、`fabric=UP`；7 号 `check:orga`/`check:ledger` 通过；5 号 `check-profile` 通过。Docker Desktop 重启后由 `98-repair.sh`（自动预热并重启代理/peer）恢复。
 
 原始日志在 `network/evidence/`（本机生成，含登记过程输出，**不入库**）；可复现命令即 §6。
 
@@ -186,8 +187,8 @@ node gateway-smoke.mjs orga auditor
 
 | 现象 | 原因与处理 |
 |---|---|
-| `client version 1.25 is too old` | daemon 未设 `min-api-version`，按 §7.2 处理并重启 Docker Desktop |
-| 链码安装 `unexpected EOF` / `broken pipe` | 未经代理直连 Docker 29；确认 `DOCKER_ENDPOINT=tcp://host.docker.internal:2376` 且代理容器在运行 |
+| `client version 1.25 is too old` | 未经 `docker-api-proxy` 直连 Docker 29；确认 `.env` 中 `DOCKER_ENDPOINT=tcp://host.docker.internal:2376` 且代理容器在运行（无需设置 `min-api-version`） |
+| 链码安装 `unexpected EOF` / `broken pipe` | 同上；代理会把 peer 的 API v1.25 改写为 v1.41 后经 `/var/run/docker.sock` 转发 |
 | 链码安装 `timeout expired while executing transaction` | 构建耗时超过 peer 默认 30s；compose 已设 `CORE_CHAINCODE_EXECUTETIMEOUT=300s` |
 | 链码容器 `chaincode registration failed: container exited with 1` | 查看 `docker logs dev-peer0.*`；常见为 package.json 的 start 脚本与链码入口不匹配（本仓库自检链码用 `node dist/index.js`，需先 `npm run build`） |
 | `chaincode definition ... has not yet been approved by this org` | 该组织尚未批准定义（OrgA 查询前必须自己批准） |
@@ -195,6 +196,7 @@ node gateway-smoke.mjs orga auditor
 | 查询/调用连不上 peer | peer 容器未就绪或已停止（停止后容器 DNS 别名消失），先 `docker compose ps` 再重试 |
 | 端口占用 | 修改 `compose/docker-compose.yaml` 的宿主端口映射，并同步 `connections/*.json` |
 | CA 无法启动 | 检查 `organizations/fabric-ca/<org>/` 是否被半途写入；`00-reset.sh` 后重来 |
+| Docker Desktop 重启后 peer 调链码报 `cannot connect to Docker endpoint` | 运行 `bash scripts/98-repair.sh`：确保容器在运行并预热链码，必要时自动重启 `docker-api-proxy` 与三个 peer。compose 已为所有容器设 `restart: unless-stopped` |
 
 ## 9.1 给 3/4 号的 TypeScript 链码打包约定（已实测）
 
@@ -214,17 +216,17 @@ node gateway-smoke.mjs orga auditor
 - 单排序节点，无高可用；排序节点停机时写交易不可用（不能声称排序容错）。
 - 组织名/域名使用 `example.com` 占位；`NET_HOST` 变更需重新登记以更新 TLS SAN。
 - `cpnetcheck` 是网络自检链码，不属于业务链码，不参与业务验收。
-- Docker Desktop 的 TCP + 版本改写代理仅为开发机适配，不用于生产；Linux 主机应直接用 unix socket。
+- Docker Desktop 上的版本改写代理（挂载 `/var/run/docker.sock`）仅为开发机适配，不用于生产；Linux 主机应直接用 unix socket。
 - 链码构建依赖 npm registry；离线主机需预置依赖。
 - 原始证据日志不入库（含登记过程输出）；仓库保留身份映射与可复现命令。
 - OrgA 需要在每个新 sequence 上补批准，OrgA peer 才能执行该版本（不影响 OrgP+OrgS 的提交门槛）；已实测“提交后补批准”可用。
 
-待联调（下一步）：
+本线已收口，以下均不再需要本模块改动：
 
-- 1 号采购服务把 `ledger.ts` 的 disconnected port 换成真实 Gateway 适配：可直接复用 `connections/orgp.json`（含 supervisor/agent 两套证书路径）与 `verify/gateway-smoke.mjs` 的调用方式。
-- 5 号供应商服务以 `ORGS_*` 环境变量接真链（其 `profile.ts` 已能读取 `connections/orgs.json` 与 `identity-map.json`）；7 号审计服务以 `ORGA_CONNECTION_PROFILE` 接 `connections/orga.json`（注意 `pathBase: repo-root`）。
-- 6 号 AI 与 8 号页面接入后，按 §8.9 的同一闭环复验；9 号用 `81/82/83/84/86` 复现“缺背书组织”“单组织治理失败”“离线/重启/升级”。
-- 正式实验前需把网络迁到“网络主机”，用 `95-export-credentials.sh` 线下交付各组织材料（主机仍待 1 号确认）。
+- 1 号在其电脑运行 `setup.ps1` 即可自举网络（生成的证书、连接配置、身份映射都在该机，无需本模块交付凭据）；其采购服务用 `ORGP_CONNECTION_PROFILE=../../network/connections/orgp.json` 与本机身份映射配置即可，`check:orgp` 与 real `/health` 已在本机验证。
+- 5/7 号按 `ORGS_*`/`ORGA_CONNECTION_PROFILE` 接各自连接配置（已在 12-16/18 验证通过）；6/8 号接入不涉及网络模块改动。
+- 9 号正式实验直接用 `00-setup.sh`（或 `setup.ps1`）+ `81/82/83/84/86/87/88`；每个场景独立编号，不清理既有链上对象。
+- 若决定把网络迁到独立“网络主机”：改 `.env` 的 `NET_HOST` 后重跑 `00-setup.sh`，再用 `95-export-credentials.sh` 线下交付各组织凭据（当前没有该决定；本机自举同样可用）。
 
 ## 11. 目录说明
 
@@ -235,6 +237,7 @@ network/
   configtx.yaml             通道 profile 与三条策略
   compose/docker-compose.yaml  4 CA + orderer + 3 peer + cli + docker-api-proxy
   scripts/                  00–99 分阶段脚本、lib.sh、身份映射与连接配置生成
+  setup.ps1                 Windows 一键部署入口（检查/启动 Docker Desktop、WSL 后在 WSL 中执行 00-setup.sh）
   selfcheck/                cpnetcheck 链码（非业务，仅自检）
   tools/                    Docker API 版本改写代理、治理验证辅助脚本
   verify/                   Fabric Gateway 冒烟客户端（含 package-lock.json）
