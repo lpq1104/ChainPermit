@@ -714,12 +714,52 @@ function applyWriteData(kind: 'grant' | 'approval' | 'permit', key: string, data
   }
 }
 
+/** 契约 A3：按响应是否明确证明“未生效”分类；状态码/错误码/交易状态矛盾时一律保留待查。 */
+const DEFINITE_CLIENT_FAILURES: Record<number, string[]> = {
+  400: ['INVALID_ARGUMENT'],
+  401: ['UNAUTHENTICATED'],
+  403: ['FORBIDDEN', 'IDENTITY_MISMATCH'],
+  404: ['NOT_FOUND'],
+  409: [
+    'GRANT_REVOKED', 'PERMIT_REVOKED', 'PERMIT_CONSUMED',
+    'PLAN_MISMATCH', 'BUDGET_EXCEEDED', 'IDEMPOTENCY_CONFLICT', 'INVALID_STATE',
+  ],
+}
+
+type WriteFailure = 'pending' | 'invalid' | 'definite' | 'unknown'
+
+function classifyWriteFailure(err: ApiError): WriteFailure {
+  const txStatus = err.transaction?.status
+  if (err.pending || txStatus === 'UNKNOWN' || err.code === 'COMMIT_TIMEOUT'
+    || err.code === 'NETWORK_ERROR' || err.httpStatus === 0) return 'pending'
+  if (err.httpStatus === 409 && err.code === 'COMMIT_INVALID'
+    && (txStatus === undefined || txStatus === 'INVALID')) return 'invalid'
+  if (txStatus === 'VALID') return 'unknown'
+  if (err.httpStatus === 503 && err.code === 'DEPENDENCY_UNAVAILABLE') return 'definite'
+  if (DEFINITE_CLIENT_FAILURES[err.httpStatus]?.includes(err.code)) return 'definite'
+  return 'unknown'
+}
+
+/** Permit 的 Operation.resourceId 是 permitId，需与按原审批回读的凭证交叉核对。 */
+function permitResourceMismatch(kind: 'grant' | 'approval' | 'permit', expected: string | undefined, data: WriteObject): string | null {
+  if (kind !== 'permit' || !expected) return null
+  const permit = data as Permit
+  if (permit.permitId === expected) return null
+  return `Operation 的 resourceId（${expected}）与回读 Permit 的 permitId（${permit.permitId}）不一致，保留原记录待人工核对`
+}
+
 /** INVALID 后回读业务对象：200 或 404 才算回读完成，之后才允许人工决定是否同参重试。 */
 async function readbackInvalidWrite(kind: 'grant' | 'approval' | 'permit') {
   const w = session.write
   if (!w || w.status !== 'invalid') return
   try {
     const rb = await readbackWrite(w.kind, w.key)
+    const mismatch = rb.found && rb.data ? permitResourceMismatch(w.kind, w.resourceId, rb.data) : null
+    if (mismatch) {
+      updatePendingWrite({ readbackOk: false })
+      setWriteError(kind, mismatch)
+      return
+    }
     updatePendingWrite({ readbackOk: true })
     if (rb.found && rb.data) {
       displayWriteObject(w.kind, rb.data)
@@ -769,14 +809,14 @@ async function sendWrite(kind: 'grant' | 'approval' | 'permit', key: string, par
     }
     setWriteError(kind, `${err.code}（HTTP ${err.httpStatus}）：${err.message}`)
     const opId = err.operationId ?? err.recovery?.operationId
-    if (err.pending || err.transaction?.status === 'UNKNOWN' || err.code === 'COMMIT_TIMEOUT'
-      || err.code === 'NETWORK_ERROR' || err.httpStatus === 0 || err.code === 'INTERNAL_ERROR') {
+    const failure = classifyWriteFailure(err)
+    if (failure === 'pending') {
       updatePendingWrite({ operationId: opId, txId: err.transaction?.txId, status: 'pending' })
       if (err.transaction) setWriteTx(kind, txFromError(err))
       writeNotice.value = opId
         ? `结果待查：已保留原 operationId ${opId}，刷新后用主管会话查询原 Operation，再回读业务对象；不自动重发。`
         : '结果待查且未返回 operationId：保留原编号与原参数，刷新后只做只读回读，不自动重发。'
-    } else if (err.code === 'COMMIT_INVALID' || err.transaction?.status === 'INVALID') {
+    } else if (failure === 'invalid') {
       const validationCode = err.transaction?.validationCode
       updatePendingWrite({
         operationId: opId, txId: err.transaction?.txId,
@@ -785,16 +825,18 @@ async function sendWrite(kind: 'grant' | 'approval' | 'permit', key: string, par
       setWriteTx(kind, txFromError(err))
       setWriteError(kind, `${err.code}（HTTP ${err.httpStatus}）：${err.message}${validationCode ? `；validationCode=${validationCode}` : ''}`)
       await readbackInvalidWrite(kind)
-    } else if (err.httpStatus === 503 && err.code === 'DEPENDENCY_UNAVAILABLE') {
+    } else if (failure === 'definite') {
       clearPendingWrite()
-      setWriteError(kind, `${writeErrorOf(kind)}（确定未提交，可用相同参数重新发起）`)
-    } else if (err.httpStatus < 500) {
-      // 400 / 403 / 404 / 409（非 COMMIT_INVALID）：明确拒绝，不保留待查占位。
-      clearPendingWrite()
+      if (err.httpStatus === 503 && err.code === 'DEPENDENCY_UNAVAILABLE') {
+        setWriteError(kind, `${writeErrorOf(kind)}（确定未提交，可用相同参数重新发起）`)
+      }
     } else {
-      // 其他 5xx 无法证明未提交：保留原编号与原参数等待核对，不自动重发。
+      // 状态码、错误码或交易状态互相矛盾/不在契约内：不能证明未生效，保留原编号与原参数等待核对。
       updatePendingWrite({ operationId: opId, txId: err.transaction?.txId, status: 'pending' })
-      writeNotice.value = '服务返回 5xx 且未明确证明未提交：保留原参数与待查记录，刷新后只做只读核对，不自动重发。'
+      if (err.transaction) setWriteTx(kind, txFromError(err))
+      writeNotice.value = opId
+        ? `响应无法确认本次写入未生效：保留原 operationId ${opId} 与原参数，刷新后只做只读核对，不自动重发。`
+        : '响应无法确认本次写入未生效：保留原业务编号与原参数，刷新后只做只读核对，不自动重发。'
     }
   } finally {
     writeBusy.value = false
@@ -826,10 +868,19 @@ async function resolvePendingWrite() {
         setWriteError(kind, `Operation 的 resourceId（${op.resourceId}）与待查编号（${w.key}）不一致，保留原记录待人工核对`)
         return
       }
+      const expectedResourceId = w.kind === 'permit' ? (op.resourceId ?? w.resourceId) : undefined
+      if (w.kind === 'permit' && op.resourceId && w.resourceId !== op.resourceId) {
+        updatePendingWrite({ resourceId: op.resourceId })
+      }
       if (op.status === 'VALID') {
         const rb = await readbackWrite(w.kind, w.key)
         if (!rb.found || !rb.data) {
           writeNotice.value = `Operation 已 VALID（txId=${op.txId ?? '未返回'}），但业务对象尚未回读成功；保留原操作号，稍后再查，不重复提交。`
+          return
+        }
+        const mismatch = permitResourceMismatch(w.kind, expectedResourceId, rb.data)
+        if (mismatch) {
+          setWriteError(kind, mismatch)
           return
         }
         applyWriteData(w.kind, w.key, rb.data, {

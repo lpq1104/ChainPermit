@@ -392,17 +392,37 @@ export function startSupervisorDouble(port, state = createSupervisorDoubleState(
         meta: { mode: 'real' },
       }, origin)
     }
+    if (plan.status >= 500) {
+      return send(res, plan.status, {
+        ok: false,
+        error: {
+          code: plan.code ?? 'INTERNAL_ERROR',
+          message: plan.message ?? '替身服务错误',
+          retryable: plan.retryable ?? false,
+        },
+        ...(plan.operationId ? { operationId: plan.operationId } : {}),
+        ...(plan.transaction ? { transaction: plan.transaction } : {}),
+        meta: { mode: 'real' },
+      }, origin)
+    }
     if (plan.status === 409 && plan.code === 'COMMIT_INVALID') {
       const operationId = plan.operationId ?? `op_${kind}_${key}`
-      state.setOperation(operationId, {
-        status: 'INVALID', resourceType, resourceId: key,
+      const transaction = plan.transaction ?? {
+        txId: hash(`invalid:${operationId}`),
+        status: 'INVALID',
         validationCode: plan.validationCode ?? 'MVCC_READ_CONFLICT',
+      }
+      state.setOperation(operationId, {
+        status: transaction.status === 'VALID' ? 'UNKNOWN' : 'INVALID',
+        resourceType, resourceId: key,
+        validationCode: transaction.validationCode ?? plan.validationCode ?? 'MVCC_READ_CONFLICT',
+        ...(plan.operation ?? {}),
       })
       return send(res, 409, {
         ok: false,
         operationId,
         error: { code: 'COMMIT_INVALID', message: '交易已确认 INVALID，请回读业务对象后人工决定是否重试', retryable: false },
-        transaction: { txId: hash(`invalid:${operationId}`), status: 'INVALID', validationCode: plan.validationCode ?? 'MVCC_READ_CONFLICT' },
+        transaction,
         meta: { mode: 'real' },
       }, origin)
     }

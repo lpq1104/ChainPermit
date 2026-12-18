@@ -138,6 +138,90 @@ try {
   await waitFor(() => ev(`document.body.innerText.includes('INVALID_ARGUMENT')`), { timeout: 8000, label: '400 错误反馈' })
   report.check('400 明确拒绝后不保留待查', (await stored())?.write === null && !(await ev(`!!document.querySelector('.banner-pending')`)))
 
+  // ---- 3. 发证 Operation VALID 但 resourceId 与回读 Permit 不一致：保留待查且不展示成功 ----
+  sharedState.plan.status = 'PendingApproval'
+  delete sharedState.plan.approvalId
+  delete sharedState.plan.permitId
+  sharedState.approval = null
+  sharedState.permit = null
+  sharedState.execution = null
+  sharedState.order = null
+  sharedState.runStatus = 'WaitingApproval'
+  await clickBtn('查询方案')
+  await waitFor(() => ev(`document.body.innerText.includes('PendingApproval')`), { timeout: 8000, label: 'Plan 为发证场景重置' })
+  await setInput('approvalId', 'appr_permit_01')
+  sharedState.queues.approval.push({ status: 200 })
+  report.check('发证场景提交审批按钮可用', (await clickBtn('提交审批')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('appr_permit_01') && document.body.innerText.includes('审批结果（Approval）') && document.body.innerText.includes('Approved')`), { timeout: 10000, label: '发证前审批结果' })
+  sharedState.queues.permit.push({ status: 202, operationId: 'op_permit_mismatch', resourceId: 'permit_other_9999' })
+  report.check('待查发证按钮可用', (await clickBtn('显式发证')) === 'OK')
+  await waitFor(() => ev(`!!document.querySelector('.banner-pending') && document.body.innerText.includes('op_permit_mismatch')`), { timeout: 8000, label: '发证 202 待查横幅' })
+  const permitPending = await stored()
+  report.check('发证 202 保存原操作号与审批编号', permitPending?.write?.kind === 'permit' && permitPending?.write?.key === 'appr_permit_01' && permitPending?.write?.operationId === 'op_permit_mismatch' && permitPending?.write?.status === 'pending', JSON.stringify(permitPending?.write))
+  sharedState.markPermit('appr_permit_01')
+  const actualPermitId = sharedState.permit.permitId
+  sharedState.setOperation('op_permit_mismatch', {
+    status: 'VALID', resourceType: 'Permit', resourceId: 'permit_other_9999', txId: 'b'.repeat(64), validationCode: 'VALID',
+  })
+  const permitPostsBeforeMismatch = postCount('/api/v1/approvals/appr_permit_01/permit')
+  report.check('发证场景查询原 Operation 按钮可用', (await clickBtn('查询原 Operation 并回读')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('permit_other_9999') && document.body.innerText.includes(${JSON.stringify(actualPermitId)}) && document.body.innerText.includes('不一致')`), { timeout: 10000, label: '发证资源不一致提示' })
+  const mismatchText = await bodyText()
+  const mismatchStored = await stored()
+  report.check('发证 resourceId 不一致保留待查且不展示凭证成功', mismatchStored?.write?.operationId === 'op_permit_mismatch' && mismatchStored?.write?.status === 'pending' && !mismatchText.includes('凭证结果（Permit）') && postCount('/api/v1/approvals/appr_permit_01/permit') === permitPostsBeforeMismatch, JSON.stringify(mismatchStored?.write))
+  sharedState.setOperation('op_permit_mismatch', { resourceId: actualPermitId })
+  report.check('修正 resourceId 后可再次查询原 Operation', (await clickBtn('查询原 Operation 并回读')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('凭证结果（Permit）') && !document.querySelector('.banner-pending')`), { timeout: 10000, label: '发证资源匹配后回读' })
+  report.check('发证资源匹配后清除待查且不新增 POST', (await stored())?.write === null && postCount('/api/v1/approvals/appr_permit_01/permit') === permitPostsBeforeMismatch)
+
+  // ---- 4. 矛盾错误封套：500 + COMMIT_INVALID 不按 INVALID 解锁 ----
+  sharedState.plan.status = 'PendingApproval'
+  delete sharedState.plan.approvalId
+  delete sharedState.plan.permitId
+  sharedState.approval = null
+  sharedState.permit = null
+  sharedState.execution = null
+  sharedState.order = null
+  sharedState.runStatus = 'WaitingApproval'
+  await clickBtn('查询方案')
+  await waitFor(() => ev(`document.body.innerText.includes('PendingApproval')`), { timeout: 8000, label: 'Plan 为矛盾封套重置' })
+  await setInput('approvalId', 'appr_conflict_01')
+  sharedState.queues.approval.push({
+    status: 500, code: 'COMMIT_INVALID', operationId: 'op_appr_conflict', message: '状态码与错误码冲突',
+    transaction: { status: 'INVALID', validationCode: 'MVCC_READ_CONFLICT' },
+  })
+  const conflictPostsBefore = postCount('/api/v1/approvals')
+  report.check('矛盾封套场景提交按钮可用', (await clickBtn('提交审批')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('op_appr_conflict') && document.body.innerText.includes('无法确认')`), { timeout: 10000, label: '500 + COMMIT_INVALID 保留待查' })
+  const conflictStored = await stored()
+  report.check('500 + COMMIT_INVALID 不按 INVALID 解锁', conflictStored?.write?.operationId === 'op_appr_conflict' && conflictStored?.write?.status === 'pending' && conflictStored?.write?.readbackOk !== true && await buttonDisabled('按原参数重试'), JSON.stringify(conflictStored?.write))
+  report.check('500 + COMMIT_INVALID 不新增 POST', postCount('/api/v1/approvals') === conflictPostsBefore + 1, `POST=${postCount('/api/v1/approvals')}`)
+
+  // 矛盾封套后仍可按原 Operation 恢复
+  sharedState.setOperation('op_appr_conflict', {
+    status: 'VALID', resourceType: 'Approval', resourceId: 'appr_conflict_01', txId: 'd'.repeat(64), validationCode: 'VALID',
+  })
+  sharedState.markApproval('appr_conflict_01')
+  report.check('矛盾封套后查询原 Operation 按钮可用', (await clickBtn('查询原 Operation 并回读')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('appr_conflict_01') && document.body.innerText.includes('审批结果（Approval）') && !document.querySelector('.banner-pending')`), { timeout: 10000, label: '矛盾封套后恢复 VALID' })
+  report.check('矛盾封套后 VALID 回读清除待查', (await stored())?.write === null)
+
+  // ---- 5. 409 + COMMIT_INVALID 但 transaction.status=VALID：不按 INVALID 解锁 ----
+  sharedState.plan.status = 'PendingApproval'
+  delete sharedState.plan.approvalId
+  sharedState.approval = null
+  await clickBtn('查询方案')
+  await waitFor(() => ev(`document.body.innerText.includes('PendingApproval')`), { timeout: 8000, label: 'Plan 为交易状态冲突重置' })
+  await setInput('approvalId', 'appr_conflict_02')
+  sharedState.queues.approval.push({
+    status: 409, code: 'COMMIT_INVALID', operationId: 'op_appr_conflict_02',
+    transaction: { txId: 'c'.repeat(64), status: 'VALID' },
+  })
+  report.check('交易状态冲突场景提交按钮可用', (await clickBtn('提交审批')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('op_appr_conflict_02') && document.body.innerText.includes('无法确认')`), { timeout: 10000, label: '409 COMMIT_INVALID + VALID 保留待查' })
+  const conflictTxStored = await stored()
+  report.check('409 COMMIT_INVALID + VALID 不按 INVALID 解锁', conflictTxStored?.write?.operationId === 'op_appr_conflict_02' && conflictTxStored?.write?.status === 'pending' && conflictTxStored?.write?.readbackOk !== true && await buttonDisabled('按原参数重试'), JSON.stringify(conflictTxStored?.write))
+
   report.check('所有采购请求携带主管会话令牌', sharedState.posts.every((p) => p.authorization === `Bearer ${TEST_TOKENS.supervisor}`) && sharedState.gets.every((g) => g.authorization === `Bearer ${TEST_TOKENS.supervisor}`))
   report.check('无 JS 异常', exceptions.length === 0, exceptions.join(' | '))
   report.check('无 console.error', consoleErrors.length === 0, consoleErrors.join(' | '))

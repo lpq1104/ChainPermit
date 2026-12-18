@@ -23,6 +23,8 @@ export interface PendingWrite {
   key: string
   params: Record<string, unknown>
   operationId?: string
+  /** Operation 返回的 resourceId：Grant/Approval 为业务编号，Permit 为 permitId；用于回读交叉核对。 */
+  resourceId?: string
   /** pending=结果待查；invalid=已确认 INVALID，回读业务对象后才允许人工同参重试 */
   status: 'pending' | 'invalid'
   validationCode?: string
@@ -55,6 +57,7 @@ function validWrite(raw: unknown): PendingWrite | null {
     key,
     params: w.params as Record<string, unknown>,
     ...(businessId(w.operationId) ? { operationId: businessId(w.operationId)! } : {}),
+    ...(businessId(w.resourceId) ? { resourceId: businessId(w.resourceId)! } : {}),
     status: w.status,
     ...(typeof w.validationCode === 'string' && w.validationCode ? { validationCode: w.validationCode } : {}),
     ...(typeof w.txId === 'string' && w.txId ? { txId: w.txId } : {}),
