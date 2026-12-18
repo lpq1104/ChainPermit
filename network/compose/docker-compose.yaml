@@ -10,6 +10,7 @@ services:
   ca_orgp:
     image: hyperledger/fabric-ca:${FABRIC_CA_VERSION:-1.5.22}
     container_name: ca.orgp.example.com
+    restart: unless-stopped
     hostname: ca.orgp.example.com
     command: >
       sh -c 'if [ ! -f /etc/hyperledger/fabric-ca-server/fabric-ca-server-config.yaml ]; then
@@ -31,6 +32,7 @@ services:
   ca_orgs:
     image: hyperledger/fabric-ca:${FABRIC_CA_VERSION:-1.5.22}
     container_name: ca.orgs.example.com
+    restart: unless-stopped
     hostname: ca.orgs.example.com
     command: >
       sh -c 'if [ ! -f /etc/hyperledger/fabric-ca-server/fabric-ca-server-config.yaml ]; then
@@ -52,6 +54,7 @@ services:
   ca_orga:
     image: hyperledger/fabric-ca:${FABRIC_CA_VERSION:-1.5.22}
     container_name: ca.orga.example.com
+    restart: unless-stopped
     hostname: ca.orga.example.com
     command: >
       sh -c 'if [ ! -f /etc/hyperledger/fabric-ca-server/fabric-ca-server-config.yaml ]; then
@@ -73,6 +76,7 @@ services:
   ca_orderer:
     image: hyperledger/fabric-ca:${FABRIC_CA_VERSION:-1.5.22}
     container_name: ca.orderer.example.com
+    restart: unless-stopped
     hostname: ca.orderer.example.com
     command: >
       sh -c 'if [ ! -f /etc/hyperledger/fabric-ca-server/fabric-ca-server-config.yaml ]; then
@@ -94,6 +98,7 @@ services:
   orderer.example.com:
     image: hyperledger/fabric-orderer:${FABRIC_VERSION:-2.5.14}
     container_name: orderer.example.com
+    restart: unless-stopped
     hostname: orderer.example.com
     environment:
       ORDERER_GENERAL_LISTENADDRESS: 0.0.0.0
@@ -132,6 +137,9 @@ services:
   peer0.orgp.example.com:
     image: hyperledger/fabric-peer:${FABRIC_VERSION:-2.5.14}
     container_name: peer0.orgp.example.com
+    restart: unless-stopped
+    depends_on:
+      - docker-api-proxy
     hostname: peer0.orgp.example.com
     environment: &peer-common
       CORE_VM_ENDPOINT: ${DOCKER_ENDPOINT:-unix:///host/var/run/docker.sock}
@@ -172,6 +180,9 @@ services:
   peer0.orgs.example.com:
     image: hyperledger/fabric-peer:${FABRIC_VERSION:-2.5.14}
     container_name: peer0.orgs.example.com
+    restart: unless-stopped
+    depends_on:
+      - docker-api-proxy
     hostname: peer0.orgs.example.com
     environment:
       <<: *peer-common
@@ -198,6 +209,9 @@ services:
   peer0.orga.example.com:
     image: hyperledger/fabric-peer:${FABRIC_VERSION:-2.5.14}
     container_name: peer0.orga.example.com
+    restart: unless-stopped
+    depends_on:
+      - docker-api-proxy
     hostname: peer0.orga.example.com
     environment:
       <<: *peer-common
@@ -224,6 +238,7 @@ services:
   cli:
     image: hyperledger/fabric-tools:${FABRIC_VERSION:-2.5.14}
     container_name: chainpermit-cli
+    restart: unless-stopped
     hostname: cli.chainpermit.example.com
     tty: true
     stdin_open: true
@@ -241,6 +256,7 @@ services:
   docker-api-proxy:
     image: hyperledger/fabric-nodeenv:${NODEENV_VERSION:-2.5}
     container_name: docker-api-proxy
+    restart: unless-stopped
     entrypoint: ["node", "/proxy/docker-api-proxy.js"]
     environment:
       # 上游走挂载进来的 unix socket：不需要开放 Docker TCP 2375，也不需要 min-api-version
