@@ -238,12 +238,15 @@ export function createSupervisorDoubleState() {
     run: null,
     runStatus: 'WaitingApproval',
     operations: new Map(),
-    queues: { grant: [], approval: [], permit: [] },
+    queues: { grant: [], approval: [], permit: [], grantRevoke: [], permitRevoke: [] },
     posts: [],
     gets: [],
     other: [],
     holdPermitGet: false,
     heldPermitGets: [],
+    /** 回读故障注入：503 时 GET 原对象失败，用于验证 INVALID 回读未完成前不允许重试。 */
+    grantGetStatus: '200',
+    permitGetStatus: '200',
   }
   state.markApproval = (approvalId) => {
     state.plan.status = 'Approved'
@@ -263,7 +266,7 @@ export function createSupervisorDoubleState() {
     }
     return state.approval
   }
-  state.markPermit = (approvalId) => {
+  state.markPermit = (approvalId, consume = true) => {
     const approval = state.approval
     if (!approval || approval.approvalId !== approvalId) return null
     const permitId = `permit_flow_${hash(`permit:${approvalId}`).slice(0, 8)}`
@@ -286,46 +289,48 @@ export function createSupervisorDoubleState() {
     }
     approval.permitId = permitId
     state.plan.permitId = permitId
-    // 替身模拟 agent 在凭证生效后消费并创建订单，用于主管页刷新 Run 后的只读查询。
-    state.execution = {
-      schemaVersion: 1,
-      executionId,
-      orderId,
-      requestId,
-      callerIdentity: 'x509::CN=orgp-agent-01',
-      payloadHash: state.plan.planHash,
-      permitId,
-      grantId: approval.grantId,
-      approvalId,
-      planHash: state.plan.planHash,
-      consumeTxId: hash(`consume:${executionId}`),
-      createTxId: hash(`exec:${executionId}`),
-    }
-    state.order = {
-      schemaVersion: 1,
-      orderId,
-      executionId,
-      permitId,
-      supplierId: approval.supplierId,
-      planSnapshot: state.plan.planSnapshot,
-      planHash: state.plan.planHash,
-      amount: approval.amount,
-      status: 'PendingSupplier',
-      supplierConfirmation: null,
-      createTxId: hash(`order:${orderId}`),
-    }
-    state.permit.status = 'Consumed'
-    state.permit.executionId = executionId
-    state.runStatus = 'Completed'
-    if (state.run) {
-      state.run = {
-        ...state.run,
-        status: 'Completed',
-        approvalId,
-        permitId,
-        requestId,
+    if (consume) {
+      // 替身模拟 agent 在凭证生效后消费并创建订单，用于主管页刷新 Run 后的只读查询。
+      state.execution = {
+        schemaVersion: 1,
         executionId,
-        updatedAt: now,
+        orderId,
+        requestId,
+        callerIdentity: 'x509::CN=orgp-agent-01',
+        payloadHash: state.plan.planHash,
+        permitId,
+        grantId: approval.grantId,
+        approvalId,
+        planHash: state.plan.planHash,
+        consumeTxId: hash(`consume:${executionId}`),
+        createTxId: hash(`exec:${executionId}`),
+      }
+      state.order = {
+        schemaVersion: 1,
+        orderId,
+        executionId,
+        permitId,
+        supplierId: approval.supplierId,
+        planSnapshot: state.plan.planSnapshot,
+        planHash: state.plan.planHash,
+        amount: approval.amount,
+        status: 'PendingSupplier',
+        supplierConfirmation: null,
+        createTxId: hash(`order:${orderId}`),
+      }
+      state.permit.status = 'Consumed'
+      state.permit.executionId = executionId
+      state.runStatus = 'Completed'
+      if (state.run) {
+        state.run = {
+          ...state.run,
+          status: 'Completed',
+          approvalId,
+          permitId,
+          requestId,
+          executionId,
+          updatedAt: now,
+        }
       }
     }
     return state.permit
@@ -390,7 +395,8 @@ export function startSupervisorDouble(port, state = createSupervisorDoubleState(
   }
   const nextWrite = (res, origin, kind, key, body) => {
     const plan = state.queues[kind].shift() ?? { status: 200 }
-    const resourceType = kind === 'grant' ? 'Grant' : kind === 'approval' ? 'Approval' : 'Permit'
+    const resourceType = kind === 'grant' || kind === 'grantRevoke' ? 'Grant'
+      : kind === 'approval' ? 'Approval' : 'Permit'
     if (plan.status === 503) {
       return fail(res, 503, 'DEPENDENCY_UNAVAILABLE', '替身依赖暂不可用', origin, {
         ...(plan.operationId ? { operationId: plan.operationId } : {}),
@@ -470,7 +476,42 @@ export function startSupervisorDouble(port, state = createSupervisorDoubleState(
         meta: { mode: 'real' },
       }, origin)
     }
-    const permit = state.markPermit(key)
+    if (kind === 'grantRevoke') {
+      if (!state.grant || state.grant.grantId !== key) return fail(res, 404, 'NOT_FOUND', '未查到该 Grant', origin)
+      if (state.grant.status !== 'Revoked') {
+        const lastTxId = hash(`revoke:grant:${key}`)
+        state.grant = { ...state.grant, status: 'Revoked', lastTxId }
+      }
+      const txId = state.grant.lastTxId ?? hash(`revoke:grant:${key}`)
+      const operationId = `op_revoke_grant_${key}`
+      state.setOperation(operationId, {
+        status: 'VALID', resourceType: 'Grant', resourceId: key, txId, validationCode: 'VALID',
+      })
+      return send(res, 200, {
+        ok: true, data: state.grant, operationId,
+        transaction: { txId, status: 'VALID', validationCode: 'VALID' },
+        meta: { mode: 'real' },
+      }, origin)
+    }
+    if (kind === 'permitRevoke') {
+      if (!state.permit || state.permit.permitId !== key) return fail(res, 404, 'NOT_FOUND', '未查到该 Permit', origin)
+      if (state.permit.status === 'Consumed') return fail(res, 409, 'INVALID_STATE', 'Consumed Permit 不可撤销', origin)
+      if (state.permit.status !== 'Revoked') {
+        const lastTxId = hash(`revoke:permit:${key}`)
+        state.permit = { ...state.permit, status: 'Revoked', lastTxId }
+      }
+      const txId = state.permit.lastTxId ?? hash(`revoke:permit:${key}`)
+      const operationId = `op_revoke_permit_${key}`
+      state.setOperation(operationId, {
+        status: 'VALID', resourceType: 'Permit', resourceId: key, txId, validationCode: 'VALID',
+      })
+      return send(res, 200, {
+        ok: true, data: state.permit, operationId,
+        transaction: { txId, status: 'VALID', validationCode: 'VALID' },
+        meta: { mode: 'real' },
+      }, origin)
+    }
+    const permit = state.markPermit(key, plan.consume !== false)
     if (!permit) return fail(res, 404, 'NOT_FOUND', '审批不存在，无法发证', origin)
     return send(res, 200, {
       ok: true, data: permit, operationId: `op_permit_${key}`,
@@ -495,6 +536,10 @@ export function startSupervisorDouble(port, state = createSupervisorDoubleState(
         return send(res, 200, { ok: true, data: state.task, meta: { mode: 'real' } }, origin)
       }
       if (path === '/api/v1/grants') return nextWrite(res, origin, 'grant', body.grantId, body)
+      const grantRevokeMatch = /^\/api\/v1\/grants\/([^/]+)\/revoke$/.exec(path)
+      if (grantRevokeMatch) return nextWrite(res, origin, 'grantRevoke', decodeURIComponent(grantRevokeMatch[1]), body)
+      const permitRevokeMatch = /^\/api\/v1\/permits\/([^/]+)\/revoke$/.exec(path)
+      if (permitRevokeMatch) return nextWrite(res, origin, 'permitRevoke', decodeURIComponent(permitRevokeMatch[1]), body)
       if (path === '/api/v1/approvals') return nextWrite(res, origin, 'approval', body.approvalId, body)
       const permitMatch = /^\/api\/v1\/approvals\/([^/]+)\/permit$/.exec(path)
       if (permitMatch) return nextWrite(res, origin, 'permit', decodeURIComponent(permitMatch[1]), body)
@@ -524,6 +569,7 @@ export function startSupervisorDouble(port, state = createSupervisorDoubleState(
       const grantMatch = /^\/api\/v1\/grants\/([^/]+)$/.exec(path)
       if (grantMatch) {
         const id = decodeURIComponent(grantMatch[1])
+        if (state.grantGetStatus === '503') return fail(res, 503, 'DEPENDENCY_UNAVAILABLE', '替身 Grant 回读暂不可用', origin)
         if (!state.grant || state.grant.grantId !== id) return fail(res, 404, 'NOT_FOUND', '未查到该 Grant', origin)
         return send(res, 200, { ok: true, data: state.grant, meta: { mode: 'real' } }, origin)
       }
@@ -537,6 +583,13 @@ export function startSupervisorDouble(port, state = createSupervisorDoubleState(
         const id = decodeURIComponent(approvalMatch[1])
         if (!state.approval || state.approval.approvalId !== id) return fail(res, 404, 'NOT_FOUND', '未查到该 Approval', origin)
         return send(res, 200, { ok: true, data: state.approval, meta: { mode: 'real' } }, origin)
+      }
+      const permitByIdMatch = /^\/api\/v1\/permits\/([^/]+)$/.exec(path)
+      if (permitByIdMatch) {
+        const id = decodeURIComponent(permitByIdMatch[1])
+        if (state.permitGetStatus === '503') return fail(res, 503, 'DEPENDENCY_UNAVAILABLE', '替身 Permit 回读暂不可用', origin)
+        if (!state.permit || state.permit.permitId !== id) return fail(res, 404, 'NOT_FOUND', '未查到该 Permit', origin)
+        return send(res, 200, { ok: true, data: state.permit, meta: { mode: 'real' } }, origin)
       }
       const permitMatch = /^\/api\/v1\/approvals\/([^/]+)\/permit$/.exec(path)
       if (permitMatch) {

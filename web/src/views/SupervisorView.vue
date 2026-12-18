@@ -12,7 +12,7 @@ import StatusBadge from '../components/StatusBadge.vue'
 import {
   clearPendingWrite, clearSession, confirmRun, discardAttempt, isUnconfirmedAttempt, recordAttemptOperation,
   restoreIds, saveApproval, saveAttempt, saveExecution, saveGrant, saveOrder, savePlan, saveTask, session,
-  setPendingWrite, updatePendingWrite,
+  setPendingWrite, updatePendingWrite, type PendingWriteKind,
 } from '../stores/session'
 
 // 共享 fixture（shared/fixtures/procurement-v1.json）的 Task 默认值，用于 mock 演示。
@@ -56,6 +56,13 @@ const permit = ref<Permit | null>(null)
 const permitBusy = ref(false)
 const permitError = ref('')
 const permitTx = ref<TxView | null>(null)
+// Grant / Permit 撤销：按钮只绑定当前已加载对象；确认框展示完整目标编号，取消不发请求。
+const grantRevokeError = ref('')
+const grantRevokeTx = ref<TxView | null>(null)
+const grantRevokeConfirm = ref<{ grantId: string } | null>(null)
+const permitRevokeError = ref('')
+const permitRevokeTx = ref<TxView | null>(null)
+const permitRevokeConfirm = ref<{ permitId: string } | null>(null)
 const writeBusy = ref(false)
 const writeNotice = ref('')
 
@@ -309,6 +316,9 @@ function applyTask(taskId: string, data: Task, manual = true): boolean {
     grant.value = null
     grantError.value = ''
     grantTx.value = null
+    grantRevokeError.value = ''
+    grantRevokeTx.value = null
+    grantRevokeConfirm.value = null
   }
   return true
 }
@@ -426,7 +436,9 @@ const pendingWrite = computed(() => session.write)
 const hasPendingWrite = computed(() => !!session.write)
 const permitQueryBlocked = computed(() => {
   const w = session.write
-  if (!w || w.kind !== 'permit') return false
+  if (!w) return false
+  if (w.kind === 'permit_revoke') return true
+  if (w.kind !== 'permit') return false
   return w.key === (approval.value?.approvalId || approvalIdInput.value.trim())
 })
 
@@ -435,28 +447,57 @@ function isPermitPending(approvalId: string) {
   return !!w && w.kind === 'permit' && w.key === approvalId
 }
 
-function writeErrorOf(kind: 'grant' | 'approval' | 'permit') {
-  return kind === 'grant' ? grantError.value : kind === 'approval' ? approvalError.value : permitError.value
+function isGrantRevokePending(grantId: string) {
+  const w = session.write
+  return !!w && w.kind === 'grant_revoke' && w.key === grantId
 }
 
-function setWriteError(kind: 'grant' | 'approval' | 'permit', message: string) {
+function isPermitRevokePending() {
+  return session.write?.kind === 'permit_revoke'
+}
+
+type WriteKind = PendingWriteKind
+
+function isRevokeKind(kind: WriteKind): kind is 'grant_revoke' | 'permit_revoke' {
+  return kind === 'grant_revoke' || kind === 'permit_revoke'
+}
+
+function writeErrorOf(kind: WriteKind) {
+  if (kind === 'grant') return grantError.value
+  if (kind === 'approval') return approvalError.value
+  if (kind === 'permit') return permitError.value
+  if (kind === 'grant_revoke') return grantRevokeError.value
+  return permitRevokeError.value
+}
+
+function setWriteError(kind: WriteKind, message: string) {
   if (kind === 'grant') grantError.value = message
   else if (kind === 'approval') approvalError.value = message
-  else permitError.value = message
+  else if (kind === 'permit') permitError.value = message
+  else if (kind === 'grant_revoke') grantRevokeError.value = message
+  else permitRevokeError.value = message
 }
 
-function setWriteTx(kind: 'grant' | 'approval' | 'permit', tx: TxView) {
+function setWriteTx(kind: WriteKind, tx: TxView) {
   if (kind === 'grant') grantTx.value = tx
   else if (kind === 'approval') approvalTx.value = tx
-  else permitTx.value = tx
+  else if (kind === 'permit') permitTx.value = tx
+  else if (kind === 'grant_revoke') grantRevokeTx.value = tx
+  else permitRevokeTx.value = tx
 }
 
-function resourceTypeOf(kind: 'grant' | 'approval' | 'permit') {
-  return kind === 'grant' ? 'Grant' : kind === 'approval' ? 'Approval' : 'Permit'
+function resourceTypeOf(kind: WriteKind) {
+  if (kind === 'grant' || kind === 'grant_revoke') return 'Grant'
+  if (kind === 'approval') return 'Approval'
+  return 'Permit'
 }
 
 function writeKindLabel(kind: string) {
-  return kind === 'grant' ? '创建 Grant' : kind === 'approval' ? '人工审批' : '显式发证'
+  if (kind === 'grant') return '创建 Grant'
+  if (kind === 'approval') return '人工审批'
+  if (kind === 'permit') return '显式发证'
+  if (kind === 'grant_revoke') return '撤销 Grant'
+  return '撤销 Permit'
 }
 
 /** 读取 Grant 输入：grantId 与预算沿用当前 Task；agentIdentity 只取本地 canonicalIdentity 配置。 */
@@ -495,13 +536,17 @@ async function loadGrant(grantId: string, manual = true) {
     return
   }
   const seq = ++grantSeq
+  if (isGrantRevokePending(id)) {
+    if (manual) grantError.value = '该 Grant 的撤销结果待查：请先查询原 Operation 并回读，待查期间不展示普通查询结果'
+    return
+  }
   if (manual) {
     grantBusy.value = true
     grantError.value = ''
   }
   try {
     const res = await procurementApi.getGrant(id)
-    if (seq !== grantSeq) return
+    if (seq !== grantSeq || isGrantRevokePending(id)) return
     noteMode(res)
     if (res.data.grantId !== id) {
       grantError.value = `响应的 grantId（${res.data.grantId}）与请求（${id}）不一致，已忽略该响应`
@@ -510,6 +555,9 @@ async function loadGrant(grantId: string, manual = true) {
     grant.value = res.data
     grantTx.value = null
     grantError.value = ''
+    grantRevokeError.value = ''
+    grantRevokeTx.value = null
+    grantRevokeConfirm.value = null
     if (manual) {
       grantIdInput.value = id
       saveGrant(id)
@@ -617,6 +665,11 @@ async function loadPermitByApproval(approvalId: string, manual = true) {
     if (manual) permitError.value = '该审批的发证结果待查：请先查询原 Operation 并回读，待查期间不单独展示 Permit 结果'
     return
   }
+  // 凭证撤销待查期间同理：只允许通过原 Operation 核对后回读，普通查询不得提前展示或覆盖状态。
+  if (isPermitRevokePending()) {
+    if (manual) permitError.value = '存在凭证撤销待查：请先查询原 Operation 并回读，待查期间不展示普通凭证查询结果'
+    return
+  }
   const seq = ++permitSeq
   if (manual) {
     permitBusy.value = true
@@ -624,7 +677,7 @@ async function loadPermitByApproval(approvalId: string, manual = true) {
   }
   try {
     const res = await procurementApi.getPermitByApproval(id)
-    if (seq !== permitSeq || isPermitPending(id)) return
+    if (seq !== permitSeq || isPermitPending(id) || isPermitRevokePending()) return
     noteMode(res)
     if (res.data.approvalId !== id) {
       permitError.value = `响应的 approvalId（${res.data.approvalId}）与请求（${id}）不一致，已忽略该响应`
@@ -633,14 +686,19 @@ async function loadPermitByApproval(approvalId: string, manual = true) {
     permit.value = res.data
     permitTx.value = null
     permitError.value = ''
+    permitRevokeError.value = ''
+    permitRevokeTx.value = null
+    permitRevokeConfirm.value = null
   } catch (err) {
-    if (seq !== permitSeq || isPermitPending(id)) return
+    if (seq !== permitSeq || isPermitPending(id) || isPermitRevokePending()) return
     permitError.value = describeError(err, '采购服务')
     if (manual && err instanceof ApiError && err.httpStatus === 404) {
       permitError.value += '（尚未发证或未查到该凭证；GET 不会隐式发证）'
     }
   } finally {
-    if (manual && seq === permitSeq) permitBusy.value = false
+    // 自动凭证查询（Plan 刷新触发）可能晚于手动查询启动并递增 permitSeq：
+    // 最新一次查询结束时必须清除忙碌状态，否则手动查询被取代后按钮会一直禁用。
+    if (seq === permitSeq) permitBusy.value = false
   }
 }
 
@@ -665,12 +723,70 @@ async function onIssuePermit() {
   await sendWrite('permit', approvalId, {}, false)
 }
 
+function onAskRevokeGrant() {
+  const g = grant.value
+  if (!g || g.status !== 'Active') {
+    grantRevokeError.value = '仅 Active Grant 可撤销；请先加载可撤销的授权'
+    return
+  }
+  if (writeBusy.value || hasPendingWrite.value) return
+  grantRevokeError.value = ''
+  grantRevokeConfirm.value = { grantId: g.grantId }
+}
+
+function onCancelRevokeGrant() {
+  if (writeBusy.value) return
+  grantRevokeConfirm.value = null
+}
+
+async function onConfirmRevokeGrant() {
+  const c = grantRevokeConfirm.value
+  const g = grant.value
+  if (!c || !g || g.grantId !== c.grantId || g.status !== 'Active') {
+    grantRevokeError.value = '目标 Grant 已变化或当前不可撤销，请重新加载后再确认'
+    grantRevokeConfirm.value = null
+    return
+  }
+  if (writeBusy.value || hasPendingWrite.value) return
+  grantRevokeConfirm.value = null
+  await sendWrite('grant_revoke', g.grantId, {}, false)
+}
+
+function onAskRevokePermit() {
+  const p = permit.value
+  if (!p || p.status !== 'Active') {
+    permitRevokeError.value = '仅 Active Permit 可撤销；Consumed 或已 Revoked 的凭证不开放撤销'
+    return
+  }
+  if (writeBusy.value || hasPendingWrite.value) return
+  permitRevokeError.value = ''
+  permitRevokeConfirm.value = { permitId: p.permitId }
+}
+
+function onCancelRevokePermit() {
+  if (writeBusy.value) return
+  permitRevokeConfirm.value = null
+}
+
+async function onConfirmRevokePermit() {
+  const c = permitRevokeConfirm.value
+  const p = permit.value
+  if (!c || !p || p.permitId !== c.permitId || p.status !== 'Active') {
+    permitRevokeError.value = '目标 Permit 已变化或当前不可撤销，请重新加载后再确认'
+    permitRevokeConfirm.value = null
+    return
+  }
+  if (writeBusy.value || hasPendingWrite.value) return
+  permitRevokeConfirm.value = null
+  await sendWrite('permit_revoke', p.permitId, {}, false)
+}
+
 type WriteObject = Grant | Approval | Permit
 
 /** 回读业务对象：只有 200 且业务编号匹配才算找到；404 返回 found=false；其余错误抛出。 */
-async function readbackWrite(kind: 'grant' | 'approval' | 'permit', key: string): Promise<{ found: boolean; data?: WriteObject }> {
+async function readbackWrite(kind: WriteKind, key: string): Promise<{ found: boolean; data?: WriteObject }> {
   try {
-    if (kind === 'grant') {
+    if (kind === 'grant' || kind === 'grant_revoke') {
       const res = await procurementApi.getGrant(key)
       noteMode(res)
       if (res.data.grantId !== key) throw new Error(`回读的 grantId（${res.data.grantId}）与待查编号（${key}）不一致`)
@@ -680,6 +796,12 @@ async function readbackWrite(kind: 'grant' | 'approval' | 'permit', key: string)
       const res = await procurementApi.getApproval(key)
       noteMode(res)
       if (res.data.approvalId !== key) throw new Error(`回读的 approvalId（${res.data.approvalId}）与待查编号（${key}）不一致`)
+      return { found: true, data: res.data }
+    }
+    if (kind === 'permit_revoke') {
+      const res = await procurementApi.getPermit(key)
+      noteMode(res)
+      if (res.data.permitId !== key) throw new Error(`回读的 permitId（${res.data.permitId}）与待查编号（${key}）不一致`)
       return { found: true, data: res.data }
     }
     const res = await procurementApi.getPermitByApproval(key)
@@ -693,14 +815,14 @@ async function readbackWrite(kind: 'grant' | 'approval' | 'permit', key: string)
 }
 
 /** 只更新展示对象，不改待查状态；用于 INVALID 回读发现异常对象时的人工核对。 */
-function displayWriteObject(kind: 'grant' | 'approval' | 'permit', data: WriteObject) {
-  if (kind === 'grant') grant.value = data as Grant
+function displayWriteObject(kind: WriteKind, data: WriteObject) {
+  if (kind === 'grant' || kind === 'grant_revoke') grant.value = data as Grant
   else if (kind === 'approval') approval.value = data as Approval
   else permit.value = data as Permit
 }
 
-function validateWriteResponse(kind: 'grant' | 'approval' | 'permit', key: string, data: WriteObject) {
-  if (kind === 'grant' && (data as Grant).grantId !== key) {
+function validateWriteResponse(kind: WriteKind, key: string, data: WriteObject) {
+  if ((kind === 'grant' || kind === 'grant_revoke') && (data as Grant).grantId !== key) {
     throw new Error(`响应的 grantId（${(data as Grant).grantId}）与请求（${key}）不一致`)
   }
   if (kind === 'approval' && (data as Approval).approvalId !== key) {
@@ -709,10 +831,13 @@ function validateWriteResponse(kind: 'grant' | 'approval' | 'permit', key: strin
   if (kind === 'permit' && (data as Permit).approvalId !== key) {
     throw new Error(`响应的 approvalId（${(data as Permit).approvalId}）与请求审批（${key}）不一致`)
   }
+  if (kind === 'permit_revoke' && (data as Permit).permitId !== key) {
+    throw new Error(`响应的 permitId（${(data as Permit).permitId}）与请求凭证（${key}）不一致`)
+  }
 }
 
 /** 写入确认或 VALID 回读成功后的统一落地：清待查记录，更新业务对象并做后续只读刷新。 */
-function applyWriteData(kind: 'grant' | 'approval' | 'permit', key: string, data: WriteObject, tx: TxView) {
+function applyWriteData(kind: WriteKind, key: string, data: WriteObject, tx: TxView) {
   validateWriteResponse(kind, key, data)
   clearPendingWrite()
   setWriteTx(kind, tx)
@@ -729,12 +854,39 @@ function applyWriteData(kind: 'grant' | 'approval' | 'permit', key: string, data
     saveApproval(key)
     writeNotice.value = '审批结果已确认；审批不会自动发证，发证需由主管另行点击“显式发证”。'
     if (plan.value?.planId) void loadPlan(plan.value.planId, false, run.value?.runId)
-  } else {
+  } else if (kind === 'permit') {
     permitError.value = ''
     writeNotice.value = '凭证已显式发放；正在按原 runId 刷新 Run（仅 GET）。'
     if (plan.value?.planId) void loadPlan(plan.value.planId, false, run.value?.runId)
     const runId = run.value?.runId ?? restoreIds()?.runId
     if (runId) void refreshRun(runId)
+  } else if (kind === 'grant_revoke') {
+    grantRevokeError.value = ''
+    grantRevokeConfirm.value = null
+    saveGrant(key)
+    writeNotice.value = tx.mock
+      ? 'Grant 已在本地 mock 撤销（不代表链上 RevokeGrant 已执行）。'
+      : `Grant 撤销结果已确认，已回读最新状态：${(data as Grant).status}。`
+  } else {
+    permitRevokeError.value = ''
+    permitRevokeConfirm.value = null
+    writeNotice.value = tx.mock
+      ? 'Permit 已在本地 mock 撤销（不代表链上 RevokePermit 已执行）。'
+      : `Permit 撤销结果已确认，已回读最新状态：${(data as Permit).status}。`
+  }
+}
+
+/** 撤销响应已确认（200 VALID）：必须按原目标编号回读业务对象后才展示状态；回读失败保留记录，不重发。 */
+async function confirmRevokeReadback(kind: 'grant_revoke' | 'permit_revoke', key: string, tx: TxView) {
+  try {
+    const rb = await readbackWrite(kind, key)
+    if (!rb.found || !rb.data) {
+      writeNotice.value = `撤销响应已确认，但尚未回读到 ${key}；保留原记录，稍后查询原 Operation 并回读，不重复提交。`
+      return
+    }
+    applyWriteData(kind, key, rb.data, tx)
+  } catch (err) {
+    setWriteError(kind, `撤销响应已确认，但回读业务对象失败（${describeError(err, '采购服务')}）；保留原记录，稍后查询，不重复提交。`)
   }
 }
 
@@ -767,15 +919,16 @@ function classifyWriteFailure(err: ApiError): WriteFailure {
 }
 
 /** Permit 的 Operation.resourceId 是 permitId，需与按原审批回读的凭证交叉核对。 */
-function permitResourceMismatch(kind: 'grant' | 'approval' | 'permit', expected: string | undefined, data: WriteObject): string | null {
+function permitResourceMismatch(kind: WriteKind, expected: string | undefined, data: WriteObject): string | null {
   if (kind !== 'permit' || !expected) return null
   const permit = data as Permit
   if (permit.permitId === expected) return null
   return `Operation 的 resourceId（${expected}）与回读 Permit 的 permitId（${permit.permitId}）不一致，保留原记录待人工核对`
 }
 
-/** INVALID 后回读业务对象：200 或 404 才算回读完成，之后才允许人工决定是否同参重试。 */
-async function readbackInvalidWrite(kind: 'grant' | 'approval' | 'permit') {
+/** INVALID 后回读业务对象：200 或 404 才算回读完成，之后才允许人工决定是否同参重试。
+ *  撤销类操作回读后发现对象已不可撤销（Revoked/Consumed）时不再开放重试，只可放弃本次尝试。 */
+async function readbackInvalidWrite(kind: WriteKind) {
   const w = session.write
   if (!w || w.status !== 'invalid') return
   try {
@@ -784,6 +937,20 @@ async function readbackInvalidWrite(kind: 'grant' | 'approval' | 'permit') {
     if (mismatch) {
       updatePendingWrite({ readbackOk: false })
       setWriteError(kind, mismatch)
+      return
+    }
+    if (isRevokeKind(w.kind)) {
+      const status = rb.found && rb.data ? (rb.data as Grant | Permit).status : null
+      const retryAllowed = !rb.found || status === 'Active'
+      updatePendingWrite({ readbackOk: true, retryAllowed })
+      if (rb.found && rb.data) {
+        displayWriteObject(w.kind, rb.data)
+        writeNotice.value = retryAllowed
+          ? `INVALID 后回读：${w.key} 仍为 Active，可人工决定是否按原参数重试；未自动重试。`
+          : `INVALID 后回读：${w.key} 当前状态为 ${status}，已不可撤销，无需重试；可放弃本次尝试。`
+      } else {
+        writeNotice.value = `已回读业务对象：当前未查到 ${w.key}。${w.validationCode ? `validationCode=${w.validationCode}。` : ''}请人工决定是否按原参数重试。`
+      }
       return
     }
     updatePendingWrite({ readbackOk: true })
@@ -801,12 +968,12 @@ async function readbackInvalidWrite(kind: 'grant' | 'approval' | 'permit') {
 }
 
 /** 采购写操作统一入口：发送前落盘原编号与参数；待查时拦截重复写入。 */
-async function sendWrite(kind: 'grant' | 'approval' | 'permit', key: string, params: Record<string, unknown>, retry: boolean) {
+async function sendWrite(kind: WriteKind, key: string, params: Record<string, unknown>, retry: boolean) {
   if (writeBusy.value) return
   const existing = session.write
   if (existing) {
     const allowed = retry && existing.kind === kind && existing.key === key
-      && existing.status === 'invalid' && existing.readbackOk === true
+      && existing.status === 'invalid' && existing.readbackOk === true && existing.retryAllowed !== false
     if (!allowed) {
       setWriteError(kind, `存在待查写操作（${writeKindLabel(existing.kind)}：${existing.key}），请先查询确认或按原参数重试；待查期间已拦截重复写入`)
       return
@@ -828,11 +995,23 @@ async function sendWrite(kind: 'grant' | 'approval' | 'permit', key: string, par
       res = await procurementApi.createGrant(params as unknown as GrantInput)
     } else if (kind === 'approval') {
       res = await procurementApi.createApproval(key, String(params.planId ?? ''))
-    } else {
+    } else if (kind === 'permit') {
       res = await procurementApi.issuePermit(key)
+    } else if (kind === 'grant_revoke') {
+      res = await procurementApi.revokeGrant(key)
+    } else {
+      res = await procurementApi.revokePermit(key)
     }
     noteMode(res)
-    applyWriteData(kind, key, res.data as WriteObject, txFromSuccess(res))
+    if (isRevokeKind(kind)) {
+      // 撤销成功也必须回读原对象：先保留待查记录与操作号，回读成功后才展示状态并清除。
+      const tx = txFromSuccess(res)
+      updatePendingWrite({ operationId: res.operationId, txId: tx.txId, status: 'pending' })
+      setWriteTx(kind, tx)
+      await confirmRevokeReadback(kind, key, tx)
+    } else {
+      applyWriteData(kind, key, res.data as WriteObject, txFromSuccess(res))
+    }
   } catch (err) {
     if (!(err instanceof ApiError)) {
       setWriteError(kind, '请求失败：未知错误；保留原编号与原参数，刷新后只做只读回读')
@@ -921,7 +1100,9 @@ async function resolvePendingWrite() {
           validationCode: op.validationCode,
           mode: res.meta?.mode,
         })
-        writeNotice.value = `Operation 已 VALID（txId=${op.txId ?? '未返回'}），已回读业务对象并确认。`
+        if (!isRevokeKind(w.kind)) {
+          writeNotice.value = `Operation 已 VALID（txId=${op.txId ?? '未返回'}），已回读业务对象并确认。`
+        }
         return
       }
       if (op.status === 'INVALID') {
@@ -961,7 +1142,7 @@ async function resolvePendingWrite() {
 
 function onRetryWrite() {
   const w = session.write
-  if (!w || w.status !== 'invalid' || !w.readbackOk || writeBusy.value) return
+  if (!w || w.status !== 'invalid' || !w.readbackOk || w.retryAllowed === false || writeBusy.value) return
   void sendWrite(w.kind, w.key, w.params, true)
 }
 
@@ -1111,11 +1292,17 @@ function onClearSession() {
   grant.value = null
   grantIdInput.value = ''
   grantTx.value = null
+  grantRevokeError.value = ''
+  grantRevokeTx.value = null
+  grantRevokeConfirm.value = null
   approval.value = null
   approvalIdInput.value = ''
   approvalTx.value = null
   permit.value = null
   permitTx.value = null
+  permitRevokeError.value = ''
+  permitRevokeTx.value = null
+  permitRevokeConfirm.value = null
   execution.value = null
   executionIdInput.value = ''
   order.value = null
@@ -1652,6 +1839,44 @@ onUnmounted(() => {
             <div v-if="grantTx.replayed"><dt>replayed</dt><dd>是（未重复写入）</dd></div>
           </dl>
         </div>
+        <div class="section-block revoke-block">
+          <div class="section-head">
+            <h3>撤销 Grant</h3>
+            <span class="hint-inline">仅当前已加载的 Active Grant 可撤销；撤销不退预算、不取消订单</span>
+          </div>
+          <p v-if="grantRevokeError" class="banner banner-error" role="alert">{{ grantRevokeError }}</p>
+          <div v-if="grantRevokeConfirm" class="confirm-box" role="alertdialog" aria-label="确认撤销 Grant">
+            <p>确认撤销 Grant <span class="mono break-all">{{ grantRevokeConfirm.grantId }}</span>？</p>
+            <p class="hint">撤销后不可再审批、发证或新消费；已撤销对象重复撤销返回原状态。</p>
+            <div class="form-actions">
+              <button
+                type="button"
+                class="btn btn-danger"
+                :disabled="writeBusy || hasPendingWrite || !grant || grant.status !== 'Active' || grant.grantId !== grantRevokeConfirm.grantId"
+                @click="onConfirmRevokeGrant"
+              >确认撤销 Grant</button>
+              <button type="button" class="btn" :disabled="writeBusy" @click="onCancelRevokeGrant">取消</button>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button
+              type="button"
+              class="btn btn-danger"
+              :disabled="writeBusy || hasPendingWrite || grant.status !== 'Active'"
+              @click="onAskRevokeGrant"
+            >撤销 Grant</button>
+            <span v-if="grant.status !== 'Active'" class="hint-inline">当前 Grant 状态为 {{ grant.status }}，不开放撤销</span>
+          </div>
+          <div v-if="grantRevokeTx" class="tx-box">
+            <div><span class="hint-inline">业务状态</span> <span class="badge" :class="grant.status === 'Active' ? 'tone-completed' : 'tone-failed'">{{ grant.status }}</span></div>
+            <dl class="kv">
+              <div><dt>交易状态</dt><dd>{{ txStatusText(grantRevokeTx) }}</dd></div>
+              <div v-if="grantRevokeTx.txId"><dt>txId</dt><dd>{{ grantRevokeTx.txId }}</dd></div>
+              <div v-if="grantRevokeTx.validationCode"><dt>validationCode</dt><dd>{{ grantRevokeTx.validationCode }}</dd></div>
+              <div v-if="grantRevokeTx.replayed"><dt>replayed</dt><dd>是（未重复写入）</dd></div>
+            </dl>
+          </div>
+        </div>
       </div>
       <p v-else class="empty-note">尚未创建或查询 Grant。先加载 Task，再点击“创建 Grant”。</p>
     </div>
@@ -1725,9 +1950,10 @@ onUnmounted(() => {
         v-if="pendingWrite.status === 'invalid'"
         type="button"
         class="btn btn-primary"
-        :disabled="writeBusy || !pendingWrite.readbackOk"
+        :disabled="writeBusy || !pendingWrite.readbackOk || pendingWrite.retryAllowed === false"
         @click="onRetryWrite"
       >按原参数重试</button>
+      <span v-if="pendingWrite.status === 'invalid' && pendingWrite.retryAllowed === false" class="hint-inline">回读对象已不可撤销，无需重试；可放弃本次尝试</span>
       <button
         v-if="pendingWrite.status === 'invalid'"
         type="button"
@@ -1887,6 +2113,44 @@ onUnmounted(() => {
             <div v-if="permitTx.validationCode"><dt>validationCode</dt><dd>{{ permitTx.validationCode }}</dd></div>
             <div v-if="permitTx.replayed"><dt>replayed</dt><dd>是（未重复写入）</dd></div>
           </dl>
+        </div>
+        <div class="section-block revoke-block">
+          <div class="section-head">
+            <h3>撤销 Permit</h3>
+            <span class="hint-inline">仅当前已加载的 Active Permit 可撤销；Consumed 返回 INVALID_STATE，已 Revoked 不开放撤销</span>
+          </div>
+          <p v-if="permitRevokeError" class="banner banner-error" role="alert">{{ permitRevokeError }}</p>
+          <div v-if="permitRevokeConfirm" class="confirm-box" role="alertdialog" aria-label="确认撤销 Permit">
+            <p>确认撤销 Permit <span class="mono break-all">{{ permitRevokeConfirm.permitId }}</span>？</p>
+            <p class="hint">撤销后该凭证不能再用于消费；撤销不取消已创建订单。</p>
+            <div class="form-actions">
+              <button
+                type="button"
+                class="btn btn-danger"
+                :disabled="writeBusy || hasPendingWrite || !permit || permit.status !== 'Active' || permit.permitId !== permitRevokeConfirm.permitId"
+                @click="onConfirmRevokePermit"
+              >确认撤销 Permit</button>
+              <button type="button" class="btn" :disabled="writeBusy" @click="onCancelRevokePermit">取消</button>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button
+              type="button"
+              class="btn btn-danger"
+              :disabled="writeBusy || hasPendingWrite || permit.status !== 'Active'"
+              @click="onAskRevokePermit"
+            >撤销 Permit</button>
+            <span v-if="permit.status !== 'Active'" class="hint-inline">当前 Permit 状态为 {{ permit.status }}，不开放撤销</span>
+          </div>
+          <div v-if="permitRevokeTx" class="tx-box">
+            <div><span class="hint-inline">业务状态</span> <span class="badge" :class="permit.status === 'Revoked' ? 'tone-failed' : permit.status === 'Consumed' ? 'tone-neutral' : 'tone-completed'">{{ permit.status }}</span></div>
+            <dl class="kv">
+              <div><dt>交易状态</dt><dd>{{ txStatusText(permitRevokeTx) }}</dd></div>
+              <div v-if="permitRevokeTx.txId"><dt>txId</dt><dd>{{ permitRevokeTx.txId }}</dd></div>
+              <div v-if="permitRevokeTx.validationCode"><dt>validationCode</dt><dd>{{ permitRevokeTx.validationCode }}</dd></div>
+              <div v-if="permitRevokeTx.replayed"><dt>replayed</dt><dd>是（未重复写入）</dd></div>
+            </dl>
+          </div>
         </div>
       </div>
       <p v-else class="empty-note">尚未发证。审批成功后仍需主管单独点击“显式发证”；GET 查询不会隐式发证。</p>

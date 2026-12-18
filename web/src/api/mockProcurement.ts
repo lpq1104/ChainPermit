@@ -296,6 +296,22 @@ export const mockProcurementApi = {
     return { ok: true, data: grant, meta: { mode: 'mock' } }
   },
 
+  /** POST /api/v1/grants/:grantId/revoke：仅 Active Grant 可撤销；重复撤销已 Revoked 返回原对象。 */
+  async revokeGrant(grantId: string): Promise<ApiSuccess<Grant>> {
+    await sleep(250)
+    if (!BUSINESS_ID_RE.test(grantId)) fail(400, 'INVALID_ARGUMENT', 'grantId 格式不符合契约')
+    const store = load()
+    const grant = store.grants[grantId]
+    if (!grant) fail(404, 'NOT_FOUND', '未查到该 Grant 或不属于当前主管')
+    if (grant.status === 'Revoked') {
+      return { ok: true, data: grant, replayed: true, meta: { mode: 'mock' } }
+    }
+    const updated: Grant = { ...grant, status: 'Revoked', lastTxId: `mock_revoke_grant_${grantId}` }
+    store.grants[grantId] = updated
+    persist(store)
+    return { ok: true, data: updated, meta: { mode: 'mock' } }
+  },
+
   /** POST /api/v1/approvals：人工审批；只写 Approval 与 Plan.Approved，绝不自动发证。 */
   async createApproval(approvalId: string, planId: string): Promise<ApiSuccess<Approval>> {
     await sleep(250)
@@ -384,6 +400,32 @@ export const mockProcurementApi = {
     const permit = store.permits[approval.permitId]
     if (!permit) fail(404, 'NOT_FOUND', '未查到该 Permit')
     return { ok: true, data: permit, meta: { mode: 'mock' } }
+  },
+
+  /** GET /api/v1/permits/:permitId：撤销后按 permitId 回读原凭证。 */
+  async getPermit(permitId: string): Promise<ApiSuccess<Permit>> {
+    await sleep(250)
+    if (!BUSINESS_ID_RE.test(permitId)) fail(400, 'INVALID_ARGUMENT', 'permitId 格式不符合契约')
+    const permit = load().permits[permitId]
+    if (!permit) fail(404, 'NOT_FOUND', '未查到该 Permit 或不属于当前主管')
+    return { ok: true, data: permit, meta: { mode: 'mock' } }
+  },
+
+  /** POST /api/v1/permits/:permitId/revoke：只有 Active Permit 可撤销；Consumed 返回 INVALID_STATE，已 Revoked 返回原对象。 */
+  async revokePermit(permitId: string): Promise<ApiSuccess<Permit>> {
+    await sleep(250)
+    if (!BUSINESS_ID_RE.test(permitId)) fail(400, 'INVALID_ARGUMENT', 'permitId 格式不符合契约')
+    const store = load()
+    const permit = store.permits[permitId]
+    if (!permit) fail(404, 'NOT_FOUND', '未查到该 Permit 或不属于当前主管')
+    if (permit.status === 'Consumed') fail(409, 'INVALID_STATE', 'Consumed Permit 不可撤销')
+    if (permit.status === 'Revoked') {
+      return { ok: true, data: permit, replayed: true, meta: { mode: 'mock' } }
+    }
+    const updated: Permit = { ...permit, status: 'Revoked', lastTxId: `mock_revoke_permit_${permitId}` }
+    store.permits[permitId] = updated
+    persist(store)
+    return { ok: true, data: updated, meta: { mode: 'mock' } }
   },
 
   /** mock 不创建链上 Operation：主管页仅用真实模式/HTTP 替身覆盖待查恢复。 */

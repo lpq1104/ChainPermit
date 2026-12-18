@@ -13,11 +13,14 @@ export interface ProcurementApi {
   getTask(taskId: string): Promise<ApiSuccess<Task>>
   createGrant(input: GrantInput): Promise<ApiSuccess<Grant>>
   getGrant(grantId: string): Promise<ApiSuccess<Grant>>
+  revokeGrant(grantId: string): Promise<ApiSuccess<Grant>>
   getPlan(planId: string): Promise<ApiSuccess<Plan>>
   createApproval(approvalId: string, planId: string): Promise<ApiSuccess<Approval>>
   getApproval(approvalId: string): Promise<ApiSuccess<Approval>>
   issuePermit(approvalId: string): Promise<ApiSuccess<Permit>>
   getPermitByApproval(approvalId: string): Promise<ApiSuccess<Permit>>
+  getPermit(permitId: string): Promise<ApiSuccess<Permit>>
+  revokePermit(permitId: string): Promise<ApiSuccess<Permit>>
   getOperation(operationId: string): Promise<ApiSuccess<Operation>>
   getExecution(executionId: string): Promise<ApiSuccess<ExecutionResult>>
   getOrder(orderId: string): Promise<ApiSuccess<Order>>
@@ -50,6 +53,13 @@ const realProcurementApi: ProcurementApi = {
       headers: supervisorHeaders(),
     }, '采购服务')
   },
+  async revokeGrant(grantId) {
+    return requestJson<Grant>(BASE_URLS.procurement, `/api/v1/grants/${encodeURIComponent(grantId)}/revoke`, {
+      method: 'POST',
+      headers: supervisorHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({}),
+    }, '采购服务')
+  },
   async getPlan(planId) {
     return requestJson<Plan>(BASE_URLS.procurement, `/api/v1/plans/${encodeURIComponent(planId)}`, {
       method: 'GET',
@@ -80,6 +90,19 @@ const realProcurementApi: ProcurementApi = {
     return requestJson<Permit>(BASE_URLS.procurement, `/api/v1/approvals/${encodeURIComponent(approvalId)}/permit`, {
       method: 'GET',
       headers: supervisorHeaders(),
+    }, '采购服务')
+  },
+  async getPermit(permitId) {
+    return requestJson<Permit>(BASE_URLS.procurement, `/api/v1/permits/${encodeURIComponent(permitId)}`, {
+      method: 'GET',
+      headers: supervisorHeaders(),
+    }, '采购服务')
+  },
+  async revokePermit(permitId) {
+    return requestJson<Permit>(BASE_URLS.procurement, `/api/v1/permits/${encodeURIComponent(permitId)}/revoke`, {
+      method: 'POST',
+      headers: supervisorHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({}),
     }, '采购服务')
   },
   async getOperation(operationId) {

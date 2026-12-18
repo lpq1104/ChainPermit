@@ -14,12 +14,12 @@ export interface SavedIds {
   operationId?: string
 }
 
-/** 主管采购写操作（Grant / Approval / Permit）的待查记录：保留原操作号、业务编号与原参数。 */
-export type PendingWriteKind = 'grant' | 'approval' | 'permit'
+/** 主管采购写操作（Grant / Approval / Permit / 撤销）的待查记录：保留原操作号、业务编号与原参数。 */
+export type PendingWriteKind = 'grant' | 'approval' | 'permit' | 'grant_revoke' | 'permit_revoke'
 
 export interface PendingWrite {
   kind: PendingWriteKind
-  /** Grant.grantId / Approval.approvalId / Permit 所属 approvalId */
+  /** Grant/Approval：业务编号；Permit 发证：所属 approvalId；grant_revoke：grantId；permit_revoke：permitId */
   key: string
   params: Record<string, unknown>
   operationId?: string
@@ -31,6 +31,8 @@ export interface PendingWrite {
   txId?: string
   /** INVALID 后是否已完成业务对象回读（200 或 404） */
   readbackOk?: boolean
+  /** 撤销 INVALID 回读后对象已不可撤销（Revoked/Consumed）时为 false：不再开放重试，只可放弃本次尝试。 */
+  retryAllowed?: boolean
 }
 
 interface StoredSession {
@@ -48,7 +50,8 @@ interface StoredSession {
 function validWrite(raw: unknown): PendingWrite | null {
   if (!raw || typeof raw !== 'object') return null
   const w = raw as Partial<PendingWrite>
-  if (w.kind !== 'grant' && w.kind !== 'approval' && w.kind !== 'permit') return null
+  if (w.kind !== 'grant' && w.kind !== 'approval' && w.kind !== 'permit'
+    && w.kind !== 'grant_revoke' && w.kind !== 'permit_revoke') return null
   const key = businessId(w.key)
   if (!key || !w.params || typeof w.params !== 'object') return null
   if (w.status !== 'pending' && w.status !== 'invalid') return null
@@ -62,6 +65,7 @@ function validWrite(raw: unknown): PendingWrite | null {
     ...(typeof w.validationCode === 'string' && w.validationCode ? { validationCode: w.validationCode } : {}),
     ...(typeof w.txId === 'string' && w.txId ? { txId: w.txId } : {}),
     ...(w.readbackOk === true ? { readbackOk: true } : {}),
+    ...(w.retryAllowed === false ? { retryAllowed: false } : {}),
   }
 }
 

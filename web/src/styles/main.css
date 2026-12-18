@@ -369,6 +369,37 @@ body {
   cursor: not-allowed;
 }
 
+.btn-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #a92c22;
+  border-color: #a92c22;
+  color: #fff;
+}
+
+.confirm-box {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e7b5ae;
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  color: var(--text);
+}
+
+.confirm-box > * + * {
+  margin-top: 8px;
+}
+
+.revoke-block {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
 .btn-link {
   background: none;
   border: none;

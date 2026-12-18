@@ -92,8 +92,10 @@ const scenarios = [
   { label: 'real 模式：待查操作号 / 重试 / 冲突 / 响应丢失', file: 'retry-202.mjs', mode: 'real' },
   { label: 'real 模式：主管主流程（Grant / 审批发证分离 / 待查恢复 / 执行订单）', file: 'supervisor-flow-real.mjs', mode: 'real' },
   { label: 'real 模式：主管采购待查与 INVALID', file: 'supervisor-pending-real.mjs', mode: 'real' },
+  { label: 'real 模式：主管 Grant / Permit 撤销', file: 'revoke-real.mjs', mode: 'real' },
   { label: 'real 模式：供应商确认与审计核验', file: 'supplier-audit-real.mjs', mode: 'real' },
   { label: 'mock 模式：Task → Grant → Run → Plan → 审批发证 → 执行订单', file: 'mock-flow.mjs', mode: 'mock' },
+  { label: 'mock 模式：主管 Grant / Permit 撤销', file: 'revoke-mock.mjs', mode: 'mock' },
   { label: 'mock 模式：供应商确认与审计核验', file: 'supplier-audit.mjs', mode: 'mock' },
 ]
 
