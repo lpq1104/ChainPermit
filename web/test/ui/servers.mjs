@@ -242,6 +242,8 @@ export function createSupervisorDoubleState() {
     posts: [],
     gets: [],
     other: [],
+    holdPermitGet: false,
+    heldPermitGets: [],
   }
   state.markApproval = (approvalId) => {
     state.plan.status = 'Approved'
@@ -358,6 +360,17 @@ export function startSupervisorDouble(port, state = createSupervisorDoubleState(
   const fail = (res, status, code, message, origin, extra = {}) => send(res, status, {
     ok: false, error: { code, message, retryable: status === 202 || status === 503 }, ...extra, meta: { mode: 'real' },
   }, origin)
+  state.releasePermitGets = () => {
+    for (const held of state.heldPermitGets.splice(0)) {
+      try {
+        if (!state.permit || state.permit.approvalId !== held.id) {
+          fail(held.res, 404, 'NOT_FOUND', '尚未发证或未查到该 Permit', held.origin)
+        } else {
+          send(held.res, 200, { ok: true, data: state.permit, meta: { mode: 'real' } }, held.origin)
+        }
+      } catch {}
+    }
+  }
   const runOf = () => {
     const r = state.run ?? { runId: 'run_flow_01', taskId: 'task_flow_01' }
     return {
@@ -528,6 +541,10 @@ export function startSupervisorDouble(port, state = createSupervisorDoubleState(
       const permitMatch = /^\/api\/v1\/approvals\/([^/]+)\/permit$/.exec(path)
       if (permitMatch) {
         const id = decodeURIComponent(permitMatch[1])
+        if (state.holdPermitGet) {
+          state.heldPermitGets.push({ res, origin, id })
+          return
+        }
         if (!state.permit || state.permit.approvalId !== id) return fail(res, 404, 'NOT_FOUND', '尚未发证或未查到该 Permit', origin)
         return send(res, 200, { ok: true, data: state.permit, meta: { mode: 'real' } }, origin)
       }
@@ -556,7 +573,10 @@ export function startSupervisorDouble(port, state = createSupervisorDoubleState(
   })
   return new Promise((resolveListen) => server.listen(port, '127.0.0.1', () => resolveListen({
     state,
-    close: () => new Promise((r) => server.close(r)),
+    close: () => new Promise((r) => {
+      for (const held of state.heldPermitGets.splice(0)) { try { held.res.destroy() } catch {} }
+      server.close(r)
+    }),
   })))
 }
 

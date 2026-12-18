@@ -1,4 +1,4 @@
-// 场景：real 模式 + HTTP 替身，主管采购写操作待查与 INVALID：
+﻿// 场景：real 模式 + HTTP 替身，主管采购写操作待查与 INVALID：
 // 202 保留原 operationId/业务编号/参数并拦截重复写入；刷新零新增 POST，查询主管 Operation，
 // VALID 后回读业务对象；INVALID 展示 validationCode，回读后才允许人工同参重试。
 import { mkdtemp } from 'node:fs/promises'
@@ -36,6 +36,7 @@ const setInput = (name, value) => ev(`(() => { const el = document.querySelector
 const clickBtn = (label) => ev(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); if (!b) return 'MISSING'; if (b.disabled) return 'DISABLED'; b.click(); return 'OK' })()`)
 const buttonDisabled = (label) => ev(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); return !b || b.disabled })()`)
 const approvalTxText = () => ev(`(() => { const card = [...document.querySelectorAll('.card')].find((c) => c.querySelector('h2')?.textContent?.includes('人工审批与显式发证')); return card?.querySelector('.tx-box')?.innerText ?? '' })()`)
+const permitResultText = () => ev(`(() => { const card = [...document.querySelectorAll('.card')].find((c) => c.querySelector('h2')?.textContent?.includes('人工审批与显式发证')); return [...(card?.querySelectorAll('.section-block') ?? [])].filter((b) => b.querySelector('h3')?.textContent?.includes('凭证结果（Permit）')).map((b) => b.innerText).join(' | ') })()`)
 const stored = () => ev(`(() => { const raw = localStorage.getItem('chainpermit.supervisor.session.v1'); return raw ? JSON.parse(raw) : null })()`)
 const mounted = () => waitFor(() => ev(`!!document.querySelector('input[name="runTaskId"]')`), { label: '主管页挂载' })
 const postCount = (path) => sharedState.posts.filter((p) => p.path === path).length
@@ -293,6 +294,81 @@ try {
   report.check('白名单错误带未知交易状态不解除待查', conflictUnknownStored?.write?.operationId === 'op_appr_conflict_04' && conflictUnknownStored?.write?.status === 'pending' && conflictUnknownStored?.write?.readbackOk !== true && await buttonDisabled('按原参数重试'), JSON.stringify(conflictUnknownStored?.write))
   const conflictUnknownTxText = await approvalTxText()
   report.check('未知交易状态响应交易栏显示 UNKNOWN', conflictUnknownTxText.includes('UNKNOWN') && !conflictUnknownTxText.includes('BOGUS'), conflictUnknownTxText)
+
+  // 恢复场景 7，继续验证畸形 transaction 与在途 Permit GET
+  sharedState.setOperation('op_appr_conflict_04', {
+    status: 'VALID', resourceType: 'Approval', resourceId: 'appr_conflict_04', txId: '3'.repeat(64), validationCode: 'VALID',
+  })
+  sharedState.markApproval('appr_conflict_04')
+  report.check('未知交易状态后查询原 Operation 按钮可用', (await clickBtn('查询原 Operation 并回读')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('appr_conflict_04') && document.body.innerText.includes('审批结果（Approval）') && !document.querySelector('.banner-pending')`), { timeout: 10000, label: '未知交易状态后恢复 VALID' })
+  report.check('未知交易状态后 VALID 回读清除待查', (await stored())?.write === null)
+
+  // ---- 8. 409 COMMIT_INVALID 但 transaction 字段存在而状态缺失：不按 INVALID 解锁 ----
+  sharedState.plan.status = 'PendingApproval'
+  delete sharedState.plan.approvalId
+  sharedState.approval = null
+  await clickBtn('查询方案')
+  await waitFor(() => ev(`document.body.innerText.includes('PendingApproval')`), { timeout: 8000, label: 'Plan 为畸形 transaction 重置' })
+  await setInput('approvalId', 'appr_conflict_05')
+  sharedState.queues.approval.push({
+    status: 409, code: 'COMMIT_INVALID', operationId: 'op_appr_conflict_05', transaction: {},
+  })
+  report.check('畸形 transaction 场景提交按钮可用', (await clickBtn('提交审批')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('op_appr_conflict_05') && document.body.innerText.includes('无法确认')`), { timeout: 10000, label: '409 COMMIT_INVALID + 空 transaction 保留待查' })
+  const malformedStored = await stored()
+  report.check('409 COMMIT_INVALID + 空 transaction 不按 INVALID 解锁', malformedStored?.write?.operationId === 'op_appr_conflict_05' && malformedStored?.write?.status === 'pending' && malformedStored?.write?.readbackOk !== true && await buttonDisabled('按原参数重试'), JSON.stringify(malformedStored?.write))
+  const malformedTxText = await approvalTxText()
+  report.check('空 transaction 交易栏显示 UNKNOWN', malformedTxText.includes('UNKNOWN') && !malformedTxText.includes('VALID'), malformedTxText)
+
+  // 恢复场景 8
+  sharedState.setOperation('op_appr_conflict_05', {
+    status: 'VALID', resourceType: 'Approval', resourceId: 'appr_conflict_05', txId: '4'.repeat(64), validationCode: 'VALID',
+  })
+  sharedState.markApproval('appr_conflict_05')
+  report.check('畸形 transaction 后查询原 Operation 按钮可用', (await clickBtn('查询原 Operation 并回读')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('appr_conflict_05') && document.body.innerText.includes('审批结果（Approval）') && !document.querySelector('.banner-pending')`), { timeout: 10000, label: '畸形 transaction 后恢复 VALID' })
+  report.check('畸形 transaction 后 VALID 回读清除待查', (await stored())?.write === null)
+
+  // ---- 9. 发证开始后，在途普通 Permit GET 晚到不得展示凭证 ----
+  sharedState.plan.status = 'PendingApproval'
+  delete sharedState.plan.approvalId
+  delete sharedState.plan.permitId
+  sharedState.approval = null
+  sharedState.permit = null
+  sharedState.execution = null
+  sharedState.order = null
+  sharedState.runStatus = 'WaitingApproval'
+  await clickBtn('查询方案')
+  await waitFor(() => ev(`document.body.innerText.includes('PendingApproval')`), { timeout: 8000, label: 'Plan 为在途 Permit GET 重置' })
+  await setInput('approvalId', 'appr_permit_late_01')
+  sharedState.queues.approval.push({ status: 200 })
+  const planGetsBeforeLate = getCount('/api/v1/plans/plan_flow_01')
+  report.check('在途 Permit 场景提交审批按钮可用', (await clickBtn('提交审批')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('appr_permit_late_01') && document.body.innerText.includes('审批结果（Approval）') && document.body.innerText.includes('Approved')`), { timeout: 10000, label: '在途 Permit 前审批结果' })
+  await waitFor(() => getCount('/api/v1/plans/plan_flow_01') > planGetsBeforeLate, { timeout: 8000, label: '审批后 Plan 刷新完成' })
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  sharedState.markPermit('appr_permit_late_01')
+  const latePermitId = sharedState.permit.permitId
+  sharedState.holdPermitGet = true
+  report.check('在途 Permit 查询按钮可用', (await clickBtn('查询凭证（只读 GET）')) === 'OK')
+  await waitFor(async () => sharedState.heldPermitGets.length === 1, { timeout: 8000, label: '挂起普通 Permit GET' })
+  sharedState.queues.permit.push({ status: 202, operationId: 'op_permit_late', resourceId: latePermitId })
+  const latePermitPostsBefore = postCount('/api/v1/approvals/appr_permit_late_01/permit')
+  report.check('在途 Permit 场景显式发证按钮可用', (await clickBtn('显式发证')) === 'OK')
+  await waitFor(() => ev(`!!document.querySelector('.banner-pending') && document.body.innerText.includes('op_permit_late')`), { timeout: 8000, label: '发证 202 待查横幅（在途 GET）' })
+  sharedState.releasePermitGets()
+  sharedState.holdPermitGet = false
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  const latePermitText = await permitResultText()
+  const latePermitStored = await stored()
+  report.check('发证开始后在途 Permit GET 晚到不展示凭证', latePermitStored?.write?.operationId === 'op_permit_late' && latePermitStored?.write?.status === 'pending' && !latePermitText.includes(latePermitId) && !latePermitText.includes('appr_permit_late_01') && postCount('/api/v1/approvals/appr_permit_late_01/permit') === latePermitPostsBefore + 1, JSON.stringify({ stored: latePermitStored?.write, posts: postCount('/api/v1/approvals/appr_permit_late_01/permit') - latePermitPostsBefore, permit: latePermitText }))
+  sharedState.setOperation('op_permit_late', {
+    status: 'VALID', resourceType: 'Permit', resourceId: latePermitId, txId: '5'.repeat(64), validationCode: 'VALID',
+  })
+  report.check('在途 Permit 场景查询原 Operation 按钮可用', (await clickBtn('查询原 Operation 并回读')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('凭证结果（Permit）') && !document.querySelector('.banner-pending')`), { timeout: 10000, label: '在途 Permit 场景恢复 VALID' })
+  report.check('在途 Permit 恢复后查询按钮不卡死', !(await buttonDisabled('查询凭证（只读 GET）')))
 
   report.check('所有采购请求携带主管会话令牌', sharedState.posts.every((p) => p.authorization === `Bearer ${TEST_TOKENS.supervisor}`) && sharedState.gets.every((g) => g.authorization === `Bearer ${TEST_TOKENS.supervisor}`))
   report.check('无 JS 异常', exceptions.length === 0, exceptions.join(' | '))

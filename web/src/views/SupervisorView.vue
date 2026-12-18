@@ -430,6 +430,11 @@ const permitQueryBlocked = computed(() => {
   return w.key === (approval.value?.approvalId || approvalIdInput.value.trim())
 })
 
+function isPermitPending(approvalId: string) {
+  const w = session.write
+  return !!w && w.kind === 'permit' && w.key === approvalId
+}
+
 function writeErrorOf(kind: 'grant' | 'approval' | 'permit') {
   return kind === 'grant' ? grantError.value : kind === 'approval' ? approvalError.value : permitError.value
 }
@@ -608,8 +613,7 @@ async function loadPermitByApproval(approvalId: string, manual = true) {
     return
   }
   // 同一审批存在发证待查时，由待查路径独占 Permit 结果；普通查询不得绕过 Operation 资源核对展示凭证。
-  const pending = session.write
-  if (pending?.kind === 'permit' && pending.key === id) {
+  if (isPermitPending(id)) {
     if (manual) permitError.value = '该审批的发证结果待查：请先查询原 Operation 并回读，待查期间不单独展示 Permit 结果'
     return
   }
@@ -620,7 +624,7 @@ async function loadPermitByApproval(approvalId: string, manual = true) {
   }
   try {
     const res = await procurementApi.getPermitByApproval(id)
-    if (seq !== permitSeq) return
+    if (seq !== permitSeq || isPermitPending(id)) return
     noteMode(res)
     if (res.data.approvalId !== id) {
       permitError.value = `响应的 approvalId（${res.data.approvalId}）与请求（${id}）不一致，已忽略该响应`
@@ -630,7 +634,7 @@ async function loadPermitByApproval(approvalId: string, manual = true) {
     permitTx.value = null
     permitError.value = ''
   } catch (err) {
-    if (seq !== permitSeq) return
+    if (seq !== permitSeq || isPermitPending(id)) return
     permitError.value = describeError(err, '采购服务')
     if (manual && err instanceof ApiError && err.httpStatus === 404) {
       permitError.value += '（尚未发证或未查到该凭证；GET 不会隐式发证）'
@@ -750,12 +754,13 @@ type WriteFailure = 'pending' | 'invalid' | 'definite' | 'unknown'
 
 function classifyWriteFailure(err: ApiError): WriteFailure {
   const txStatus = err.transaction?.status
+  const hasTransaction = err.transaction !== undefined
   if (err.pending || txStatus === 'UNKNOWN' || err.code === 'COMMIT_TIMEOUT'
     || err.code === 'NETWORK_ERROR' || err.httpStatus === 0) return 'pending'
   if (err.httpStatus === 409 && err.code === 'COMMIT_INVALID'
-    && (txStatus === undefined || txStatus === 'INVALID')) return 'invalid'
-  // 任何带交易字段的响应都必须符合上面的 INVALID 组合；其余组合（含未知交易状态）一律保留待查。
-  if (err.transaction !== undefined) return 'unknown'
+    && (!hasTransaction || txStatus === 'INVALID')) return 'invalid'
+  // 任何带交易字段的响应都必须符合上面的 INVALID 组合；其余组合（含字段存在但状态缺失/未知）一律保留待查。
+  if (hasTransaction) return 'unknown'
   if (err.httpStatus === 503 && err.code === 'DEPENDENCY_UNAVAILABLE') return 'definite'
   if (DEFINITE_CLIENT_FAILURES[err.httpStatus]?.includes(err.code)) return 'definite'
   return 'unknown'
@@ -806,6 +811,11 @@ async function sendWrite(kind: 'grant' | 'approval' | 'permit', key: string, par
       setWriteError(kind, `存在待查写操作（${writeKindLabel(existing.kind)}：${existing.key}），请先查询确认或按原参数重试；待查期间已拦截重复写入`)
       return
     }
+  }
+  // 发证开始时让同一审批的在途普通 Permit 查询失效，避免晚到响应绕过待查展示凭证。
+  if (kind === 'permit') {
+    permitSeq++
+    permitBusy.value = false
   }
   // 发送前保存原业务编号、原参数与待查状态：刷新后只查原 Operation 并回读业务对象。
   setPendingWrite({ kind, key, params: { ...params }, status: 'pending' })
