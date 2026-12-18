@@ -482,3 +482,147 @@ test('5号 public network profile accepts one supplier only and keeps local key 
     rmSync(dir, { recursive: true });
   }
 });
+
+test('5号 AC-01 published HTTP examples match the supplier routes and transaction outcomes', async (t) => {
+  const examples = JSON.parse(readFileSync('examples/http.json', 'utf8'));
+  assert.equal(examples.schemaVersion, 1);
+  assert.equal(examples.formal, false);
+  assert.equal(examples.provenance, 'MOCK_SUPPLIER_HTTP');
+  const cases: unknown[] = [];
+  const order = '/api/v1/orders/' + orderId;
+  const confirm = order + '/confirm';
+  const tokens = {
+    agent: randomUUID(),
+    supervisor: randomUUID(),
+    supplier: randomUUID(),
+    none: '',
+  };
+  const aliases = new Map<string, string>();
+
+  // Keep links between POST, poll and replay intact. Only generated IDs and timestamps vary.
+  function stable(key: string, value: unknown) {
+    if (typeof value !== 'string') return value;
+    if (['checkedAt', 'createdAt', 'updatedAt'].includes(key)) {
+      assert.equal(new Date(value).toISOString(), value);
+      return '2026-12-17T00:00:00.000Z';
+    }
+    if (/^(op_|test-)[a-f0-9-]{36}$/.test(value) && !aliases.has(value)) {
+      const prefix = value.startsWith('op_') ? 'op_example_' : 'example_tx_';
+      aliases.set(value, prefix + (aliases.size + 1));
+    }
+    return aliases.get(value) ?? value;
+  }
+
+  async function session(group: string, peer?: TestPeer) {
+    const db = new Receipts(':memory:');
+    const env = {
+      SERVICE_MODE: peer ? 'real' : 'mock',
+      SUPPLIER_TOKEN: tokens.supplier,
+      AGENT_TOKEN: tokens.agent,
+      SUPERVISOR_TOKEN: tokens.supervisor,
+    };
+    const server = supplier(db, env, peer).listen(0, '127.0.0.1');
+    t.after(async () => {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      db.close();
+    });
+    await once(server, 'listening');
+    const addr = server.address();
+    assert.ok(addr && typeof addr !== 'string');
+    const base = 'http://127.0.0.1:' + addr.port;
+    async function send(
+      name: string,
+      status: number,
+      role: keyof typeof tokens,
+      path: string,
+      body?: object,
+    ) {
+      const method = body === undefined ? 'GET' : 'POST';
+      const res = await fetch(base + path, {
+        method,
+        headers: {
+          ...(tokens[role] && { Authorization: 'Bearer ' + tokens[role] }),
+          ...(body && { 'Content-Type': 'application/json' }),
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(5000),
+      });
+      assert.equal(res.status, status, name);
+      const reply = (await res.json()) as {
+        meta: { mode: string };
+        operationId?: string;
+        recovery?: { operationId: string };
+      };
+      assert.deepEqual(reply.meta, { mode: env.SERVICE_MODE });
+      const requestPath = path.replace(/op_[a-f0-9-]{36}/g, (id) => {
+        const alias = aliases.get(id);
+        assert.ok(alias);
+        return alias;
+      });
+      // TestPeer exercises the real-mode handler without a network. Mark all published data mock.
+      const response = { status, body: { ...reply, meta: { mode: 'mock' } } };
+      const request = { role, method, path: requestPath, body };
+      cases.push(JSON.parse(JSON.stringify({ group, name, request, response }, stable)));
+      return reply;
+    }
+    return { send, db };
+  }
+
+  const { send } = await session('mock');
+  await send('health', 200, 'none', '/health');
+  await send('success', 200, 'supervisor', '/api/v1/products');
+  await send('quotes', 200, 'agent', '/api/v1/quotes?productId=keyboard&quantity=10');
+  await send('no_quotes', 200, 'agent', '/api/v1/quotes?productId=keyboard&quantity=9');
+  await send('quote_version', 200, 'agent', '/api/v1/quotes/quote_C?version=v1');
+  await send('unknown_version', 404, 'agent', '/api/v1/quotes/quote_C?version=v2');
+  await send('invalid_fields', 400, 'agent', '/api/v1/quotes?productId=keyboard');
+  await send('unauthenticated', 401, 'none', confirm, {});
+  await send('forbidden', 403, 'agent', confirm, {});
+  await send('dependency_unavailable', 503, 'supplier', confirm, {});
+
+  const p = new TestPeer();
+  const valid = await session('valid', p);
+  await valid.send('read_order', 200, 'supplier', order);
+  await valid.send('invalid_confirmation', 400, 'supplier', confirm, { txId: 'client' });
+  const done = await valid.send('commit_valid', 200, 'supplier', confirm, {});
+  assert.ok(done.operationId);
+  const op = '/api/v1/operations/' + done.operationId;
+  await valid.send('operation_valid', 200, 'supplier', op);
+  await valid.send('operation_forbidden', 403, 'supervisor', op);
+  await valid.send('replay', 200, 'supplier', confirm, {});
+  assert.equal(p.submissions, 1);
+  assert.equal(valid.db.count(), 1);
+  await valid.send('bad_base64', 400, 'supplier', order + '/evidence', {
+    ...sampleFile,
+    contentBase64: '%%%',
+  });
+  await valid.send('register_evidence', 200, 'supplier', order + '/evidence', sampleFile);
+  await valid.send('conflict', 409, 'supplier', order + '/evidence', {
+    ...sampleFile,
+    contentBase64: 'WA==',
+  });
+  await valid.send('read_original', 200, 'supplier', '/api/v1/evidence/proof1/content');
+  assert.equal(p.submissions, 2);
+
+  const rejected = new TestPeer();
+  rejected.disposition = { status: 'INVALID', validationCode: 'MVCC_READ_CONFLICT' };
+  const invalid = await session('invalid', rejected);
+  await invalid.send('commit_invalid', 409, 'supplier', confirm, {});
+  assert.equal(invalid.db.count(), 0);
+
+  const delayed = new TestPeer();
+  delayed.disposition = { status: 'UNKNOWN' };
+  const pending = await session('unknown', delayed);
+  const first = await pending.send('commit_unknown', 202, 'supplier', confirm, {});
+  assert.ok(first.recovery?.operationId);
+  const pendingOp = '/api/v1/operations/' + first.recovery.operationId;
+  await pending.send('operation_unknown', 200, 'supplier', pendingOp);
+  const repeated = await pending.send('pending_replay', 202, 'supplier', confirm, {});
+  assert.equal(repeated.recovery?.operationId, first.recovery.operationId);
+  assert.equal(pending.db.count(), 0);
+  delayed.disposition = { status: 'VALID', validationCode: 'VALID' };
+  await pending.send('operation_recovered', 200, 'supplier', pendingOp);
+  assert.equal(delayed.submissions, 1);
+  assert.equal(pending.db.count(), 1);
+  assert.deepEqual(cases, examples.cases);
+});

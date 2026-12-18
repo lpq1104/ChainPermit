@@ -1,0 +1,131 @@
+{
+  "txIds": {
+    "createTask": "local-1-d0e25c53",
+    "createGrant": "local-2-00475bbf",
+    "submitPlan": "local-3-20260966",
+    "approvePlan": "local-4-eb418d79",
+    "issuePermit": "local-5-ebafbffd",
+    "consume": "local-7-dde26a89",
+    "confirmOrder": "local-9-5dc900e8",
+    "registerEvidence": "local-11-469c4cdd"
+  },
+  "steps": [
+    {
+      "name": "T1.createTask",
+      "ms": 11.032,
+      "ok": true
+    },
+    {
+      "name": "T1.createGrant",
+      "ms": 11.8,
+      "ok": true
+    },
+    {
+      "name": "T2.submitPlan",
+      "ms": 10.025,
+      "ok": true
+    },
+    {
+      "name": "T3.approvePlan",
+      "ms": 10.343,
+      "ok": true
+    },
+    {
+      "name": "T4.issuePermit",
+      "ms": 10.602,
+      "ok": true
+    },
+    {
+      "name": "T4.issuePermit.retry",
+      "ms": 1.625,
+      "ok": true
+    },
+    {
+      "name": "T5.consume",
+      "ms": 11.693,
+      "ok": true
+    },
+    {
+      "name": "T5.consume.retry",
+      "ms": 1.857,
+      "ok": true
+    },
+    {
+      "name": "T6.confirmOrder",
+      "ms": 10.437,
+      "ok": true
+    },
+    {
+      "name": "T6.confirmOrder.retry",
+      "ms": 1.571,
+      "ok": true
+    },
+    {
+      "name": "T7.registerEvidence",
+      "ms": 10.227,
+      "ok": true
+    }
+  ],
+  "probes": [
+    {
+      "label": "同requestId改金额",
+      "expected": "IDEMPOTENCY_CONFLICT",
+      "actual": "IDEMPOTENCY_CONFLICT",
+      "ok": true
+    },
+    {
+      "label": "同凭证换requestId再消费",
+      "expected": "PERMIT_CONSUMED",
+      "actual": "PERMIT_CONSUMED",
+      "ok": true
+    },
+    {
+      "label": "同grantId改预算",
+      "expected": "IDEMPOTENCY_CONFLICT",
+      "actual": "IDEMPOTENCY_CONFLICT",
+      "ok": true
+    },
+    {
+      "label": "agent调用发证",
+      "expected": "FORBIDDEN",
+      "actual": "FORBIDDEN",
+      "ok": true
+    },
+    {
+      "label": "同方案换approvalId",
+      "expected": "IDEMPOTENCY_CONFLICT",
+      "actual": "IDEMPOTENCY_CONFLICT",
+      "ok": true
+    },
+    {
+      "label": "非供应商身份确认订单",
+      "expected": "FORBIDDEN",
+      "actual": "FORBIDDEN",
+      "ok": true
+    },
+    {
+      "label": "数量为0提交任务",
+      "expected": "INVALID_ARGUMENT",
+      "actual": "INVALID_ARGUMENT",
+      "ok": true
+    },
+    {
+      "label": "方案金额与快照不符",
+      "expected": "PLAN_MISMATCH",
+      "actual": "PLAN_MISMATCH",
+      "ok": true
+    },
+    {
+      "label": "schema缺失时拒绝启动",
+      "expected": "ERROR",
+      "actual": "ENOENT",
+      "ok": true
+    }
+  ],
+  "counts": {
+    "orders": 1,
+    "executions": 1,
+    "receipts": 1,
+    "evidence": 1
+  }
+}

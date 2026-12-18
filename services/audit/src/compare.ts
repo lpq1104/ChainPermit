@@ -1,21 +1,13 @@
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
-import { approvalSchema, executionSchema, grantSchema, historySchema, id, orderSchema, permitSchema } from "./contract.ts";
+import { auditSchema, id, sourceSchema } from "./contract.ts";
 import { confirmedTrace } from "./confirmed.ts";
 
-const source = z.object({
-  org: z.literal("OrgA"), peerAlias: z.string().min(1), checkedAt: z.iso.datetime(),
-});
 const snapshot = z.object({
   schemaVersion: z.literal(1), captureId: z.uuid(), meta: z.object({ mode: z.enum(["real", "mock"]) }),
-  data: z.object({
-    order: orderSchema, source, missing: z.array(z.string()),
-    grant: grantSchema.nullable(), approval: approvalSchema.nullable(),
-    execution: executionSchema.nullable(), permit: permitSchema.nullable(),
-    history: z.array(historySchema.extend({ type: z.enum(["Grant", "Approval", "Permit", "Execution", "Order"]), id })),
-  }),
-  evidence: z.object({ orderId: id, source, items: z.array(z.looseObject({ result: z.enum(["REGISTERED", "MISSING"]) })) }),
+  data: auditSchema,
+  evidence: z.object({ orderId: id, source: sourceSchema, items: z.array(z.looseObject({ result: z.enum(["REGISTERED", "MISSING"]) })) }),
   verification: z.looseObject({ evidenceId: id, result: z.enum(["MATCH", "MISMATCH", "MISSING"]) }).optional(),
 });
 

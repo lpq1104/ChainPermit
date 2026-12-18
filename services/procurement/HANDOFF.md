@@ -1,5 +1,28 @@
 # 1号采购服务交付与联调
 
+## 联调前准备与独立样例
+
+包内examples/http.json包含正常、字段错误、无令牌、越权、同输入重放、冲突、依赖不可用及VALID/INVALID/UNKNOWN响应。样例由隔离HTTP应用及临时TLS测试端点生成，formal=false；角色名代替Authorization头，不含令牌。示例交易号不对应团队账本。
+
+源码目录可用以下命令重新采集；生成文件后取消环境变量再执行常规测试，常规测试会检查交付样例覆盖与状态码。
+
+```powershell
+npm.cmd run build
+$env:WRITE_PROCUREMENT_EXAMPLES="1"
+node --test test/examples.test.mjs
+Remove-Item Env:WRITE_PROCUREMENT_EXAMPLES
+```
+
+| 对接人 | 联调前需提供或确认 | 验收时需留存 |
+|---|---|---|
+| 2号及3/4号 | 当前部署版本/sequence、端点、TLS、受控身份映射及OrgP材料 | 双身份核验、真实VALID及部署来源 |
+| 5号 | real供应商地址、独立agent令牌、quote_C/v1及OrgS配置 | 独立确认、接单数量、重启不重复接单 |
+| 7号 | OrgA审计地址、受控审计会话、证据核验入口 | 独立来源、MATCH/MISMATCH/MISSING、采购停机可读 |
+| 6/8号 | 后端及页面地址、主管会话、CORS；agent/模型凭据只留后端 | 真实AI方案、审批发证、原编号待查恢复 |
+| 9号 | 更新过期的审批503及待链码就绪度，核对现有接口 | 按矩阵保存脱敏请求响应、提交证据及最终状态 |
+
+上述配置和凭据通过受控方式提供，不放入Git、样例或报告。首次真实预跑前不填写成功轮数；当前准备清单不表示对接人已经完成交付。
+
 交付范围：OrgP采购服务、20项采购API、持久化与恢复、证据存储，以及命令行调用和非AI采购冒烟。本文可随独立运行包使用。源码及完整本地测试在ChainPermit仓库的services/procurement目录；接口权威定义仍是仓库docs/api-contract.md。
 
 ## 源码启动

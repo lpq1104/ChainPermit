@@ -20,6 +20,7 @@ try {
   const files = [
     "README.md",
     "HANDOFF.md",
+    "examples/http.json",
     ".env.example",
     ".node-version",
     "scripts/setup-dev.mjs",

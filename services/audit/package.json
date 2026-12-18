@@ -16,7 +16,10 @@
     "check:ledger": "node --env-file-if-exists=.env --import tsx src/check.ts ledger",
     "check:grant": "node --env-file-if-exists=.env --import tsx src/check.ts grant",
     "check:order": "node --env-file-if-exists=.env --import tsx src/check.ts order",
-    "check:authorization": "node --import tsx --test test/authorization.integration.ts test/fabric-log.integration.ts",
+    "check:archive": "node --import tsx test/check-archive.ts",
+    "check:commits": "node --env-file-if-exists=.env --import tsx test/check-commits.ts",
+    "check:evidence": "node --env-file-if-exists=.env --import tsx src/check-evidence.ts",
+    "check:authorization": "node --import tsx --test test/authorization.integration.ts test/fabric-log.integration.ts test/fabric-archive.integration.ts",
     "check:chaincode": "npm --prefix ../../chaincode test && npm run check:authorization",
     "check:all": "npm run check:profile && npm test && npm run check:chaincode && npm run check:offline",
     "check:offline": "npm --prefix ../../chaincode run build && npm --prefix ../procurement run build && npm --prefix ../supplier run build && node --import tsx --test test/offline.integration.ts",
@@ -26,7 +29,7 @@
     "check:examples": "node --import tsx --test --test-name-pattern=16 test/day2.test.ts",
     "typecheck": "tsc --noEmit",
     "pretest": "npm run typecheck",
-    "test": "node --import tsx --test test/day1.test.ts test/day2.test.ts test/reader.test.ts test/orga.test.ts test/cli.test.ts"
+    "test": "node --import tsx --test test/day1.test.ts test/day2.test.ts test/reader.test.ts test/orga.test.ts test/cli.test.ts test/transaction.test.ts"
   },
   "devDependencies": {
     "@hyperledger/fabric-protos": "0.3.7",

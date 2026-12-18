@@ -2,7 +2,7 @@
 
 版本v1.1，2026-12-14（D2，随各模块代码合并更新）。负责：9号 zzy。范围：`tests/`、`artifacts/`、`docs/report/9号_zzy.md`。规范来源：[统一接口契约](../docs/api-contract.md) 与 [开发对接与验收](../docs/development-handoff.md)；冲突时报1号修订，不自行改字段。
 
-**当前真实状态**：自测入口可运行（见 §2）；A组 T1—T7 已实现并跑通3轮预跑（见 §2.1）。四个服务与网络代码已合并，但**业务链码未交付、采购审批仍503**，因此没有真实闭环轮次、没有正式实验，A组正式30轮也未跑。各用例就绪度见 [case-index §3](cases/case-index.md)，启动前提见 §9.1。
+**当前真实状态**：自测入口可运行（见 §2，61项通过）；A组 T1—T7 已实现并跑通预跑；9项 mock 预跑已通过（见 §2.2）；D5 真实闭环已在两轮预跑中跑通（`prerun-06`/`prerun-09`，见 §2.3），**但尚无正式实验轮次**；采购20项接口均已实现，17条用例转为“待实跑”。各用例就绪度见 [case-index §3](cases/case-index.md)，启动前提见 §9.1。
 
 ## 1. 目录
 
@@ -41,7 +41,7 @@ cd tests && node scripts/selfcheck.js     # npm test / npm run selfcheck 等价
 4. 结果记录结构校验：mock 不得伪造 VALID、mock 不得进正式样本、UNKNOWN 未标 `undetermined` 被拒、INVALID 必须带验证码、凭据字段与 Bearer 令牌被拒、未知顶层字段被拒、A组的 `txIds` 与 `commit.txId` 必须是 `local-` 前缀；A组记录允许无HTTP服务；健康检查轮允许无业务ID，但一旦有 VALID/INVALID 提交必须至少记录一个业务ID；
 5. A组 schema 的一审批一凭证、`(caller_identity, request_id)` 幂等键、唯一接单、`local-` 交易号约束存在；
 6. A组 `schema.sql` 在内存库实际执行成功（11张表），并实测十一条行为：预算与任务不一致、超预算更新、同一审批重复发证、撤销后发证、已消费凭证撤销、订单金额与快照不一致、Confirmed 缺 confirm_tx_id、quote_refs 超20条、凭证金额与审批不一致、凭证身份与授权绑定不一致均被拒绝；`execution` 与 `order` 可在同一事务内互相引用写入（可延迟外键）；
-7. 就绪度漂移检测：`chaincode/` 一旦出现会立刻报错提醒复核（现为缺失→闭环必须标“待链码”）、identity-map 的四个 canonicalIdentity 与 `.env.example` 一致、fixture 摘要未变、`case-index.md` 的就绪度计数与 `cases.json` 一致。
+7. 就绪度漂移检测：`chaincode/` 存在时**不允许**再标“待链码”（缺失时必须有用例标“待链码”）、identity-map 的四个 canonicalIdentity 与 `.env.example` 一致、fixture 摘要未变、`case-index.md` 的就绪度计数与 `cases.json` 一致。
 
 当前就绪度：`ready-local=1, ready-mock=9, ready-real=1, blocked-approval=2, blocked-chaincode=14, blocked-real-orgs=2`。
 
@@ -55,10 +55,9 @@ cd tests && node scripts/run-db-baseline.js --rounds 3 --batch prerun-01
 
 每轮覆盖 T1创建任务→T1创建授权→T2提交方案→T3审批→T4发证（重试返回同一凭证）→T5消费（重放同 requestId 返回同一 executionId 且预算不再增加）→T6确认（重试幂等）→T7证据登记；另做6项负向探针（改金额、换requestId、改预算、agent发证、换approvalId、非供应商确认），全部按预期拒绝。前缀复用会被拦截（实测 `runPrefix 已被使用` 退出码1）。`--batch formal-*` 被拒绝，正式批次须等D9—10冻结。
 
-已知限制：只覆盖 `CP-DB-001`；不发HTTP、不连Fabric，故 `formal=false`；每轮结束删除临时库，**不做持久库留存**（待D9—10按要求保留）。
+已知限制：只覆盖 `CP-DB-001`；不发HTTP、不连Fabric，故 `formal=false`；**持久库直接落在 `artifacts/<批次>/CP-DB-001/<prefix>/db.sqlite` 并保留**，便于复查与从原始库复算（前缀唯一性阻止复用）。每轮另写 `evidence.json`，覆盖六类证据：正常、错误输入（数量为0）、无权调用（agent发证、非供应商确认）、同输入重试（发证/消费/确认重试）、冲突输入（改金额/改预算/换approvalId/金额与快照不符）、依赖故障（schema缺失时拒绝启动）。2026-12-16 实测：`prerun-08` 2 轮 PASS；`prerun-07` 因依赖故障探针变量作用域写错而作废，未计入。
 
 ## 2.2 mock 预跑入口（已实测）
-
 前提：四服务按各自 README 启动（3101/3102/3103/3104）；令牌在各自 `.env`（`tests/` 只读取，不复制）；采购需 `MOCK_READ_MODEL_PATH=./fixtures/plan-read-model.example.json` 才能在无链环境校验并保存方案；AI 用 `MODEL_MODE=mock`。
 
 ```bash
@@ -85,7 +84,50 @@ cd tests && node scripts/run-mock.js --batch prerun-05
 4. AI 每个 taskId 只允许一个活跃 Run：**每批次要用独立的 agent 数据库**（改 `services/agent/.env` 的 `DATABASE_PATH` 后重启 3104），否则同 taskId 的第二个 Run 直接 409；
 5. `CP-API-006` 只覆盖“不存在对象不泄露”；跨任务隔离需第二个主管会话，当前只配置一个主管，未验证。
 
-**仍未跑过、不得声称通过的**：任何真实链码调用、真实闭环（D5）、A组持久库留存、AI 正式实验（模型真实调用）、重启/离线/治理场景。这些在 D3—5 起逐项补，跑完才写进结果。
+## 2.3 真实闭环入口 CP-LOOP-001（已实测）
+
+前提：三服务 `SERVICE_MODE=real`（3101/3102/3103），网络与 `chainpermit` 已部署，令牌在各自 `.env`。
+
+```bash
+cd tests && node scripts/run-loop.js --batch prerun-09 --rounds 1
+```
+
+2026-12-17 实测（基线 `c2caa9e`）：`p9-loop-01` **PASS**，30 项断言全过，`e2eMs=11255`、`commitMs=2135`，消费交易 `8ad52bb2…6255`。
+2026-12-16 历史轮次（基线 `ceecc05`）：`p6-loop-01` PASS，`e2eMs=10599`、`commitMs=2086`，消费交易 `e861f50f…861d`。
+
+采购服务自 `15441a6` 起改为 `import ../generated/chainpermit.js`，`npm run build` 会先执行 `prepare:shared` 从 `shared/chainpermit.ts` 复制。**拉取新代码后不重建就启动，会因缺该模块或跑旧 dist 而使证据与代码基线不符**；重建后还需重启 3101 进程。
+
+八步判定（全部按最终状态，不看HTTP 200）：
+1. 三服务 real `/health` 200 且依赖 UP；
+2. Task＋Grant，`budgetUsed=0`；
+3. 方案 C 提交，审批快照 `planHash` 与方案一致；
+4. 发证两次同 `permitId` 且仍 `Active`；
+5. 消费 `VALID`、`budgetUsed=190000`、订单 `PendingSupplier`、凭证 `Consumed`；
+6. 原 requestId 重试同 `executionId`/`orderId`，预算不增；
+7. 供应商确认 `VALID`，订单 `Confirmed`，确认含 `supplierIdentity` 与 `confirmTxId`；
+8. 审计从 OrgA 取得 Grant/Approval/Permit/Execution/Order 五类历史且 `missing=[]`。
+
+产物：`artifacts/<批次>/CP-LOOP-001/<prefix>/` 下 `request/response/checks/env/result.json`；失败时另写 `failure.json`，并同时保留 `checks.json`、`response.json`（脱敏）。`failure.json` 含失败断言、身份别名、`requestId`、已有业务ID、**各步 txId**、**最终状态**（Grant 状态与 `budgetUsed`、Permit 状态、订单状态、提交结果、每步 HTTP 状态与错误码）、复现命令，**不换号重发**。
+
+失败路径已实测两轮（`formal=false`）：
+- `artifacts/prerun-10/`：审计不可达，八步在第 1 步失败，`txIds` 全为 `null`——**未发生的提交不推测成成功**；
+- `artifacts/prerun-12/`：审计令牌故意置错，前七步全部完成、第 8 步 401 `UNAUTHENTICATED`；`failure.json` 记下 `createGrant/approve/issuePermit/consume/confirm` 五个真实 txId，最终状态 `Grant=Active(budgetUsed 190000)`、`Permit=Consumed`、`Order=Confirmed`。跑完已按原字节还原 `services/audit/.env`。
+
+已知限制：`formal=false`，单轮耗时不作性能结论；“采购停机后审计复查”需手工停服务，脚本未内置；`--batch` 只允许 `prerun-*`，正式批次须等 D9—10 冻结。
+
+## 2.4 摘要交叉校验（已实测）
+
+```bash
+cd tests && node scripts/crosscheck-loop.js --batch prerun-09 --prefix p9-loop-01
+```
+
+用 `tests/lib/hash.js`（9号独立实现）对同一快照复算 `planHash/permitId/payloadHash/executionId/orderId/confirmationId`，与链上接口返回逐项比对。默认输出 `artifacts/crosscheck/<当天>/<prefix>.json`（**按轮次分文件，不再同名覆盖**）；`--out` 可指定路径。
+
+2026-12-17 实测 `p9-loop-01` **6/6 一致**，文件 `artifacts/crosscheck/20261217/p9-loop-01.json`；2026-12-16 的 `p6-loop-01` 结论保留在 `artifacts/crosscheck/20261216/values.json`（旧版脚本输出，路径含 `values.json`）。
+
+3/4号 的共享实现 `shared/chainpermit.ts` 已入库，1号采购服务已直接引用（`src/generated/chainpermit.ts` 为构建期副本，`test/shared.test.ts` 断言其与 `shared/` 逐字节相同、并对契约向量复算）。我把它与 `lib/hash.js` 逐字段比对：`CP_PLAN_V1` 的 12 字段顺序、`CP_PERMIT_V1`/`CP_CONSUME_V1`/`CP_EXEC_V1`/`CP_ORDER_V1` 元组内容、`confirmationId` 的“`c_`+SHA256(orderId 原文)不套数组”全部相同。因此现在的结论是**我方独立实现、共享实现、链上落地值三者一致**；“实现级复算”不再依赖 3/4号 另开回复，若其后续改算法须重新核对。
+
+**已跑过**：真实链码八步闭环（`prerun-06`、`prerun-09`，`formal=false`）、A组持久库与 T1—T7、mock 9 项、摘要交叉校验 6/6。**仍未跑过、不得声称通过的**：正式 30 轮闭环与 30 轮 A组、AI 正式实验（模型真实调用）、重启/离线/治理/并发类用例。这些从 D6—10 起逐项补，跑完才写进结果。
 
 ## 3. 契约摘要与确定性ID
 
@@ -164,15 +206,15 @@ cd tests && node scripts/run-mock.js --batch prerun-05
 
 ## 9. 已知限制与待联调
 
-### 9.1 被验收服务现状（2026-12-14 拉取代码后核对）
+### 9.1 被验收服务现状（2026-12-16 拉取代码后核对）
 
 | 服务 | 地址 | 实测能力（来源：各模块 README） | 对9号的影响 |
 |---|---|---|---|
-| 采购（1号） | 127.0.0.1:3101 | mock 可用；Task/Plan 已实现且幂等；**审批/发证路由仍503**；real 健康503（无Gateway） | 闭环、发证、审批类用例全阻塞 |
-| 供应商（5号） | 127.0.0.1:3102 | mock 仅 health 与固定报价A—D；订单核验/确认/证据需 real OrgS | 报价校验可预跑；确认与接单类待联调 |
-| 审计（7号） | 127.0.0.1:3103 | mock fixtures 已实现 MATCH/MISMATCH/MISSING | CP-EVID-003 可先预跑 |
-| AI（6号） | 127.0.0.1:3104 | mock 封套与真实 DeepSeek 已验证；Run 持久化已实现 | AI 用例可 mock 预跑至 WaitingApproval |
-| 网络（2号） | network/ | 三组织、cpnetcheck、离线读写、双组织升级已实测；**业务链码 chainpermit 未交付（无 chaincode/ 目录）** | 所有链上写用例阻塞 |
+| 采购（1号） | 127.0.0.1:3101 | A4 的20项接口均有处理器；Task/Plan/审批/发证/撤证/消费/订单/证据已实现；**尚无团队真实 Fabric 闭环验收** | 审批与发证类不再阻塞，待我实跑 |
+| 供应商（5号） | 127.0.0.1:3102 | 8条路由均有实现；mock 只给 health 与固定报价A—D；订单/确认/证据需 real OrgS（用2号配置） | 报价校验可预跑；确认与接单待 real 联调 |
+| 审计（7号） | 127.0.0.1:3103 | mock 三态已实现；real 走 OrgA Gateway，已用自检链码核对身份与角色 | CP-EVID-003 预跑已完成；real 待联调 |
+| AI（6号） | 127.0.0.1:3104 | mock 封套与真实 DeepSeek 已验证；Run 持久化已实现 | AI 用例已 mock 预跑；正式实验待固定模型参数 |
+| 网络/链码（2/3/4号） | network/、chaincode/ | `chainpermit` 已交付并有真链复验记录，2号已部署；`web/` 前端已出现 | 链上写用例全部可进入实跑阶段 |
 
 启动前提（不复制别人的令牌，也不在本文复述各服务参数）：
 
@@ -181,19 +223,37 @@ cd tests && node scripts/run-mock.js --batch prerun-05
 3. Node 要求：各服务 README 要求 Node 22.13+（实测 22.x 与 26.x）；本机自测在 v26.7.0 通过。实验记录必须写实际版本。
 4. 身份一律用 [identity-map](../../network/identities/identity-map.md) 的 canonicalIdentity，alias 不是身份。
 
+**本机真实实例（2026-12-16 干净重建，事实见 [artifacts/env/20261216/env-facts.json](../../artifacts/env/20261216/env-facts.json)）**：
+
+- Docker Desktop 29.4.2 + WSL2 Ubuntu-24.04；Fabric 2.5.14；通道 `chainpermit` 高度 10；
+- 业务链码 `chainpermit` **1.1 / sequence 1**，提交 txId `6eca6716…1189`，OrgP+OrgS 双 VALID；自检链码 `cpnetcheck` 1.0 / sequence 1；
+- 四个 canonicalIdentity 经 `80-verify-identity.sh` 实跑，与 identity-map 逐字一致；
+- Gateway 冒烟：supervisor 查询成功，agent 双组织背书写入成功；
+- 本次重建踩到两个环境问题（已写入 env-facts.issuesFound）：`.env.example` 为 CRLF 导致 bootstrap 报 `$'\r'`；bootstrap 内首次 `80-verify-identity.sh` 因链码容器未就绪失败，重跑通过。
+
+**真实闭环手工验证（2026-12-16，`artifacts/loop/20261216/manual-01/`）**：三服务切 real 后，八步全部达成——Grant `Active`/`budgetUsed` 0→190000、发证两次同 `permitId`、消费 `VALID`、原 `requestId` 重试同 `executionId` 且不增预算、供应商确认 `VALID`（`confirmTxId 5e52d4…`）、审计从 OrgA 取得 Grant/Approval/Permit/Execution/Order 五类历史，且在采购停机后仍可查。该轮为**人工探针**驱动、`formal=false`，耗时不作结论；脚本化执行器待补。
+另外暴露一个链码缺陷：空账本时 `ListRecords` 抛 `TypeError`，导致三服务 real `/health` 503；账本有记录后自动恢复（问题单 AC-06/AC-07 见 [api-conformance](cases/api-conformance.md)）。5号在 `services/supplier/test/verification.md` 独立复现了同一现象，可作第二份证据。
+
+**2026-12-17 在新基线（`c2caa9e`）复跑的启动事实**（供后续复现，不含令牌）：
+
+1. 采购 `npm run build` 必须先跑通（`prepare:shared` → `tsc`），再重启 3101；供应商 3102 用 `npm start`；审计 **不能用 `npm start`**（`src/main.ts` 只输出 mock 样例），real 服务用 `npm run serve`。
+2. Docker Desktop 重启后，peer 首次调用链码会报 `docker build failed: docker image inspection failed: cannot connect to Docker endpoint`；**重启对应 peer** 后链码容器正常拉起（本次对 orgp/orgs/orga 三个 peer 各执行一次 `docker restart`）。
+3. 供应商 real 启动时若 OrgS peer 未就绪会打印 `OrgS recovery incomplete`，`/health` 显示 `orgS=DOWN` 并返回 503；peer 恢复后自动转为 UP，无需换库或换令牌。
+4. 用 orgp-admin 直接查业务链码会被 `CP_ERROR:IDENTITY_MISMATCH` 拒绝，查询须用 identity-map 里的真实业务身份（如 `orgp-supervisor`）。
+
 ### 9.2 阻塞清单
 
 | 项 | 状态与阻塞点 |
 |---|---|
-| 业务链码 `chainpermit` | **未交付**（仓库无 `chaincode/`，3/4号未提交）；14个待链码用例全部阻塞 |
-| 采购审批/发证路由 | 1号当前返回503，仅有内部仓储预留；CP-API-002/004、CP-LOOP-001、CP-PERMIT-001 阻塞 |
-| 闭环脚本（CP-LOOP-001） | 待D3—5；需链码＋审批＋真实网络三者齐备 |
+| 业务链码 `chainpermit` | **已解除**：已交付并有真链复验记录，2号已部署；17条用例改为“待实跑” |
+| 采购审批/发证路由 | **已解除**：A4 的 20 项接口均有处理器，`examples/http.json` 已交付七类样例；我已在真实链上跑通审批/发证/消费/确认（见 §2.3） |
+| 闭环脚本（CP-LOOP-001） | **已完成**：`scripts/run-loop.js`，`prerun-06`、`prerun-09` 各一轮真实 PASS；正式 30 轮待 D9—10 冻结 |
 | 身份 canonicalIdentity | **已解决**：2号提供实测值，见 [identity-map](../../network/identities/identity-map.md) |
 | 本地令牌 | 由各服务 `setup:dev` 生成，只在各自 `.env`；我这里从环境变量读取，不复制 |
-| 摘要交叉校验 | 我的独立实现已对样例自洽；3号共享摘要函数尚未合入，**仍未被链码实现比对** |
-| A组持久库与T1—T7事务 | DDL与5条约束已在内存库实测通过；持久库、完整事务、重启重放待D3—5 |
-| AI三类实验 | 6号 mock 与真实 DeepSeek 已可用，可预跑；正式实验待D8固定模型与采样参数 |
-| 重启/离线/治理场景 | 2号已实测离线读写与双组织升级（CP-GOV-001 可real）；业务侧重启恢复待链码与real联调 |
-| 供应商/审计 real 连接 | 5/7号 real 需 OrgS/OrgA 证书与链码，CP-RECOV-002、CP-OFFLINE-001 阻塞 |
+| 摘要交叉校验 | **三方一致**：我方独立实现、`shared/chainpermit.ts` 共享实现、链上落地值；证据见 §2.4 |
+| A组持久库与T1—T7事务 | 预跑已跑通5轮；持久库留存、并发与重放待D9—10 |
+| AI三类实验 | mock 预跑已完成；正式实验待D8固定模型与采样参数 |
+| 重启/离线/治理场景 | 2号已实测离线读写与双组织升级（CP-GOV-001）；业务侧重启恢复待实跑 |
+| 供应商/审计 real 连接 | 需 OrgS/OrgA 证书与链码；待我按2号配置联调 |
 
 每天汇报“完成及证据、阻塞和日志、需要谁、下一交付”。问题单写清：编号、发现人、场景、期望、实际、复现命令、requestId/txId、责任人、严重程度、状态、复验记录；不贴令牌密钥。

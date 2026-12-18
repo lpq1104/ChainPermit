@@ -1,6 +1,6 @@
 # 5号供应商服务
 
-[统一接口契约 A5](../../docs/api-contract.md) 中的八条路由均有实现。默认 `mock` 只提供健康检查和固定报价，不模拟交易成功。订单、操作查询及证据接口须接通 OrgS。Fabric 适配器已编译，真实网络、证书和链码仍待联调。
+[统一接口契约 A5](../../docs/api-contract.md) 中的八条路由均有实现。默认 `mock` 只提供健康检查和固定报价，不模拟交易成功。订单、操作查询及证据接口须接通 OrgS。已在隔离的三组织 Fabric 开发网络完成真实交易预跑，见[验证记录](test/verification.md#12-月-16-日真实网络预跑)。
 
 ## 本地运行
 
@@ -38,11 +38,26 @@ npm run test:procurement
 
 SERVICE_MODE=real 时仅使用 2 号提供的 OrgS 配置。ORGS_PEER_ENDPOINT 取主机名和端口，ORGS_PEER_ALIAS 取节点别名，ORGS_CANONICAL_IDENTITY 填供应商证书的真实身份映射。TLS、证书、密钥路径均在本机配置。按 2 号的实际部署填写 MSP、通道、链码及可选 TLS 主机名。每套网络和身份使用独立 DATABASE_PATH，同一身份更换 HTTP 令牌后继续使用原库。
 
-连接不完整时 real 健康检查返回 503。连接成功后只从供应商节点查订单、关联执行以及批准快照，校验金额、报价版本、各级 ID 和摘要。供应商本地按 B2.4 计算摘要，3 号提供统一实现后可在本目录替换。每个链码方法收发一个 JSON 字符串。
+连接不完整时 real 健康检查返回 503。连接成功后只从供应商节点查订单、关联执行以及批准快照，校验金额、报价版本、各级 ID 和摘要。供应商按 B2.4 独立重算摘要，并与链上结果核对。每个链码方法收发一个 JSON 字符串。
 
 确认前先获取背书，在广播前用 SQLite 保存操作和交易号。链上确认有效且回读匹配后，本地唯一标记和接单记录在单个事务写入。超时只查原交易，避免重复提交。若进程在记录交易号与广播之间中断且始终查不到凭据，保留待查，交由网络侧核查。
 
 启动时先处理待查记录，再分页读取 Confirmed 订单进行补偿。启动扫描失败后，恢复连接并重启，或查询原操作、重试原订单。证据先保存原始字节，链上只登记摘要和元数据。请保留 SQLite 数据库。链上摘要无法还原遗失的原始文件。
+
+## 在本地开发链验证确认与重放
+
+脚本只接收本机端点和新建的测试订单，**会实际确认指定订单并登记一份测试证据**。请使用独立测试网络。常规 `npm test` 不启动此流程。
+
+1. 准备一笔 `PendingSupplier` 的固定报价测试订单。在 `services/supplier/.env` 设置 `SERVICE_MODE=real`、`ORGS_NETWORK_DIR=../../network`、供应商证书、私钥和 peer TLS 根证书路径。必要时设置 `ORGS_PEER_ENDPOINT=127.0.0.1:9051`。只用 5 号的 OrgS 身份。
+2. 在本目录构建后，传入该笔订单的完整编号。下例中 `ORDER_ID` 为新订单号。
+
+```sh
+npm ci --ignore-scripts
+npm run build
+node --env-file=.env scripts/check-live.mjs --confirm-test-order "$ORDER_ID"
+```
+
+脚本为 HTTP 使用随机回环端口和临时会话，用独立 SQLite 文件核对该订单的接单数。成功后清理临时数据库，开发链上的记录仍然存在。失败会保留临时库并打印位置。若收到 202，请保留操作编号、交易号与该库，使用相同身份、该数据库和原操作查询结果，不自动重提。第二轮重新打开数据库和 Gateway，并核对原交易号、证据字节和重复确认。进程强制中断的单独验证见测试记录。
 
 ## 给 8 号和 9 号的对接说明
 
@@ -56,7 +71,16 @@ SERVICE_MODE=real 时仅使用 2 号提供的 OrgS 配置。ORGS_PEER_ENDPOINT �
 | POST /orders/{orderId}/evidence | 发送 evidenceId、kind、contentBase64，文件最多 5 MiB。文件类型按 A2 枚举 |
 | GET /evidence/{evidenceId}/content | 返回原始文件的 Base64 和 SHA-256，供下载与独立复验 |
 
-写请求返回 202 时保存 recovery.operationId 并轮询，不能换号重发。409 表示确定无效或内容冲突，先核对错误码。接口样例见公共契约 C9 至 C11，已跑场景见 [5 号测试记录](test/verification.md)。
+写请求返回 202 时保存 recovery.operationId 并轮询，不能换号重发。409 表示确定无效或内容冲突，先核对错误码。[5 号 HTTP 请求与响应样例](examples/http.json)覆盖 A5 的 8 条业务接口和健康检查。可在本目录执行 `npm test` 核对全部 25 组输入和输出。
+
+| 样例分组 | 建议先看 | 重点 |
+|---|---|---|
+| mock | `quotes`、`invalid_fields`、`dependency_unavailable` | 商品与数量均必填，指定不存在的版本返回 404，未接链时确认返回 503 |
+| valid | `commit_valid`、`operation_valid`、`replay` | 按原操作号查询，重放返回原交易号。证据同 ID 改内容返回 409，仍能取回原文件 |
+| invalid | `commit_invalid` | 提交无效返回 409，保留失败交易的验证代码 |
+| unknown | `commit_unknown` 到 `operation_recovered` | 202 后保存原操作号。待查时重放不另发交易，结果有效后才接单 |
+
+四组各自使用独立的测试数据库。请求的 role 表示服务端会话角色，none 表示没有令牌。样例中的操作号、交易号和时间已替换，所有样例统一标注 `meta.mode=mock`。交易分支由测试进程注入节点替身，正常启动的 mock 服务不能产生成功的链上写入。实际 Fabric 预跑另见 [5 号测试记录](test/verification.md)和[脱敏交易摘要](test/http-recheck-20261217.json)。
 
 ## 读取 2 号的网络模板
 

@@ -81,9 +81,12 @@ function runRound({ fixture, prefix, batch, caseId, keepDb }) {
   const quoteRefs = [{ quoteId: planSnapshot.quoteId, quoteVersion: planSnapshot.quoteVersion }];
   const approvalId = ids.approvalId;
   const evidenceId = `${prefix}_evidence`;
-  const dbPath = join(DB_DIR, `${prefix}.sqlite`);
+  // 持久库：直接落在 artifacts 下，跑完保留，便于复查与从原始库复算。
+  const dir = join(ARTIFACTS_ROOT, batch, caseId, prefix);
+  const dbPath = join(dir, 'db.sqlite');
 
   assertPrefixUnused(prefix, ARTIFACTS_ROOT);
+  mkdirSync(dir, { recursive: true });
   rmSync(dbPath, { force: true });
   const engine = new DbBaseline({
     dbPath, schemaPath: SCHEMA_PATH, identities: CANONICAL, supplierId: 'supplier_01',
@@ -161,6 +164,26 @@ function runRound({ fixture, prefix, batch, caseId, keepDb }) {
     probes.push(expectError('agent调用发证', () => engine.issuePermit(approvalId, CANONICAL.agent), 'FORBIDDEN'));
     probes.push(expectError('同方案换approvalId', () => engine.approvePlan({ approvalId: `${approvalId}_x`, planId: ids.planId }, CANONICAL.supervisor), 'IDEMPOTENCY_CONFLICT'));
     probes.push(expectError('非供应商身份确认订单', () => engine.confirmOrder(consumed.order.orderId, CANONICAL.agent), 'FORBIDDEN'));
+    // 错误输入：数量为0违反任务/方案校验。
+    probes.push(expectError('数量为0提交任务', () => engine.createTask({
+      taskId: `${prefix}_bad_task`, grantId: `${prefix}_bad_grant`, requirementText: '非法输入',
+      productId: 'keyboard', quantity: 0, budgetLimit: 200000,
+      maxDeliveryDays: 3, minWarrantyMonths: 24, preference: 'FASTEST_DELIVERY',
+    }, CANONICAL.supervisor), 'INVALID_ARGUMENT'));
+    // 冲突输入：金额与快照不一致的方案。
+    probes.push(expectError('方案金额与快照不符', () => engine.submitPlan({
+      planId: `${prefix}_bad_plan`, planSnapshot: { ...planSnapshot, amount: 140000 },
+      planHash: round.expected.planHash, rationale: '篡改金额', quoteRefs,
+    }, CANONICAL.agent), 'PLAN_MISMATCH'));
+    // 依赖故障：schema 缺失时引擎必须拒绝启动，而不是静默降级。
+    let dependencyFailure = 'NO_ERROR';
+    try {
+      // eslint-disable-next-line no-new
+      new DbBaseline({ dbPath: join(dir, 'should-not-exist.sqlite'), schemaPath: join(TESTS_ROOT, 'db-baseline', 'missing.sql'), identities: CANONICAL, supplierId: 'supplier_01' });
+    } catch (error) {
+      dependencyFailure = error.code ?? error.message;
+    }
+    probes.push({ label: 'schema缺失时拒绝启动', expected: 'ERROR', actual: dependencyFailure, ok: dependencyFailure !== 'NO_ERROR' });
 
     const counts = engine.counts();
     const grantAfter = engine.getGrant(task.grantId);
@@ -216,12 +239,10 @@ function runRound({ fixture, prefix, batch, caseId, keepDb }) {
       reason: failedAssertions.length === 0
         ? `T1—T7闭环通过：budgetUsed=${grantAfter.budgetUsed}，订单${counts.orders}，接单${counts.receipts}，重放同executionId，6项负向探针均按预期拒绝`
         : `断言失败：${failedAssertions.join('，')}`,
-      notes: `预跑（formal=false）；A组不连Fabric，不参与正式样本。探针：${probes.map((probe) => `${probe.label}=${probe.actual}`).join('；')}`,
+      notes: `预跑（formal=false）；A组不连Fabric，不参与正式样本；持久库=${join('artifacts', batch, caseId, prefix, 'db.sqlite')}；六类证据见 evidence.json。探针：${probes.map((probe) => `${probe.label}=${probe.actual}`).join('；')}`,
       notApplicable: ['三组织独立账本', '共同背书', '排序服务', '链上提交延迟'],
     });
 
-    const dir = join(ARTIFACTS_ROOT, batch, caseId, prefix);
-    mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'request.json'), JSON.stringify({ task, planSnapshot, quoteRefs, ids }, null, 2));
     writeFileSync(join(dir, 'response.json'), JSON.stringify({
       issued, consumed, replayed, confirmed, confirmedAgain, evidence, grantAfter, permitAfter, orderAfter,
@@ -232,6 +253,17 @@ function runRound({ fixture, prefix, batch, caseId, keepDb }) {
     }, null, 2));
     const resultPath = join(REPO_ROOT, resultRelPath(batch, caseId, prefix));
     writeFileSync(resultPath, JSON.stringify(result, null, 2));
+    // 六类证据：正常、错误输入、无权调用、同输入重试、冲突输入、依赖故障。
+    const pick = (labels) => probes.filter((probe) => labels.some((label) => probe.label.includes(label)));
+    writeFileSync(join(dir, 'evidence.json'), JSON.stringify({
+      '正常': steps.filter((item) => item.ok).map((item) => `${item.name} ok`),
+      '错误输入': pick(['数量为0']),
+      '无权调用': pick(['agent调用发证', '非供应商']),
+      '同输入重试': ['T4.issuePermit.retry', 'T5.consume.retry', 'T6.confirmOrder.retry']
+        .map((name) => ({ step: name, ok: steps.some((item) => item.name === name && item.ok) })),
+      '冲突输入': pick(['改金额', '改预算', '换approvalId', '金额与快照不符']),
+      '依赖故障': pick(['schema缺失']),
+    }, null, 2));
 
     const verdict = result.passed ? 'PASS' : 'FAIL';
     console.log(`  ${verdict}  ${prefix}  budgetUsed=${result.budgetUsed}  orders=${result.orderCount}  receipts=${result.supplierBusinessCount}  commitMs=${result.timing.commitMs}  e2eMs=${result.timing.e2eMs}`);
@@ -244,7 +276,7 @@ function runRound({ fixture, prefix, batch, caseId, keepDb }) {
     return result.passed;
   } finally {
     engine.close();
-    if (!keepDb) rmSync(dbPath, { force: true });
+    // 持久库保留在 artifacts/<批次>/<caseId>/<prefix>/db.sqlite，不删除；前缀唯一性阻止复用。
   }
 }
 

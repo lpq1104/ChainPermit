@@ -1,0 +1,22 @@
+[
+  {
+    "name": "procurement /health 200",
+    "ok": true,
+    "detail": "status=200 deps={\"database\":{\"status\":\"UP\"},\"fabric\":{\"status\":\"UP\"}}"
+  },
+  {
+    "name": "procurement real 模式",
+    "ok": true,
+    "detail": "mode=real"
+  },
+  {
+    "name": "supplier /health 200",
+    "ok": true,
+    "detail": "status=200 deps={\"sqlite\":{\"status\":\"UP\"},\"orgS\":{\"status\":\"UP\"}}"
+  },
+  {
+    "name": "supplier real 模式",
+    "ok": true,
+    "detail": "mode=real"
+  }
+]

@@ -3,6 +3,8 @@
 核查日期：2026-12-16。第10项采购端交付包、调用脚本与启动/联调说明已实现。Node 22.13.1下原有51项及新增4项交付测试均通过（共55项）。第8项生产依赖审计0个已知漏洞，本轮未修改依赖。不代表团队真实Fabric验收通过。
 基线：[接口契约](../../docs/api-contract.md) A3/A4/A8、当前chaincode与shared。
 
+独立收尾已完成：共享摘要及确定性ID统一、10种请求响应样例、1号报告草稿和跨成员准备清单。最新Node 22.13.1回归为52项业务/共享测试及5项脚本测试全部通过，共57项；真实环境结果不在其中。
+
 ## 当前接口逐项核查
 
 路径均加 `/api/v1`。已实现指当前代码能力，不代表真实网络验收。
@@ -14,7 +16,7 @@
 | POST /grants | 已实现，待团队真链验收 | Task/预算/绑定agent/供应商映射校验；CreateGrant |
 | GET /grants/:grantId | 已实现，待团队真链验收 | QueryGrant，核对本地Task归属与链上绑定 |
 | POST /grants/:grantId/revoke | 已实现，待团队真链验收 | RevokeGrant，提交与原txId恢复 |
-| POST /plans | 已接通Gateway Grant来源 | QueryGrant＋按版本读供应商报价；摘要仍为已交叉校验的兼容入口 |
+| POST /plans | 已接通Gateway Grant来源 | QueryGrant＋按版本读供应商报价；摘要统一引用共享实现 |
 | GET /plans/:planId | 已实现原txId追查及关联修复 | 未确认审批保持PendingApproval；未确认发证不暴露permitId |
 | POST /approvals | 已实现唯一预留与提交 | 只使用存储快照；同Plan双approvalId冲突 |
 | GET /approvals/:approvalId | 已实现 | 核对所属Plan、身份、金额及快照 |
@@ -38,7 +40,7 @@ A4共20项均已有处理器；实际真链验收待团队环境。
 1. 已实现OrgP配置与独立主管/agent签名器：证书、密钥、映射核验，独立SDK签名及验签测试通过；不加载OrgS/OrgA私钥。团队真实凭据待交付或挂载。
 2. 已实现Gateway适配器：单JSON参数、CP_ERROR安全映射、TLS、签名、双组织背书及提交状态处理。本地SDK协议测试通过，团队环境待验收。
 3. 已实现广播前持久化回调及原txId提交状态查询；Grant路由在提交前创建Operation，超时保留UNKNOWN不重发。
-4. 已实现Grant路由与真实Plan来源；共享摘要兼容入口保持fixture比对，后续接共享函数时不改变算法。
+4. 已实现Grant路由与真实Plan来源；方案摘要、凭证/执行/订单ID及消费摘要已接共享实现，构建前同步公共源码，独立算法已移除。
 5. 已实现Approval/Permit路由及Plan关联修复；同Plan并发审批、UNKNOWN重启、VALID后本地关联失败及账本关联不符均有本地回归。
 6. 已实现Execution/Order路由；按原requestId查回、同参数重放、参数冲突、UNKNOWN重启和消费后撤销重放均通过本地回归。
 7. 已实现后台及按请求恢复、无txId协议分类、INVALID白名单显式重试和关联修复；具备数据库单实例保护、不可变输入/提交证据及安全关闭。旧版无txId未知结果仍需人工核对，不会自动重发。

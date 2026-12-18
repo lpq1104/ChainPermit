@@ -31,6 +31,12 @@ npm.cmd run build
 npm.cmd run smoke:mock
 ```
 
+## 单独复验询价（AC-07）
+
+按[接口契约 A5](../../docs/api-contract.md)，列表查询同时传商品和数量，例如 `GET /api/v1/quotes?productId=keyboard&quantity=10`。选中后按版本回读，例如 `GET /api/v1/quotes/quote_C?version=v1`。只传商品会收到 400。
+
+在 `services/agent` 和 `services/supplier` 分别安装依赖后，回到 `services/agent` 执行 `npm.cmd run test:quotes`。该命令编译两个模块，用智能体的 HTTP 客户端访问本机临时端口上的供应商 mock 服务。测试使用内存数据库和临时会话，无需配置模型、采购服务或 Fabric。见[复验记录](evidence/local-smoke.md)。
+
 ## Run 持久化与恢复
 
 SQLite 主键约束 `runId`，部分唯一索引限制每个 `taskId` 最多一个 `Running` 或 `WaitingApproval`。创建在事务中检查主管归属、同编号重试和任务冲突。内部记录保存 Task 快照、唯一 Plan 输入、审批和消费编号。Run 更新与轨迹写入同一数据库事务。工作循环通过 SQLite 租约取得待处理 Run，硬退出后留存的租约会到期，正常退出会先等待当前处理释放租约。

@@ -1,0 +1,293 @@
+{
+  "schemaVersion": 1,
+  "provenance": "SIMULATED_GATEWAY_EXAMPLES",
+  "formal": false,
+  "description": "Captured from the procurement HTTP application with temporary certificates and a TLS/protobuf test peer. No real Fabric blocks. role names replace Authorization headers; never use example txIds as ledger evidence.",
+  "cases": [
+    {
+      "name": "success",
+      "request": {
+        "role": "supervisor",
+        "method": "GET",
+        "path": "/api/v1/tasks/demo01_task"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "taskId": "demo01_task",
+            "grantId": "demo01_grant",
+            "requirementText": "采购十个键盘，总价不超过两千元，三天内到货，至少两年保修；优先更快到货。",
+            "productId": "keyboard",
+            "quantity": 10,
+            "budgetLimit": 200000,
+            "maxDeliveryDays": 3,
+            "minWarrantyMonths": 24,
+            "preference": "FASTEST_DELIVERY",
+            "schemaVersion": 1,
+            "createdAt": "2026-12-16T09:03:06.176Z"
+          }
+        }
+      }
+    },
+    {
+      "name": "invalid_fields",
+      "request": {
+        "role": "supervisor",
+        "method": "POST",
+        "path": "/api/v1/tasks",
+        "body": {}
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "INVALID_ARGUMENT",
+            "message": "Invalid or unknown input fields, number range or references.",
+            "retryable": false
+          }
+        }
+      }
+    },
+    {
+      "name": "unauthenticated",
+      "request": {
+        "role": "unauthenticated",
+        "method": "GET",
+        "path": "/api/v1/tasks/demo01_task"
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "UNAUTHENTICATED",
+            "message": "Missing or invalid session.",
+            "retryable": false
+          }
+        }
+      }
+    },
+    {
+      "name": "forbidden",
+      "request": {
+        "role": "agent",
+        "method": "POST",
+        "path": "/api/v1/tasks",
+        "body": {
+          "taskId": "demo01_task",
+          "grantId": "demo01_grant",
+          "requirementText": "采购十个键盘，总价不超过两千元，三天内到货，至少两年保修；优先更快到货。",
+          "productId": "keyboard",
+          "quantity": 10,
+          "budgetLimit": 200000,
+          "maxDeliveryDays": 3,
+          "minWarrantyMonths": 24,
+          "preference": "FASTEST_DELIVERY"
+        }
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "FORBIDDEN",
+            "message": "This session cannot perform this operation.",
+            "retryable": false
+          }
+        }
+      }
+    },
+    {
+      "name": "same_input_replay",
+      "request": {
+        "role": "supervisor",
+        "method": "POST",
+        "path": "/api/v1/tasks",
+        "body": {
+          "taskId": "demo01_task",
+          "grantId": "demo01_grant",
+          "requirementText": "采购十个键盘，总价不超过两千元，三天内到货，至少两年保修；优先更快到货。",
+          "productId": "keyboard",
+          "quantity": 10,
+          "budgetLimit": 200000,
+          "maxDeliveryDays": 3,
+          "minWarrantyMonths": 24,
+          "preference": "FASTEST_DELIVERY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "taskId": "demo01_task",
+            "grantId": "demo01_grant",
+            "requirementText": "采购十个键盘，总价不超过两千元，三天内到货，至少两年保修；优先更快到货。",
+            "productId": "keyboard",
+            "quantity": 10,
+            "budgetLimit": 200000,
+            "maxDeliveryDays": 3,
+            "minWarrantyMonths": 24,
+            "preference": "FASTEST_DELIVERY",
+            "schemaVersion": 1,
+            "createdAt": "2026-12-16T09:03:06.176Z"
+          },
+          "replayed": true
+        }
+      }
+    },
+    {
+      "name": "conflicting_input",
+      "request": {
+        "role": "supervisor",
+        "method": "POST",
+        "path": "/api/v1/tasks",
+        "body": {
+          "taskId": "demo01_task",
+          "grantId": "demo01_grant",
+          "requirementText": "采购十个键盘，总价不超过两千元，三天内到货，至少两年保修；优先更快到货。",
+          "productId": "keyboard",
+          "quantity": 11,
+          "budgetLimit": 200000,
+          "maxDeliveryDays": 3,
+          "minWarrantyMonths": 24,
+          "preference": "FASTEST_DELIVERY"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "IDEMPOTENCY_CONFLICT",
+            "message": "Task input differs from the original.",
+            "retryable": false
+          }
+        }
+      }
+    },
+    {
+      "name": "dependency_unavailable",
+      "request": {
+        "role": "supervisor",
+        "method": "POST",
+        "path": "/api/v1/orders/o_312c9252ae3efb12efc4ef7721c97c5938cd743eced07db7a583382905eb14aa/evidence",
+        "body": {
+          "evidenceId": "example_dependency",
+          "kind": "EXECUTION_LOG",
+          "contentBase64": "YQ=="
+        }
+      },
+      "response": {
+        "status": 503,
+        "body": {
+          "ok": false,
+          "operationId": "op_c7f2e4d7_9bc3_4416_b162_492ce5a4b068",
+          "error": {
+            "code": "DEPENDENCY_UNAVAILABLE",
+            "message": "Fabric Gateway request failed.",
+            "retryable": true
+          }
+        }
+      }
+    },
+    {
+      "name": "commit_valid",
+      "request": {
+        "role": "supervisor",
+        "method": "POST",
+        "path": "/api/v1/orders/o_312c9252ae3efb12efc4ef7721c97c5938cd743eced07db7a583382905eb14aa/evidence",
+        "body": {
+          "evidenceId": "example_dependency",
+          "kind": "EXECUTION_LOG",
+          "contentBase64": "YQ=="
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "evidenceId": "example_dependency",
+            "orderId": "o_312c9252ae3efb12efc4ef7721c97c5938cd743eced07db7a583382905eb14aa",
+            "kind": "EXECUTION_LOG",
+            "sha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "schemaVersion": 1,
+            "registrantIdentity": "x509::/O=OrgP/OU=client/CN=supervisor::/CN=TemporaryOrgPCA",
+            "createTxId": "7d944135102943372b6755747edf7aeb3d16a60400ddc5d3c7a9ad998eac0cad"
+          },
+          "operationId": "op_c7f2e4d7_9bc3_4416_b162_492ce5a4b068",
+          "transaction": {
+            "txId": "7d944135102943372b6755747edf7aeb3d16a60400ddc5d3c7a9ad998eac0cad",
+            "status": "VALID",
+            "validationCode": "VALID"
+          }
+        }
+      }
+    },
+    {
+      "name": "commit_invalid",
+      "request": {
+        "role": "supervisor",
+        "method": "POST",
+        "path": "/api/v1/orders/o_312c9252ae3efb12efc4ef7721c97c5938cd743eced07db7a583382905eb14aa/evidence",
+        "body": {
+          "evidenceId": "example_invalid",
+          "kind": "EXECUTION_LOG",
+          "contentBase64": "YQ=="
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "operationId": "op_88dc2b16_a158_4eed_9ca7_b99ff0929044",
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Transaction was invalid; reconcile before another attempt.",
+            "retryable": false
+          },
+          "transaction": {
+            "status": "INVALID",
+            "txId": "d2bdabb5c91e4ba1648ff38f40908be5e55dd773aaa47ca7036f780a2200b612",
+            "validationCode": "ENDORSEMENT_POLICY_FAILURE"
+          }
+        }
+      }
+    },
+    {
+      "name": "commit_unknown",
+      "request": {
+        "role": "supervisor",
+        "method": "POST",
+        "path": "/api/v1/orders/o_312c9252ae3efb12efc4ef7721c97c5938cd743eced07db7a583382905eb14aa/evidence",
+        "body": {
+          "evidenceId": "example_unknown",
+          "kind": "EXECUTION_LOG",
+          "contentBase64": "YQ=="
+        }
+      },
+      "response": {
+        "status": 202,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "COMMIT_TIMEOUT",
+            "message": "Original transaction is pending; do not create a new request.",
+            "retryable": true
+          },
+          "transaction": {
+            "status": "UNKNOWN",
+            "txId": "8bc3bf5f8368b1d0f9981746ba3f97ba08b4f4731e67d7a493671024f584b6ef"
+          },
+          "recovery": {
+            "operationId": "op_415242e2_34be_4722_8ca6_92a4d30e82f4"
+          }
+        }
+      }
+    }
+  ]
+}

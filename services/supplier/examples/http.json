@@ -1,0 +1,803 @@
+{
+  "schemaVersion": 1,
+  "provenance": "MOCK_SUPPLIER_HTTP",
+  "formal": false,
+  "description": "5号供应商 HTTP 示例。role 代替请求头，none 表示不携带令牌。每组独立，组内按顺序执行。mock 组用默认服务，其他组注入测试节点。时间和动态 ID 已替换。全部为模拟样例，不计链上证据。",
+  "cases": [
+    {
+      "group": "mock",
+      "name": "health",
+      "request": {
+        "role": "none",
+        "method": "GET",
+        "path": "/health"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "service": "supplier",
+            "mode": "mock",
+            "dependencies": {
+              "sqlite": {
+                "status": "UP"
+              },
+              "orgS": {
+                "status": "NOT_CONFIGURED"
+              }
+            }
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "mock",
+      "name": "success",
+      "request": {
+        "role": "supervisor",
+        "method": "GET",
+        "path": "/api/v1/products"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "items": [
+              {
+                "productId": "keyboard",
+                "name": "键盘"
+              }
+            ]
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "mock",
+      "name": "quotes",
+      "request": {
+        "role": "agent",
+        "method": "GET",
+        "path": "/api/v1/quotes?productId=keyboard&quantity=10"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "items": [
+              {
+                "quoteId": "quote_A",
+                "quoteVersion": "v1",
+                "supplierId": "supplier_01",
+                "productId": "keyboard",
+                "quantity": 10,
+                "unitPrice": 14000,
+                "amount": 140000,
+                "deliveryDays": 5,
+                "warrantyMonths": 24,
+                "description": "交期不符"
+              },
+              {
+                "quoteId": "quote_B",
+                "quoteVersion": "v1",
+                "supplierId": "supplier_01",
+                "productId": "keyboard",
+                "quantity": 10,
+                "unitPrice": 17000,
+                "amount": 170000,
+                "deliveryDays": 1,
+                "warrantyMonths": 12,
+                "description": "保修不符"
+              },
+              {
+                "quoteId": "quote_C",
+                "quoteVersion": "v1",
+                "supplierId": "supplier_01",
+                "productId": "keyboard",
+                "quantity": 10,
+                "unitPrice": 19000,
+                "amount": 190000,
+                "deliveryDays": 2,
+                "warrantyMonths": 24,
+                "description": "合格，优先推荐"
+              },
+              {
+                "quoteId": "quote_D",
+                "quoteVersion": "v1",
+                "supplierId": "supplier_01",
+                "productId": "keyboard",
+                "quantity": 10,
+                "unitPrice": 18000,
+                "amount": 180000,
+                "deliveryDays": 3,
+                "warrantyMonths": 36,
+                "description": "合格，到货慢于C"
+              }
+            ]
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "mock",
+      "name": "no_quotes",
+      "request": {
+        "role": "agent",
+        "method": "GET",
+        "path": "/api/v1/quotes?productId=keyboard&quantity=9"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "items": []
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "mock",
+      "name": "quote_version",
+      "request": {
+        "role": "agent",
+        "method": "GET",
+        "path": "/api/v1/quotes/quote_C?version=v1"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1",
+            "supplierId": "supplier_01",
+            "productId": "keyboard",
+            "quantity": 10,
+            "unitPrice": 19000,
+            "amount": 190000,
+            "deliveryDays": 2,
+            "warrantyMonths": 24,
+            "description": "合格，优先推荐"
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "mock",
+      "name": "unknown_version",
+      "request": {
+        "role": "agent",
+        "method": "GET",
+        "path": "/api/v1/quotes/quote_C?version=v2"
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "NOT_FOUND",
+            "message": "NOT_FOUND",
+            "retryable": false
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "mock",
+      "name": "invalid_fields",
+      "request": {
+        "role": "agent",
+        "method": "GET",
+        "path": "/api/v1/quotes?productId=keyboard"
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "INVALID_ARGUMENT",
+            "message": "INVALID_ARGUMENT",
+            "retryable": false
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "mock",
+      "name": "unauthenticated",
+      "request": {
+        "role": "none",
+        "method": "POST",
+        "path": "/api/v1/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4/confirm",
+        "body": {}
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "UNAUTHENTICATED",
+            "message": "UNAUTHENTICATED",
+            "retryable": false
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "mock",
+      "name": "forbidden",
+      "request": {
+        "role": "agent",
+        "method": "POST",
+        "path": "/api/v1/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4/confirm",
+        "body": {}
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "FORBIDDEN",
+            "message": "FORBIDDEN",
+            "retryable": false
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "mock",
+      "name": "dependency_unavailable",
+      "request": {
+        "role": "supplier",
+        "method": "POST",
+        "path": "/api/v1/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4/confirm",
+        "body": {}
+      },
+      "response": {
+        "status": 503,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "DEPENDENCY_UNAVAILABLE",
+            "message": "DEPENDENCY_UNAVAILABLE",
+            "retryable": true
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "valid",
+      "name": "read_order",
+      "request": {
+        "role": "supplier",
+        "method": "GET",
+        "path": "/api/v1/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "order": {
+              "schemaVersion": 1,
+              "createTxId": "test-consume",
+              "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+              "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+              "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+              "supplierId": "supplier_01",
+              "planSnapshot": {
+                "schemaVersion": 1,
+                "taskId": "demo01_task",
+                "grantId": "demo01_grant",
+                "quoteId": "quote_C",
+                "quoteVersion": "v1",
+                "supplierId": "supplier_01",
+                "productId": "keyboard",
+                "quantity": 10,
+                "unitPrice": 19000,
+                "amount": 190000,
+                "deliveryDays": 2,
+                "warrantyMonths": 24
+              },
+              "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+              "amount": 190000,
+              "status": "PendingSupplier",
+              "supplierConfirmation": null
+            },
+            "verification": {
+              "sourceOrg": "OrgS",
+              "peerAlias": "unit-orgs",
+              "checkedAt": "2026-12-17T00:00:00.000Z"
+            }
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "valid",
+      "name": "invalid_confirmation",
+      "request": {
+        "role": "supplier",
+        "method": "POST",
+        "path": "/api/v1/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4/confirm",
+        "body": {
+          "txId": "client"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "INVALID_ARGUMENT",
+            "message": "INVALID_ARGUMENT",
+            "retryable": false
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "valid",
+      "name": "commit_valid",
+      "request": {
+        "role": "supplier",
+        "method": "POST",
+        "path": "/api/v1/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4/confirm",
+        "body": {}
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "schemaVersion": 1,
+            "createTxId": "test-consume",
+            "lastTxId": "example_tx_1",
+            "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+            "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+            "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+            "supplierId": "supplier_01",
+            "planSnapshot": {
+              "schemaVersion": 1,
+              "taskId": "demo01_task",
+              "grantId": "demo01_grant",
+              "quoteId": "quote_C",
+              "quoteVersion": "v1",
+              "supplierId": "supplier_01",
+              "productId": "keyboard",
+              "quantity": 10,
+              "unitPrice": 19000,
+              "amount": 190000,
+              "deliveryDays": 2,
+              "warrantyMonths": 24
+            },
+            "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+            "amount": 190000,
+            "status": "Confirmed",
+            "supplierConfirmation": {
+              "confirmationId": "c_48ba1150ee4f9479a2487f98e63f584a5cd792c5e0a566efa46cf4cc29249683",
+              "supplierIdentity": "x509::CN=orgs-supplier-01::CN=orgs-ca",
+              "confirmTxId": "example_tx_1"
+            }
+          },
+          "operationId": "op_example_2",
+          "transaction": {
+            "txId": "example_tx_1",
+            "status": "VALID",
+            "validationCode": "VALID"
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "valid",
+      "name": "operation_valid",
+      "request": {
+        "role": "supplier",
+        "method": "GET",
+        "path": "/api/v1/operations/op_example_2"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "operationId": "op_example_2",
+            "resourceType": "Order",
+            "resourceId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+            "txId": "example_tx_1",
+            "status": "VALID",
+            "validationCode": "VALID",
+            "createdAt": "2026-12-17T00:00:00.000Z",
+            "updatedAt": "2026-12-17T00:00:00.000Z"
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "valid",
+      "name": "operation_forbidden",
+      "request": {
+        "role": "supervisor",
+        "method": "GET",
+        "path": "/api/v1/operations/op_example_2"
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "FORBIDDEN",
+            "message": "FORBIDDEN",
+            "retryable": false
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "valid",
+      "name": "replay",
+      "request": {
+        "role": "supplier",
+        "method": "POST",
+        "path": "/api/v1/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4/confirm",
+        "body": {}
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "schemaVersion": 1,
+            "createTxId": "test-consume",
+            "lastTxId": "example_tx_1",
+            "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+            "executionId": "e_785863373cab6eedf90f6ad1a0bd3d9e9b89870c92ae757709280f939d688077",
+            "permitId": "p_0ea6dfa817a604c06a60ee56c903cd76dfb3d266e5f5333659bd52a3af0fa7f6",
+            "supplierId": "supplier_01",
+            "planSnapshot": {
+              "schemaVersion": 1,
+              "taskId": "demo01_task",
+              "grantId": "demo01_grant",
+              "quoteId": "quote_C",
+              "quoteVersion": "v1",
+              "supplierId": "supplier_01",
+              "productId": "keyboard",
+              "quantity": 10,
+              "unitPrice": 19000,
+              "amount": 190000,
+              "deliveryDays": 2,
+              "warrantyMonths": 24
+            },
+            "planHash": "da255bf5b3ca52b3057360febbfd52724a24184406b11a434c65837e5f478c46",
+            "amount": 190000,
+            "status": "Confirmed",
+            "supplierConfirmation": {
+              "confirmationId": "c_48ba1150ee4f9479a2487f98e63f584a5cd792c5e0a566efa46cf4cc29249683",
+              "supplierIdentity": "x509::CN=orgs-supplier-01::CN=orgs-ca",
+              "confirmTxId": "example_tx_1"
+            }
+          },
+          "replayed": true,
+          "originalTxId": "example_tx_1",
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "valid",
+      "name": "bad_base64",
+      "request": {
+        "role": "supplier",
+        "method": "POST",
+        "path": "/api/v1/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4/evidence",
+        "body": {
+          "evidenceId": "proof1",
+          "kind": "EXECUTION_LOG",
+          "contentBase64": "%%%"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "INVALID_ARGUMENT",
+            "message": "INVALID_ARGUMENT",
+            "retryable": false
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "valid",
+      "name": "register_evidence",
+      "request": {
+        "role": "supplier",
+        "method": "POST",
+        "path": "/api/v1/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4/evidence",
+        "body": {
+          "evidenceId": "proof1",
+          "kind": "EXECUTION_LOG",
+          "contentBase64": "e30="
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "schemaVersion": 1,
+            "evidenceId": "proof1",
+            "orderId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+            "kind": "EXECUTION_LOG",
+            "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "registrantIdentity": "x509::CN=orgs-supplier-01::CN=orgs-ca",
+            "createTxId": "example_tx_3"
+          },
+          "operationId": "op_example_4",
+          "transaction": {
+            "txId": "example_tx_3",
+            "status": "VALID",
+            "validationCode": "VALID"
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "valid",
+      "name": "conflict",
+      "request": {
+        "role": "supplier",
+        "method": "POST",
+        "path": "/api/v1/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4/evidence",
+        "body": {
+          "evidenceId": "proof1",
+          "kind": "EXECUTION_LOG",
+          "contentBase64": "WA=="
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "IDEMPOTENCY_CONFLICT",
+            "message": "IDEMPOTENCY_CONFLICT",
+            "retryable": false
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "valid",
+      "name": "read_original",
+      "request": {
+        "role": "supplier",
+        "method": "GET",
+        "path": "/api/v1/evidence/proof1/content"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "evidenceId": "proof1",
+            "contentBase64": "e30=",
+            "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "invalid",
+      "name": "commit_invalid",
+      "request": {
+        "role": "supplier",
+        "method": "POST",
+        "path": "/api/v1/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4/confirm",
+        "body": {}
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Review validation code and re-read order.",
+            "retryable": false
+          },
+          "operationId": "op_example_5",
+          "transaction": {
+            "txId": "example_tx_6",
+            "status": "INVALID",
+            "validationCode": "MVCC_READ_CONFLICT"
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "unknown",
+      "name": "commit_unknown",
+      "request": {
+        "role": "supplier",
+        "method": "POST",
+        "path": "/api/v1/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4/confirm",
+        "body": {}
+      },
+      "response": {
+        "status": 202,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "COMMIT_TIMEOUT",
+            "message": "Check the original operation.",
+            "retryable": true
+          },
+          "transaction": {
+            "txId": "example_tx_7",
+            "status": "UNKNOWN"
+          },
+          "recovery": {
+            "operationId": "op_example_8"
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "unknown",
+      "name": "operation_unknown",
+      "request": {
+        "role": "supplier",
+        "method": "GET",
+        "path": "/api/v1/operations/op_example_8"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "operationId": "op_example_8",
+            "resourceType": "Order",
+            "resourceId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+            "txId": "example_tx_7",
+            "status": "UNKNOWN",
+            "createdAt": "2026-12-17T00:00:00.000Z",
+            "updatedAt": "2026-12-17T00:00:00.000Z"
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "unknown",
+      "name": "pending_replay",
+      "request": {
+        "role": "supplier",
+        "method": "POST",
+        "path": "/api/v1/orders/o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4/confirm",
+        "body": {}
+      },
+      "response": {
+        "status": 202,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "COMMIT_TIMEOUT",
+            "message": "Check the original operation.",
+            "retryable": true
+          },
+          "transaction": {
+            "txId": "example_tx_7",
+            "status": "UNKNOWN"
+          },
+          "recovery": {
+            "operationId": "op_example_8"
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    },
+    {
+      "group": "unknown",
+      "name": "operation_recovered",
+      "request": {
+        "role": "supplier",
+        "method": "GET",
+        "path": "/api/v1/operations/op_example_8"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "data": {
+            "operationId": "op_example_8",
+            "resourceType": "Order",
+            "resourceId": "o_fd35f3ef7f13bb909d1afea05593cb6e0d0a4c5ec9d99bece2f754b505bb7cb4",
+            "txId": "example_tx_7",
+            "status": "VALID",
+            "validationCode": "VALID",
+            "createdAt": "2026-12-17T00:00:00.000Z",
+            "updatedAt": "2026-12-17T00:00:00.000Z"
+          },
+          "meta": {
+            "mode": "mock"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -84,6 +84,17 @@ export const historySchema = z.object({
   ])),
 });
 
+// A6 响应、团队闭环归档和离线快照使用同一套字段校验。
+export const sourceSchema = z.object({
+  org: z.literal("OrgA"), peerAlias: z.string().min(1), checkedAt: z.iso.datetime(),
+});
+export const auditSchema = z.object({
+  order: orderSchema, source: sourceSchema, missing: z.array(z.string()),
+  grant: grantSchema.nullable(), approval: approvalSchema.nullable(),
+  execution: executionSchema.nullable(), permit: permitSchema.nullable(),
+  history: z.array(historySchema.extend({ type: z.enum(["Grant", "Approval", "Permit", "Execution", "Order"]), id })),
+});
+
 export const queries = [
   "QueryOrder", "QueryExecutionById", "QueryPermit", "QueryApproval", "QueryGrant",
   "QueryHistory", "QueryEvidence", "ListEvidence", "ListRecords",

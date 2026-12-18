@@ -32,9 +32,13 @@ run_step 70-deploy-selfcheck.sh
 run_step 80-verify-identity.sh
 
 # 身份映射必须在证书生成之后刷新（证书指纹随登记实例变化）
+# 用 nodeenv 容器内的 Node 运行，避免依赖宿主机的 node
 log "==> 85-identity-map.mjs"
-if ! node "$ROOT/scripts/85-identity-map.mjs" 2>&1 | tee -a "$LOG"; then
+if ! docker run --rm -v "$ROOT:/work" -w /work --entrypoint node \
+  "hyperledger/fabric-nodeenv:${NODEENV_VERSION}" scripts/85-identity-map.mjs 2>&1 | tee -a "$LOG"; then
   die "85-identity-map.mjs 失败，完整日志：$LOG"
 fi
+
+run_step 90-gen-connections.sh
 
 log "启动完成，日志：evidence/bootstrap-$STAMP.log"

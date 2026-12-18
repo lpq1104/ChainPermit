@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { test, type TestContext } from "node:test";
+import { promisify } from "node:util";
 import ledger from "../fixtures/ledger.json" with { type: "json" };
 import { createAuditServer } from "../src/server.ts";
 
@@ -56,6 +58,26 @@ async function start(t: TestContext, options: NodeJS.ProcessEnv = {}) {
   }
   return { base, request, verify };
 }
+
+test("材料复验命令核对清单和三态，错误原件或模式不一致时失败", async t => {
+  const { base } = await start(t);
+  const run = (folder: string, mode = "mock") => promisify(execFile)(process.execPath, [
+    "--import", "tsx", "src/check-evidence.ts", orderId, evidenceId, "fixtures/" + folder + "/quote.json",
+  ], {
+    env: { ...process.env, PORT: new URL(base).port, AUDITOR_TOKEN: auditor, SERVICE_MODE: mode },
+    timeout: 30000, windowsHide: true,
+  });
+  const { stdout } = await run("original");
+  assert.match(stdout, /^EVIDENCE_OK /);
+  assert.ok(!stdout.includes(auditor));
+  const summary = JSON.parse(stdout.slice("EVIDENCE_OK ".length));
+  assert.equal(summary.expectedHash, ledger.evidence.sha256);
+  assert.equal(summary.unchanged, true);
+  assert.equal(summary.retry, "MATCH");
+  assert.deepEqual(summary.errors, [400, 400, 413]);
+  await assert.rejects(run("changed"), /EVIDENCE_FAILED/);
+  await assert.rejects(run("original", "real"), /EVIDENCE_FAILED/);
+});
 
 test("健康检查免令牌，明确区分本地样例和 Fabric 连接", async (t) => {
   const { request } = await start(t);

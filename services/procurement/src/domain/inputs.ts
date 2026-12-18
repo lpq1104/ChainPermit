@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { planHash } from "../generated/chainpermit.js";
 import { z } from "zod";
 import { AppError } from "../errors.js";
 
@@ -237,27 +237,5 @@ export function normalizePlan(input: PlanInput): PlanInput {
   };
 }
 
-// Contract-compatible digest seam; shared fixture parity is a mandatory test.
-// Do not replace this with the generic operation fingerprint.
-export function planDigest(p: PlanSnapshot): string {
-  return createHash("sha256")
-    .update(
-      JSON.stringify([
-        "CP_PLAN_V1",
-        p.schemaVersion,
-        p.taskId,
-        p.grantId,
-        p.quoteId,
-        p.quoteVersion,
-        p.supplierId,
-        p.productId,
-        p.quantity,
-        p.unitPrice,
-        p.amount,
-        p.deliveryDays,
-        p.warrantyMonths,
-      ]),
-      "utf8",
-    )
-    .digest("hex");
-}
+// Keep the public service entry point; the algorithm comes from shared.
+export const planDigest = planHash;

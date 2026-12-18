@@ -136,9 +136,36 @@ async function race(kind, inputs) {
   console.log('PASS', kind, inputs.length, 'proposals, one order', order.orderId, 'budgetUsed', s.amount);
 }
 
+async function duplicateRace() {
+  const [input] = await prepare('duplicate');
+  const results = await Promise.allSettled(Array.from({ length: 10 }, () => use(input)));
+  const invalid = results.filter(r => r.status === 'rejected');
+  for (const { reason } of invalid) {
+    if (!/MVCC_READ_CONFLICT/.test(reason.stderr)) throw reason;
+  }
+  // A proposal endorsed after the first commit may be a VALID, read-only replay.
+  assert.ok(invalid.length < results.length);
+  const original = await lookup(input);
+  const { execution, order } = original;
+  assert.equal(execution.payloadHash, cp.payloadHash(input));
+  assert.equal(execution.consumeTxId, order.createTxId);
+  assert.equal(execution.executionId, cp.executionId(person('agent'), input.requestId));
+  assert.equal(order.orderId, cp.orderId(execution.executionId));
+  await use(input);
+  assert.deepEqual(await lookup(input), original);
+  assert.equal((await grant(input.planSnapshot)).budgetUsed, input.amount);
+  for (const [type, id] of [['Execution', execution.executionId], ['Order', order.orderId]]) {
+    const { items } = await history(type, id);
+    assert.deepEqual(items.map(item => item.txId), [execution.consumeTxId]);
+  }
+  console.log('PASS duplicate', results.length, 'proposals, MVCC', invalid.length,
+    'one execution and order', order.orderId, 'budgetUsed', input.amount, 'txId', execution.consumeTxId);
+}
+
 async function main() {
   console.log('Run', run);
   await normal();
+  await duplicateRace();
   const [one] = await prepare('same');
   await race('same', Array.from({ length: 10 }, (_, i) => ({ ...one, requestId: one.requestId + '_' + i })));
   await race('budget', await prepare('budget', 3));

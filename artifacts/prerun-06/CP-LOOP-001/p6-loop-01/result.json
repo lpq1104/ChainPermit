@@ -1,0 +1,69 @@
+{
+  "caseId": "CP-LOOP-001",
+  "runId": "p6-loop-01",
+  "batchId": "prerun-06",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "6c9f836ef2ae78fe4c2cba7f33b6be1cd53775e707fbc994b02a68a23eeaa2b9",
+  "businessIds": {
+    "taskId": "p6-loop-01_task",
+    "grantId": "p6-loop-01_grant",
+    "planId": "p6-loop-01_plan",
+    "approvalId": "p6-loop-01_approval",
+    "requestId": "p6-loop-01_request",
+    "permitId": "p_c0160bc9c37bed854bac7245681393255b6c6c8be81e3037a7dc1472316f5c07",
+    "executionId": "e_63f94788947b98ce72eedfdc5a727156e51be3f37b8fa33675101e6cb78dbe59",
+    "orderId": "o_2f680bf21189e9008fedec9742dcb1714887d3cdee8fd93dc3b8b092d575ad96",
+    "confirmationId": "c_fb51495f322d6084191b7a490bd39152d2af30b4ca3d54884a08fb7ddb300561"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "e861f50f5a785bdfc761c41ac85caa8b20a99c3a5e03d249f88b7d08a9b3861d"
+  },
+  "txIds": {
+    "createGrant": "6da655e4415b3bed4c4745c3587312bb7777e4a7c4da427d3d0a1c11ee83997f",
+    "approve": "859834e6a2d07bb9bd13147bdaf50838c6d9509073cab7d9992d710e1c844a9e",
+    "issuePermit": "4177bf1dca6be4d2dd5c399d2766ed4fa92e52ff9dd2b26feb5657ed7686539b",
+    "consume": "e861f50f5a785bdfc761c41ac85caa8b20a99c3a5e03d249f88b7d08a9b3861d",
+    "confirm": "4001d8f20686e97d8f7b764dd86e0ab4815b9938e9b26b5f79a2193fc960e30c"
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 1,
+  "timing": {
+    "commitMs": 2086,
+    "e2eMs": 10599
+  },
+  "startedAt": "2026-12-16T10:19:29.375Z",
+  "finishedAt": "2026-12-16T10:19:39.974Z",
+  "passed": true,
+  "reason": "八步闭环通过：发证同permitId、消费VALID、重试同executionId且预算不增、确认VALID、审计五类齐全（30项断言）",
+  "notes": "预跑（formal=false），耗时按本机单轮采集，不作性能结论。",
+  "notApplicable": []
+}

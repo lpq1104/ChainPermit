@@ -1,0 +1,41 @@
+{
+  "health_procurement": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "service": "procurement",
+        "mode": "real",
+        "dependencies": {
+          "database": {
+            "status": "UP"
+          },
+          "fabric": {
+            "status": "UP"
+          }
+        }
+      }
+    }
+  },
+  "health_supplier": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "service": "supplier",
+        "mode": "real",
+        "dependencies": {
+          "sqlite": {
+            "status": "UP"
+          },
+          "orgS": {
+            "status": "UP"
+          }
+        }
+      },
+      "meta": {
+        "mode": "real"
+      }
+    }
+  }
+}

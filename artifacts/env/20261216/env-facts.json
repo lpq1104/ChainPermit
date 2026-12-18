@@ -1,0 +1,96 @@
+{
+  "capturedAt": "2026-12-16T17:00:00+08:00",
+  "capturedBy": "9号 zzy（测试）",
+  "purpose": "D3—5 第1步：核实并记录本机真实 Fabric 环境事实，供后续闭环与A组对照引用",
+  "host": {
+    "os": "Windows 11 + WSL2 Ubuntu-24.04",
+    "dockerDesktopVersion": "29.4.2",
+    "dockerSettings": {
+      "exposeDockerAPIOnTCP2375": true,
+      "containerdSnapshotter": false,
+      "daemonMinApiVersion": "1.24",
+      "peerDockerEndpoint": "tcp://host.docker.internal:2376（仓库 docker-api-proxy 转发）"
+    },
+    "nodeVersion": "v26.7.0（宿主）；链码容器内 Node v22.12.0"
+  },
+  "fabric": {
+    "peerOrdererTools": "2.5.14",
+    "caVersion": "1.5.22",
+    "nodeenv": "2.5",
+    "channel": "chainpermit",
+    "channelHeightAtCapture": 10,
+    "orderer": "单节点 etcdraft（不能演示排序高可用）",
+    "endorsementPolicy": "AND('OrgPMSP.peer','OrgSMSP.peer')"
+  },
+  "chaincode": {
+    "business": {
+      "name": "chainpermit",
+      "version": "1.1",
+      "sequence": 1,
+      "packageId": "chainpermit_1.1:947535b96efff630342a7d1bcd1d1225612b7fd0fbdac07c0b96d3fabe70b014",
+      "approvals": ["OrgAMSP", "OrgPMSP", "OrgSMSP"],
+      "commitTxId": "6eca67162abe72db8459e0ddb4385b2f4fb1489ff25dfdfd0f641e9df6af1189",
+      "commitStatus": "VALID at peer0.orgp.example.com:7051 与 peer0.orgs.example.com:9051"
+    },
+    "selfcheck": {
+      "name": "cpnetcheck",
+      "version": "1.0",
+      "sequence": 1,
+      "commitTxId": "62651bb65d1bc1d70a309d4c657bf0d1db8c5a404c1f78bd88af7f7901c3d390",
+      "commitStatus": "VALID at peer0.orgp.example.com:7051 与 peer0.orgs.example.com:9051"
+    }
+  },
+  "identities": {
+    "source": "80-verify-identity.sh 实跑（evidence/identity-whoami.json），与 network/identities/identity-map.json 逐字一致",
+    "orgp-supervisor": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+    "orgp-agent-01": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+    "orgs-supplier-01": "x509::/O=OrgS/OU=client/CN=orgs-supplier-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgs.example.com",
+    "orga-auditor": "x509::/O=OrgA/OU=client/CN=orga-auditor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orga.example.com"
+  },
+  "peers": {
+    "orgp": "peer0.orgp.example.com:7051（ops 9444，chaincode 7052）",
+    "orgs": "peer0.orgs.example.com:9051（ops 9445，chaincode 9052）",
+    "orga": "peer0.orga.example.com:11051（ops 9446，chaincode 11052）",
+    "orderer": "orderer.example.com:7050（ops 9443）"
+  },
+  "verification": {
+    "gatewayQuery": "network/verify：orgp supervisor WhoAmI 返回 OrgPMSP + cpRole=supervisor，gateway smoke OK",
+    "gatewayInvoke": "network/verify：orgp agent --invoke 双组织背书写入 gateway_smoke_<ts> 成功，gateway smoke OK",
+    "containers": "peer0.orgp/orgs/orga、orderer、三个 CA、cli、docker-api-proxy 均 Up"
+  },
+  "issuesFound": [
+    {
+      "id": "ENV-CRLF-001",
+      "severity": "medium",
+      "detail": "network/.env.example 在 Windows 检出后为 CRLF，直接 cp 为 .env 会让 05-bootstrap.sh 报 `$'\\r': command not found`；本次用 sed 去 CR 后通过",
+      "owner": "2号",
+      "suggestion": "在 .env.example 保持 LF 或 bootstrap 入口先做 dos2unix"
+    },
+    {
+      "id": "ENV-VERIFY-TIMEOUT-001",
+      "severity": "low",
+      "detail": "05-bootstrap.sh 内首次调用 80-verify-identity.sh 时链码容器未就绪，脚本失败；容器起来后重跑 80 全部通过",
+      "owner": "2号",
+      "suggestion": "在 80 前置等待 cpnetcheck 容器 ready，或 bootstrap 内加一次重试"
+    },
+    {
+      "id": "ENV-WSL-NODE-001",
+      "severity": "low",
+      "detail": "WSL Ubuntu 内无 node，Gateway 冒烟不能在 WSL 直接跑；按 README 改在 Windows 侧执行成功",
+      "owner": "9号/2号",
+      "suggestion": "README 已注明可在 Windows 侧运行，保持该路径即可"
+    }
+  ],
+  "notVerifiedYet": [
+    "采购/供应商/审计 HTTP 服务的 real 模式（需1/5/7号提供 OrgP/OrgS/OrgA 接入参数）",
+    "业务链码上的横业务闭环（CP-LOOP-001 第2—8步）",
+    "A组持久库与真实链的并列耗时"
+  ],
+  "reproduce": [
+    "docker version --format '{{.Server.Version}}'",
+    "wsl -d Ubuntu-24.04 -e bash -lc \"cd /mnt/d/区块链/network && bash scripts/05-bootstrap.sh\"",
+    "wsl -d Ubuntu-24.04 -e bash -lc \"cd /mnt/d/区块链/network && bash scripts/72-deploy-business.sh\"",
+    "wsl -d Ubuntu-24.04 -e bash -lc \"cd /mnt/d/区块链/network && set -a && . ./.env && set +a && . scripts/lib.sh && peer_as orgp lifecycle chaincode querycommitted -C chainpermit\"",
+    "cd network/verify && node gateway-smoke.mjs orgp agent --invoke"
+  ]
+}

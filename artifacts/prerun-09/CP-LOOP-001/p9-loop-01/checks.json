@@ -1,0 +1,152 @@
+[
+  {
+    "name": "procurement /health 200",
+    "ok": true,
+    "detail": "status=200 deps={\"database\":{\"status\":\"UP\"},\"fabric\":{\"status\":\"UP\"}}"
+  },
+  {
+    "name": "procurement real 模式",
+    "ok": true,
+    "detail": "mode=real"
+  },
+  {
+    "name": "supplier /health 200",
+    "ok": true,
+    "detail": "status=200 deps={\"sqlite\":{\"status\":\"UP\"},\"orgS\":{\"status\":\"UP\"}}"
+  },
+  {
+    "name": "supplier real 模式",
+    "ok": true,
+    "detail": "mode=real"
+  },
+  {
+    "name": "audit /health 200",
+    "ok": true,
+    "detail": "status=200 deps={\"fabric\":{\"status\":\"UP\"}}"
+  },
+  {
+    "name": "audit real 模式",
+    "ok": true,
+    "detail": "mode=real"
+  },
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"6970ffce05eda9d8dc3c50f0f1b10c0731aaf8256e837bfb424712c3d21e905b\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "Grant budgetUsed=0",
+    "ok": true,
+    "detail": "budgetUsed=0"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=undefined"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"9d4d99687ad0c428fecdbe005f866df55934dfb001e30460521a771078679b50\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "审批快照与方案一致",
+    "ok": true,
+    "detail": "approvalHash=443ec94463e67ef4967e78c85af7f57153d91b466b51d5ae56492cecd68f5303"
+  },
+  {
+    "name": "发证1 200/VALID",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "发证2 返回同 permitId",
+    "ok": true,
+    "detail": "permit1=p_b6d1536c6ea052c8ca59b560a665a6786c44bf2eedac16d1df23bec270d06b30 permit2=p_b6d1536c6ea052c8ca59b560a665a6786c44bf2eedac16d1df23bec270d06b30"
+  },
+  {
+    "name": "凭证仍 Active",
+    "ok": true,
+    "detail": "status=Active"
+  },
+  {
+    "name": "消费 200",
+    "ok": true,
+    "detail": "status=200 code=undefined"
+  },
+  {
+    "name": "消费交易 VALID",
+    "ok": true,
+    "detail": "transaction={\"txId\":\"8ad52bb27f9aefcbcd284bfb1c2d71b939783ee63c915bbda39e861dc9876255\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "Grant budgetUsed=190000",
+    "ok": true,
+    "detail": "budgetUsed=190000"
+  },
+  {
+    "name": "订单 PendingSupplier",
+    "ok": true,
+    "detail": "orderStatus=PendingSupplier"
+  },
+  {
+    "name": "凭证 Consumed",
+    "ok": true,
+    "detail": "permitStatus=Consumed"
+  },
+  {
+    "name": "重试返回同 executionId",
+    "ok": true,
+    "detail": "replay=e_cc86e43bb136ddd55634e8a18e7e1ed77fb332757170144b479ef03fc807d646"
+  },
+  {
+    "name": "重试返回同 orderId",
+    "ok": true,
+    "detail": "replayOrder=o_f2a1020a59a3fd307784183f0bdf4c90e43b00ab04b219025589ace7a0776431"
+  },
+  {
+    "name": "重试不增加预算",
+    "ok": true,
+    "detail": "budgetUsed=190000"
+  },
+  {
+    "name": "确认 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"507d4b784f96d195855f73a1f67f6186b6f21a96ec2c0e2d39278624fde6fc0d\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "订单 Confirmed",
+    "ok": true,
+    "detail": "orderStatus=Confirmed"
+  },
+  {
+    "name": "确认含 supplierIdentity/confirmTxId",
+    "ok": true,
+    "detail": "confirmation={\"confirmationId\":\"c_d9c43470eb858df5c18f458b15b29f3ba016f295a1181dd75d8151223b0136e9\",\"supplierIdentity\":\"x509::/O=OrgS/OU=client/CN=orgs-supplier-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgs.example.com\",\"confirmTxId\":\"507d4b784f96d195855f73a1f67f6186b6f21a96ec2c0e2d39278624fde6fc0d\"}"
+  },
+  {
+    "name": "审计 200",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "审计来源为 OrgA",
+    "ok": true,
+    "detail": "source={\"org\":\"OrgA\",\"peerAlias\":\"peer0.orga.example.com\",\"checkedAt\":\"2026-12-17T09:07:26.187Z\"}"
+  },
+  {
+    "name": "五类历史齐全",
+    "ok": true,
+    "detail": "kinds=Grant,Approval,Permit,Execution,Order"
+  },
+  {
+    "name": "missing 为空",
+    "ok": true,
+    "detail": "missing=[]"
+  }
+]
