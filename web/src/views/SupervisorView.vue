@@ -12,7 +12,7 @@ import StatusBadge from '../components/StatusBadge.vue'
 import {
   clearPendingWrite, clearSession, confirmRun, discardAttempt, isUnconfirmedAttempt, recordAttemptOperation,
   restoreIds, saveApproval, saveAttempt, saveExecution, saveGrant, saveOrder, savePlan, saveTask, session,
-  setPendingWrite, updatePendingWrite, type PendingWriteKind,
+  setPendingWrite, updatePendingWrite, type PendingWrite, type PendingWriteKind,
 } from '../stores/session'
 
 // 共享 fixture（shared/fixtures/procurement-v1.json）的 Task 默认值，用于 mock 演示。
@@ -464,11 +464,17 @@ function isRevokeKind(kind: WriteKind): kind is 'grant_revoke' | 'permit_revoke'
   return kind === 'grant_revoke' || kind === 'permit_revoke'
 }
 
-/** 撤销 INVALID 人工重试资格：必须是同一条待查记录、已完成回读且对象仍为 Active（retryAllowed 非 false）。 */
+/** 人工重试资格：创建/审批/发证在回读完成后即可；撤销必须在本页回读到原对象仍为 Active（正向 true）。 */
+function canRetryWrite(w: PendingWrite | null | undefined): boolean {
+  if (!w || w.status !== 'invalid' || w.readbackOk !== true) return false
+  if (isRevokeKind(w.kind)) return w.retryAllowed === true
+  return w.retryAllowed !== false
+}
+
+/** 撤销 INVALID 人工重试资格：必须是同一条待查记录、已完成回读且对象仍为 Active（retryAllowed 为 true）。 */
 function canRetryRevoke(kind: 'grant_revoke' | 'permit_revoke', key: string): boolean {
   const w = session.write
-  return !!w && w.kind === kind && w.key === key && w.status === 'invalid'
-    && w.readbackOk === true && w.retryAllowed !== false
+  return !!w && w.kind === kind && w.key === key && canRetryWrite(w)
 }
 
 function writeErrorOf(kind: WriteKind) {
@@ -983,8 +989,7 @@ async function sendWrite(kind: WriteKind, key: string, params: Record<string, un
   if (writeBusy.value) return
   const existing = session.write
   if (existing) {
-    const allowed = retry && existing.kind === kind && existing.key === key
-      && existing.status === 'invalid' && existing.readbackOk === true && existing.retryAllowed !== false
+    const allowed = retry && existing.kind === kind && existing.key === key && canRetryWrite(existing)
     if (!allowed) {
       setWriteError(kind, `存在待查写操作（${writeKindLabel(existing.kind)}：${existing.key}），请先查询确认或按原参数重试；待查期间已拦截重复写入`)
       return
@@ -1070,6 +1075,8 @@ async function resolvePendingWrite() {
   const w = session.write
   if (!w) return
   revokeRetryConfirm.value = null
+  // 刷新或重新回读从零开始核对：撤销必须先清除旧重试许可，等本页回读到 Active 后才重新开放。
+  if (isRevokeKind(w.kind)) updatePendingWrite({ retryAllowed: false })
   writeBusy.value = true
   writeNotice.value = ''
   const kind = w.kind
@@ -1154,7 +1161,7 @@ async function resolvePendingWrite() {
 
 function onRetryWrite() {
   const w = session.write
-  if (!w || w.status !== 'invalid' || !w.readbackOk || w.retryAllowed === false || writeBusy.value) return
+  if (!w || !canRetryWrite(w) || writeBusy.value) return
   // 撤销重试必须先按待查记录重新确认目标，不能直接重发 POST。
   if (isRevokeKind(w.kind)) {
     revokeRetryConfirm.value = { kind: w.kind, key: w.key }
@@ -1986,10 +1993,10 @@ onUnmounted(() => {
         v-if="pendingWrite.status === 'invalid'"
         type="button"
         class="btn btn-primary"
-        :disabled="writeBusy || !pendingWrite.readbackOk || pendingWrite.retryAllowed === false || !!revokeRetryConfirm"
+        :disabled="writeBusy || !canRetryWrite(pendingWrite) || !!revokeRetryConfirm"
         @click="onRetryWrite"
       >按原参数重试</button>
-      <span v-if="pendingWrite.status === 'invalid' && pendingWrite.retryAllowed === false" class="hint-inline">当前不可重试，可放弃本次尝试</span>
+      <span v-if="pendingWrite.status === 'invalid' && pendingWrite.readbackOk && !canRetryWrite(pendingWrite)" class="hint-inline">当前不可重试，可放弃本次尝试</span>
       <button
         v-if="pendingWrite.status === 'invalid'"
         type="button"

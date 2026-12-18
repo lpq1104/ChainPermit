@@ -40,6 +40,7 @@ const clickBtn = (label) => ev(`(() => { const b = [...document.querySelectorAll
 const buttonDisabled = (label) => ev(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); return !b || b.disabled })()`)
 const confirmText = () => ev(`document.querySelector('.confirm-box')?.innerText ?? ''`)
 const stored = () => ev(`(() => { const raw = localStorage.getItem('chainpermit.supervisor.session.v1'); return raw ? JSON.parse(raw) : null })()`)
+const seedWrite = (write) => ev(`(() => { const key = 'chainpermit.supervisor.session.v1'; const raw = localStorage.getItem(key); const s = raw ? JSON.parse(raw) : {}; s.write = ${JSON.stringify(write)}; localStorage.setItem(key, JSON.stringify(s)); })()`)
 const mounted = () => waitFor(() => ev(`!!document.querySelector('input[name="runTaskId"]')`), { label: '主管页挂载' })
 const grantCardText = () => ev(`(() => { const c = [...document.querySelectorAll('.card')].find((x) => x.querySelector('h2')?.textContent?.includes('创建 / 查询 Grant')); return c?.innerText ?? '' })()`)
 const grantStatus = () => ev(`(() => { const h = [...document.querySelectorAll('h3')].find((x) => x.textContent.trim() === 'Grant 信息'); return h?.parentElement?.querySelector('.badge')?.textContent?.trim() ?? '' })()`)
@@ -216,6 +217,37 @@ try {
   await waitFor(async () => (await stored())?.write === null && !(await ev(`!!document.querySelector('.banner-pending')`)), { timeout: 8000, label: '放弃 Grant INVALID 尝试' })
   report.check('放弃尝试不新增 POST 且保留已回读 Revoked', postCount(grantRevokePath) === grantPostsBeforeDiscard && (await grantStatus()) === 'Revoked')
 
+  // ---- 4b. Grant 旧待查记录刷新恢复：先清旧重试许可；Operation 暂不可核对时重试禁用且零 POST ----
+  sharedState.grant = { ...sharedState.grant, status: 'Active' }
+  const grantLegacyOp = 'op_revoke_grant_legacy'
+  await seedWrite({
+    kind: 'grant_revoke', key: GRANT_ID, params: {}, operationId: grantLegacyOp,
+    status: 'invalid', validationCode: 'MVCC_READ_CONFLICT', readbackOk: true, retryAllowed: true,
+  })
+  const grantPostsBeforeLegacyReload = postCount(grantRevokePath)
+  await cdp.send('Page.reload', { ignoreCache: true })
+  await mounted()
+  await waitFor(() => ev(`document.body.innerText.includes(${JSON.stringify(grantLegacyOp)}) && document.body.innerText.includes('当前未查到')`), { timeout: 10000, label: 'Grant 旧记录恢复遇到 Operation 未查到' })
+  const grantLegacyStored = await stored()
+  report.check('Grant 刷新恢复清除旧重试许可', grantLegacyStored?.write?.operationId === grantLegacyOp && grantLegacyStored?.write?.readbackOk === true && grantLegacyStored?.write?.retryAllowed === false && await buttonDisabled('按原参数重试'), JSON.stringify(grantLegacyStored?.write))
+  report.check('Grant 旧记录恢复未核对前零新增 POST', postCount(grantRevokePath) === grantPostsBeforeLegacyReload, `POST=${postCount(grantRevokePath)}`)
+
+  sharedState.setOperation(grantLegacyOp, {
+    status: 'INVALID', resourceType: 'Grant', resourceId: GRANT_ID, validationCode: 'MVCC_READ_CONFLICT',
+  })
+  report.check('Grant 旧记录回读按钮可用', (await clickBtn('回读业务对象')) === 'OK')
+  await waitFor(async () => {
+    const w = (await stored())?.write
+    return w?.readbackOk === true && w?.retryAllowed === true
+  }, { timeout: 10000, label: 'Grant 旧记录本页回读 Active 完成' })
+  report.check('Grant 旧记录本页回读 Active 后才开放重试', (await grantStatus()) === 'Active' && !(await buttonDisabled('按原参数重试')))
+  report.check('Grant 旧记录按原参数重试只打开确认框', (await clickBtn('按原参数重试')) === 'OK')
+  await waitFor(async () => (await confirmText()).includes(GRANT_ID), { timeout: 5000, label: 'Grant 旧记录重试确认框' })
+  report.check('Grant 旧记录确认框展示期间不新增 POST', postCount(grantRevokePath) === grantPostsBeforeLegacyReload, `POST=${postCount(grantRevokePath)}`)
+  report.check('Grant 旧记录确认重试撤销按钮可用', (await clickBtn('确认重试撤销')) === 'OK')
+  await waitFor(async () => (await grantStatus()) === 'Revoked' && !(await ev(`!!document.querySelector('.banner-pending')`)), { timeout: 10000, label: 'Grant 旧记录确认后重试成功' })
+  report.check('Grant 旧记录确认后仅新增一次 POST', postCount(grantRevokePath) === grantPostsBeforeLegacyReload + 1 && (await stored())?.write === null)
+
   // ---- 5. 准备 Approval 与未消费 Active Permit ----
   sharedState.grant = { ...sharedState.grant, status: 'Active' }
   sharedState.plan.status = 'PendingApproval'
@@ -346,6 +378,37 @@ try {
   const permitRetryPost = lastPost(permitRevokePath)
   report.check('Permit 人工重试只新增一次 POST 并复用原请求体', postCount(permitRevokePath) === 4 && permitRetryPost?.body === permitInvalidPost?.body && permitRetryPost?.body === '{}', `POST=${postCount(permitRevokePath)} body=${permitRetryPost?.body}`)
   report.check('Permit 重试成功后清除待查记录', (await stored())?.write === null && await buttonDisabled('撤销 Permit'))
+
+  // ---- 8b. Permit 旧待查记录刷新恢复：先清旧重试许可；Operation 暂不可核对时重试禁用且零 POST ----
+  sharedState.permit = { ...sharedState.permit, status: 'Active', executionId: '' }
+  const permitLegacyOp = 'op_revoke_permit_legacy'
+  await seedWrite({
+    kind: 'permit_revoke', key: permitId, params: {}, operationId: permitLegacyOp,
+    status: 'invalid', validationCode: 'MVCC_READ_CONFLICT', readbackOk: true, retryAllowed: true,
+  })
+  const permitPostsBeforeLegacyReload = postCount(permitRevokePath)
+  await cdp.send('Page.reload', { ignoreCache: true })
+  await mounted()
+  await waitFor(() => ev(`document.body.innerText.includes(${JSON.stringify(permitLegacyOp)}) && document.body.innerText.includes('当前未查到')`), { timeout: 10000, label: 'Permit 旧记录恢复遇到 Operation 未查到' })
+  const permitLegacyStored = await stored()
+  report.check('Permit 刷新恢复清除旧重试许可', permitLegacyStored?.write?.operationId === permitLegacyOp && permitLegacyStored?.write?.readbackOk === true && permitLegacyStored?.write?.retryAllowed === false && await buttonDisabled('按原参数重试'), JSON.stringify(permitLegacyStored?.write))
+  report.check('Permit 旧记录恢复未核对前零新增 POST', postCount(permitRevokePath) === permitPostsBeforeLegacyReload, `POST=${postCount(permitRevokePath)}`)
+
+  sharedState.setOperation(permitLegacyOp, {
+    status: 'INVALID', resourceType: 'Permit', resourceId: permitId, validationCode: 'MVCC_READ_CONFLICT',
+  })
+  report.check('Permit 旧记录回读按钮可用', (await clickBtn('回读业务对象')) === 'OK')
+  await waitFor(async () => {
+    const w = (await stored())?.write
+    return w?.readbackOk === true && w?.retryAllowed === true
+  }, { timeout: 10000, label: 'Permit 旧记录本页回读 Active 完成' })
+  report.check('Permit 旧记录本页回读 Active 后才开放重试', (await permitStatus()) === 'Active' && !(await buttonDisabled('按原参数重试')))
+  report.check('Permit 旧记录按原参数重试只打开确认框', (await clickBtn('按原参数重试')) === 'OK')
+  await waitFor(async () => (await confirmText()).includes(permitId), { timeout: 5000, label: 'Permit 旧记录重试确认框' })
+  report.check('Permit 旧记录确认框展示期间不新增 POST', postCount(permitRevokePath) === permitPostsBeforeLegacyReload, `POST=${postCount(permitRevokePath)}`)
+  report.check('Permit 旧记录确认重试撤销按钮可用', (await clickBtn('确认重试撤销')) === 'OK')
+  await waitFor(async () => (await permitStatus()) === 'Revoked' && !(await ev(`!!document.querySelector('.banner-pending')`)), { timeout: 10000, label: 'Permit 旧记录确认后重试成功' })
+  report.check('Permit 旧记录确认后仅新增一次 POST', postCount(permitRevokePath) === permitPostsBeforeLegacyReload + 1 && (await stored())?.write === null)
 
   // ---- 9. Permit 错误反馈：Consumed 撤销返回 409 INVALID_STATE，不保留待查、不伪装成功 ----
   await resetPermitActive(permitId)
