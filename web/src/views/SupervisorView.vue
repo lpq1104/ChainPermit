@@ -147,6 +147,15 @@ function txFromError(err: ApiError): TxView {
   }
 }
 
+/** 待查/未确认时交易栏只显示 UNKNOWN，不把原始响应中未核实的 VALID/验证码展示为已确认。 */
+function pendingTxFromError(err: ApiError): TxView {
+  return {
+    mock: USE_MOCK && !err.transaction?.status,
+    status: 'UNKNOWN',
+    txId: err.transaction?.txId,
+  }
+}
+
 function followRunExecution(next?: string) {
   const id = next ?? ''
   if (id === followedExecutionId) return
@@ -415,6 +424,11 @@ function onOpenRunPlan() {
 
 const pendingWrite = computed(() => session.write)
 const hasPendingWrite = computed(() => !!session.write)
+const permitQueryBlocked = computed(() => {
+  const w = session.write
+  if (!w || w.kind !== 'permit') return false
+  return w.key === (approval.value?.approvalId || approvalIdInput.value.trim())
+})
 
 function writeErrorOf(kind: 'grant' | 'approval' | 'permit') {
   return kind === 'grant' ? grantError.value : kind === 'approval' ? approvalError.value : permitError.value
@@ -593,6 +607,12 @@ async function loadPermitByApproval(approvalId: string, manual = true) {
     permitError.value = 'INVALID_ARGUMENT：approvalId 需为 1—96 位 ASCII 字母数字、下划线或短横线'
     return
   }
+  // 同一审批存在发证待查时，由待查路径独占 Permit 结果；普通查询不得绕过 Operation 资源核对展示凭证。
+  const pending = session.write
+  if (pending?.kind === 'permit' && pending.key === id) {
+    if (manual) permitError.value = '该审批的发证结果待查：请先查询原 Operation 并回读，待查期间不单独展示 Permit 结果'
+    return
+  }
   const seq = ++permitSeq
   if (manual) {
     permitBusy.value = true
@@ -734,7 +754,8 @@ function classifyWriteFailure(err: ApiError): WriteFailure {
     || err.code === 'NETWORK_ERROR' || err.httpStatus === 0) return 'pending'
   if (err.httpStatus === 409 && err.code === 'COMMIT_INVALID'
     && (txStatus === undefined || txStatus === 'INVALID')) return 'invalid'
-  if (txStatus === 'VALID') return 'unknown'
+  // 任何带交易字段的响应都必须符合上面的 INVALID 组合；其余组合（含未知交易状态）一律保留待查。
+  if (err.transaction !== undefined) return 'unknown'
   if (err.httpStatus === 503 && err.code === 'DEPENDENCY_UNAVAILABLE') return 'definite'
   if (DEFINITE_CLIENT_FAILURES[err.httpStatus]?.includes(err.code)) return 'definite'
   return 'unknown'
@@ -812,7 +833,7 @@ async function sendWrite(kind: 'grant' | 'approval' | 'permit', key: string, par
     const failure = classifyWriteFailure(err)
     if (failure === 'pending') {
       updatePendingWrite({ operationId: opId, txId: err.transaction?.txId, status: 'pending' })
-      if (err.transaction) setWriteTx(kind, txFromError(err))
+      if (err.transaction) setWriteTx(kind, pendingTxFromError(err))
       writeNotice.value = opId
         ? `结果待查：已保留原 operationId ${opId}，刷新后用主管会话查询原 Operation，再回读业务对象；不自动重发。`
         : '结果待查且未返回 operationId：保留原编号与原参数，刷新后只做只读回读，不自动重发。'
@@ -833,7 +854,7 @@ async function sendWrite(kind: 'grant' | 'approval' | 'permit', key: string, par
     } else {
       // 状态码、错误码或交易状态互相矛盾/不在契约内：不能证明未生效，保留原编号与原参数等待核对。
       updatePendingWrite({ operationId: opId, txId: err.transaction?.txId, status: 'pending' })
-      if (err.transaction) setWriteTx(kind, txFromError(err))
+      if (err.transaction) setWriteTx(kind, pendingTxFromError(err))
       writeNotice.value = opId
         ? `响应无法确认本次写入未生效：保留原 operationId ${opId} 与原参数，刷新后只做只读核对，不自动重发。`
         : '响应无法确认本次写入未生效：保留原业务编号与原参数，刷新后只做只读核对，不自动重发。'
@@ -1834,7 +1855,7 @@ onUnmounted(() => {
       <form class="form-row" @submit.prevent="onIssuePermit">
         <span class="hint-inline">显式发证使用上方已加载的 approvalId：<span class="mono">{{ approval?.approvalId || '（请先加载审批）' }}</span></span>
         <button type="submit" class="btn btn-primary" :disabled="writeBusy || hasPendingWrite || !approval">显式发证</button>
-        <button type="button" class="btn" :disabled="permitBusy || writeBusy" @click="onQueryPermit">查询凭证（只读 GET）</button>
+        <button type="button" class="btn" :disabled="permitBusy || writeBusy || permitQueryBlocked" @click="onQueryPermit">查询凭证（只读 GET）</button>
       </form>
       <p v-if="permitError" class="banner banner-error" role="alert">{{ permitError }}</p>
       <div v-if="permit" class="section-block">

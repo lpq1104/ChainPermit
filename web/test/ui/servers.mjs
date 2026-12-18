@@ -378,7 +378,12 @@ export function startSupervisorDouble(port, state = createSupervisorDoubleState(
   const nextWrite = (res, origin, kind, key, body) => {
     const plan = state.queues[kind].shift() ?? { status: 200 }
     const resourceType = kind === 'grant' ? 'Grant' : kind === 'approval' ? 'Approval' : 'Permit'
-    if (plan.status === 503) return fail(res, 503, 'DEPENDENCY_UNAVAILABLE', '替身依赖暂不可用', origin)
+    if (plan.status === 503) {
+      return fail(res, 503, 'DEPENDENCY_UNAVAILABLE', '替身依赖暂不可用', origin, {
+        ...(plan.operationId ? { operationId: plan.operationId } : {}),
+        ...(plan.transaction ? { transaction: plan.transaction } : {}),
+      })
+    }
     if (plan.status === 202) {
       const operationId = plan.operationId ?? `op_${kind}_${key}`
       state.setOperation(operationId, {
@@ -426,8 +431,12 @@ export function startSupervisorDouble(port, state = createSupervisorDoubleState(
         meta: { mode: 'real' },
       }, origin)
     }
-    if (plan.status === 400) return fail(res, 400, plan.code ?? 'INVALID_ARGUMENT', plan.message ?? '请求字段不符合契约', origin)
-    if (plan.status === 409) return fail(res, 409, plan.code ?? 'IDEMPOTENCY_CONFLICT', plan.message ?? '编号冲突', origin)
+    const failureExtras = {
+      ...(plan.operationId ? { operationId: plan.operationId } : {}),
+      ...(plan.transaction ? { transaction: plan.transaction } : {}),
+    }
+    if (plan.status === 400) return fail(res, 400, plan.code ?? 'INVALID_ARGUMENT', plan.message ?? '请求字段不符合契约', origin, failureExtras)
+    if (plan.status === 409) return fail(res, 409, plan.code ?? 'IDEMPOTENCY_CONFLICT', plan.message ?? '编号冲突', origin, failureExtras)
     if (kind === 'grant') {
       const grant = {
         ...body, schemaVersion: 1, principalId: 'x509::CN=orgp-supervisor',

@@ -35,6 +35,7 @@ const bodyText = () => ev('document.body.innerText')
 const setInput = (name, value) => ev(`(() => { const el = document.querySelector('input[name="${name}"]'); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('input', { bubbles: true })); return el.value })()`)
 const clickBtn = (label) => ev(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); if (!b) return 'MISSING'; if (b.disabled) return 'DISABLED'; b.click(); return 'OK' })()`)
 const buttonDisabled = (label) => ev(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); return !b || b.disabled })()`)
+const approvalTxText = () => ev(`(() => { const card = [...document.querySelectorAll('.card')].find((c) => c.querySelector('h2')?.textContent?.includes('人工审批与显式发证')); return card?.querySelector('.tx-box')?.innerText ?? '' })()`)
 const stored = () => ev(`(() => { const raw = localStorage.getItem('chainpermit.supervisor.session.v1'); return raw ? JSON.parse(raw) : null })()`)
 const mounted = () => waitFor(() => ev(`!!document.querySelector('input[name="runTaskId"]')`), { label: '主管页挂载' })
 const postCount = (path) => sharedState.posts.filter((p) => p.path === path).length
@@ -169,6 +170,14 @@ try {
   const mismatchText = await bodyText()
   const mismatchStored = await stored()
   report.check('发证 resourceId 不一致保留待查且不展示凭证成功', mismatchStored?.write?.operationId === 'op_permit_mismatch' && mismatchStored?.write?.status === 'pending' && !mismatchText.includes('凭证结果（Permit）') && postCount('/api/v1/approvals/appr_permit_01/permit') === permitPostsBeforeMismatch, JSON.stringify(mismatchStored?.write))
+  // 刷新时 Plan 已带 permitId：普通 Plan/Approval 恢复不得绕过发证待查展示 Permit
+  const postsBeforePermitReload = sharedState.posts.length
+  await cdp.send('Page.reload', { ignoreCache: true })
+  await mounted()
+  await waitFor(() => ev(`!!document.querySelector('.banner-pending') && document.body.innerText.includes('permit_other_9999') && document.body.innerText.includes(${JSON.stringify(actualPermitId)}) && document.body.innerText.includes('不一致')`), { timeout: 12000, label: '刷新后发证资源不一致保留待查' })
+  const reloadMismatchText = await bodyText()
+  const reloadMismatchStored = await stored()
+  report.check('刷新后发证待查不被普通 Permit 查询绕过', reloadMismatchStored?.write?.operationId === 'op_permit_mismatch' && reloadMismatchStored?.write?.status === 'pending' && !reloadMismatchText.includes('凭证结果（Permit）') && sharedState.posts.length === postsBeforePermitReload, JSON.stringify({ stored: reloadMismatchStored?.write, posts: sharedState.posts.length - postsBeforePermitReload }))
   sharedState.setOperation('op_permit_mismatch', { resourceId: actualPermitId })
   report.check('修正 resourceId 后可再次查询原 Operation', (await clickBtn('查询原 Operation 并回读')) === 'OK')
   await waitFor(() => ev(`document.body.innerText.includes('凭证结果（Permit）') && !document.querySelector('.banner-pending')`), { timeout: 10000, label: '发证资源匹配后回读' })
@@ -195,6 +204,8 @@ try {
   await waitFor(() => ev(`document.body.innerText.includes('op_appr_conflict') && document.body.innerText.includes('无法确认')`), { timeout: 10000, label: '500 + COMMIT_INVALID 保留待查' })
   const conflictStored = await stored()
   report.check('500 + COMMIT_INVALID 不按 INVALID 解锁', conflictStored?.write?.operationId === 'op_appr_conflict' && conflictStored?.write?.status === 'pending' && conflictStored?.write?.readbackOk !== true && await buttonDisabled('按原参数重试'), JSON.stringify(conflictStored?.write))
+  const conflictTxText = await approvalTxText()
+  report.check('矛盾响应交易栏显示 UNKNOWN 而非未核实 VALID', conflictTxText.includes('UNKNOWN') && !conflictTxText.includes('VALID'), conflictTxText)
   report.check('500 + COMMIT_INVALID 不新增 POST', postCount('/api/v1/approvals') === conflictPostsBefore + 1, `POST=${postCount('/api/v1/approvals')}`)
 
   // 矛盾封套后仍可按原 Operation 恢复
@@ -221,6 +232,67 @@ try {
   await waitFor(() => ev(`document.body.innerText.includes('op_appr_conflict_02') && document.body.innerText.includes('无法确认')`), { timeout: 10000, label: '409 COMMIT_INVALID + VALID 保留待查' })
   const conflictTxStored = await stored()
   report.check('409 COMMIT_INVALID + VALID 不按 INVALID 解锁', conflictTxStored?.write?.operationId === 'op_appr_conflict_02' && conflictTxStored?.write?.status === 'pending' && conflictTxStored?.write?.readbackOk !== true && await buttonDisabled('按原参数重试'), JSON.stringify(conflictTxStored?.write))
+  const conflictTxText2 = await approvalTxText()
+  report.check('409 COMMIT_INVALID + VALID 交易栏显示 UNKNOWN', conflictTxText2.includes('UNKNOWN') && !conflictTxText2.includes('VALID'), conflictTxText2)
+
+  // 恢复场景 5，继续验证带交易状态的 503 与未知交易状态
+  sharedState.setOperation('op_appr_conflict_02', {
+    status: 'VALID', resourceType: 'Approval', resourceId: 'appr_conflict_02', txId: 'e'.repeat(64), validationCode: 'VALID',
+  })
+  sharedState.markApproval('appr_conflict_02')
+  report.check('交易状态冲突后查询原 Operation 按钮可用', (await clickBtn('查询原 Operation 并回读')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('appr_conflict_02') && document.body.innerText.includes('审批结果（Approval）') && !document.querySelector('.banner-pending')`), { timeout: 10000, label: '交易状态冲突后恢复 VALID' })
+  report.check('交易状态冲突后 VALID 回读清除待查', (await stored())?.write === null)
+
+  // ---- 6. 503 + DEPENDENCY_UNAVAILABLE 但带 transaction.status=INVALID：保留待查 ----
+  sharedState.plan.status = 'PendingApproval'
+  delete sharedState.plan.approvalId
+  delete sharedState.plan.permitId
+  sharedState.approval = null
+  sharedState.permit = null
+  sharedState.execution = null
+  sharedState.order = null
+  sharedState.runStatus = 'WaitingApproval'
+  await clickBtn('查询方案')
+  await waitFor(() => ev(`document.body.innerText.includes('PendingApproval')`), { timeout: 8000, label: 'Plan 为 503 矛盾场景重置' })
+  await setInput('approvalId', 'appr_conflict_03')
+  sharedState.queues.approval.push({
+    status: 503, code: 'DEPENDENCY_UNAVAILABLE', operationId: 'op_appr_conflict_03',
+    transaction: { txId: 'f'.repeat(64), status: 'INVALID', validationCode: 'MVCC_READ_CONFLICT' },
+  })
+  report.check('503 矛盾场景提交按钮可用', (await clickBtn('提交审批')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('op_appr_conflict_03') && document.body.innerText.includes('无法确认')`), { timeout: 10000, label: '503 + INVALID 保留待查' })
+  const conflict503Stored = await stored()
+  report.check('503 + DEPENDENCY_UNAVAILABLE + INVALID 不解除待查', conflict503Stored?.write?.operationId === 'op_appr_conflict_03' && conflict503Stored?.write?.status === 'pending' && conflict503Stored?.write?.readbackOk !== true && await buttonDisabled('按原参数重试'), JSON.stringify(conflict503Stored?.write))
+  const conflict503TxText = await approvalTxText()
+  report.check('503 矛盾响应交易栏显示 UNKNOWN', conflict503TxText.includes('UNKNOWN') && !conflict503TxText.includes('VALID'), conflict503TxText)
+
+  // 恢复场景 6
+  sharedState.setOperation('op_appr_conflict_03', {
+    status: 'VALID', resourceType: 'Approval', resourceId: 'appr_conflict_03', txId: '1'.repeat(64), validationCode: 'VALID',
+  })
+  sharedState.markApproval('appr_conflict_03')
+  report.check('503 矛盾后查询原 Operation 按钮可用', (await clickBtn('查询原 Operation 并回读')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('appr_conflict_03') && document.body.innerText.includes('审批结果（Approval）') && !document.querySelector('.banner-pending')`), { timeout: 10000, label: '503 矛盾后恢复 VALID' })
+  report.check('503 矛盾后 VALID 回读清除待查', (await stored())?.write === null)
+
+  // ---- 7. 白名单错误带未知交易状态：保留待查 ----
+  sharedState.plan.status = 'PendingApproval'
+  delete sharedState.plan.approvalId
+  sharedState.approval = null
+  await clickBtn('查询方案')
+  await waitFor(() => ev(`document.body.innerText.includes('PendingApproval')`), { timeout: 8000, label: 'Plan 为未知交易状态重置' })
+  await setInput('approvalId', 'appr_conflict_04')
+  sharedState.queues.approval.push({
+    status: 400, code: 'INVALID_ARGUMENT', operationId: 'op_appr_conflict_04', message: '未知交易状态',
+    transaction: { txId: '2'.repeat(64), status: 'BOGUS' },
+  })
+  report.check('未知交易状态场景提交按钮可用', (await clickBtn('提交审批')) === 'OK')
+  await waitFor(() => ev(`document.body.innerText.includes('op_appr_conflict_04') && document.body.innerText.includes('无法确认')`), { timeout: 10000, label: '400 + 未知交易状态保留待查' })
+  const conflictUnknownStored = await stored()
+  report.check('白名单错误带未知交易状态不解除待查', conflictUnknownStored?.write?.operationId === 'op_appr_conflict_04' && conflictUnknownStored?.write?.status === 'pending' && conflictUnknownStored?.write?.readbackOk !== true && await buttonDisabled('按原参数重试'), JSON.stringify(conflictUnknownStored?.write))
+  const conflictUnknownTxText = await approvalTxText()
+  report.check('未知交易状态响应交易栏显示 UNKNOWN', conflictUnknownTxText.includes('UNKNOWN') && !conflictUnknownTxText.includes('BOGUS'), conflictUnknownTxText)
 
   report.check('所有采购请求携带主管会话令牌', sharedState.posts.every((p) => p.authorization === `Bearer ${TEST_TOKENS.supervisor}`) && sharedState.gets.every((g) => g.authorization === `Bearer ${TEST_TOKENS.supervisor}`))
   report.check('无 JS 异常', exceptions.length === 0, exceptions.join(' | '))
