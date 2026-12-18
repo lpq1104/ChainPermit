@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { Ledger, who, client, cp, grant, approval, issue, query, fixture } = require('./ledger.cjs');
+const { Ledger, who, client, cp, grant, approval, issue, query, consumption, fixture } = require('./ledger.cjs');
 const { authenticate } = require('../dist/context');
 const { ChainPermit, transactions } = require('../dist');
 const grantKey = { grantId: grant.grantId };
@@ -147,14 +147,65 @@ test('immutable input replay never resets links or revoked status', async () => 
   await assert.rejects(l.call('IssuePermit', { ...issue, permitId: 'p_other' }), invalid);
 });
 
-test('member 4 mock consumed state and budget preserved across retries', async () => {
+test('after consumption and grant revocation, every original request replays without another write', async () => {
   const l = new Ledger();
-  await l.consumed();
+  const { orderId } = await l.consumed();
+  const { execution, order } = await l.call('QueryExecution', { requestId: consumption.requestId }, 'agent');
+  const permit = await l.call('QueryPermit', query);
+  const linked = await l.call('QueryApproval', issue);
+  assert.equal(permit.status, 'Consumed');
+  assert.equal(permit.executionId, execution.executionId);
+  assert.equal(order.orderId, orderId);
+  assert.equal(permit.lastTxId, execution.consumeTxId);
   await assert.rejects(l.call('RevokePermit', query), /INVALID_STATE/);
-  await l.call('RevokeGrant', grantKey);
-  assert.equal((await l.call('IssuePermit', issue)).status, 'Consumed');
-  assert.equal((await l.call('CreateGrant', grant)).budgetUsed, 190000);
-  assert.equal((await l.call('QueryGrant', grantKey, 'agent')).status, 'Revoked');
+  const revoked = await l.call('RevokeGrant', grantKey);
+  assert.equal(revoked.status, 'Revoked');
+  assert.equal(revoked.budgetUsed, consumption.amount);
+  for (const [method, input, expected, role] of [
+    ['CreateGrant', grant, revoked], ['ApprovePlan', approval, linked], ['IssuePermit', issue, permit],
+    ['RevokeGrant', grantKey, revoked],
+    ['ConsumePermitAndCreateOrder', consumption, { execution, order, permit, grant: revoked }, 'agent'],
+  ]) {
+    const { ctx, writes } = l.prepare(role);
+    assert.deepEqual(await transactions[method](ctx, input), expected);
+    assert.equal(writes.size, 0, method);
+  }
+  const history = await l.call('QueryHistory', { type: 'Grant', id: grant.grantId }, 'auditor');
+  assert.deepEqual(history.items.map(h => h.txId), [revoked.lastTxId, execution.consumeTxId, revoked.createTxId]);
+});
+
+test('consumption invalidates both stale revocations; a fresh grant revocation keeps the debit', async () => {
+  const l = new Ledger();
+  await l.issued();
+  const g = l.prepare(), p = l.prepare();
+  await transactions.RevokeGrant(g.ctx, grantKey);
+  await transactions.RevokePermit(p.ctx, query);
+  const first = await l.call('ConsumePermitAndCreateOrder', consumption, 'agent');
+  assert.equal(g.commit(), false);
+  assert.equal(p.commit(), false);
+  assert.deepEqual(await l.call('QueryGrant', grantKey), first.grant);
+  await assert.rejects(l.call('RevokePermit', query), /INVALID_STATE/);
+  assert.equal((await l.call('RevokeGrant', grantKey)).budgetUsed, consumption.amount);
+  assert.deepEqual(await l.call('IssuePermit', issue), first.permit);
+  assert.deepEqual(await l.call('QueryOrder', { orderId: first.order.orderId }, 'auditor'), first.order);
+});
+
+test('revoking a grant preserves existing permits but blocks unissued approvals and new consumption', async () => {
+  const l = new Ledger();
+  const permit = await l.issued();
+  const other = { approvalId: 'not_issued' };
+  await l.call('ApprovePlan', { ...approval, ...other });
+  const revoked = await l.call('RevokeGrant', grantKey);
+  assert.deepEqual(await l.call('IssuePermit', issue), permit);
+  await assert.rejects(l.call('IssuePermit', other), /GRANT_REVOKED/);
+  assert.equal((await l.call('QueryApproval', other)).permitId, '');
+  await assert.rejects(l.call('ConsumePermitAndCreateOrder', consumption, 'agent'), /GRANT_REVOKED/);
+  await assert.rejects(l.call('QueryExecution', { requestId: consumption.requestId }, 'agent'), /NOT_FOUND/);
+  assert.deepEqual(await l.call('QueryGrant', grantKey), revoked);
+  assert.equal(revoked.budgetUsed, 0);
+  for (const type of ['Order', 'Execution']) {
+    assert.deepEqual((await l.call('ListRecords', { type, limit: 1 }, 'auditor')).items, []);
+  }
 });
 
 test('pagination, cursor scope, history order, deletion marker and invalid filters', async () => {
