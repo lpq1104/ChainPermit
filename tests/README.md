@@ -95,6 +95,8 @@ cd tests && node scripts/run-loop.js --batch prerun-09 --rounds 1
 2026-12-17 实测（基线 `c2caa9e`）：`p9-loop-01` **PASS**，30 项断言全过，`e2eMs=11255`、`commitMs=2135`，消费交易 `8ad52bb2…6255`。
 2026-12-16 历史轮次（基线 `ceecc05`）：`p6-loop-01` PASS，`e2eMs=10599`、`commitMs=2086`，消费交易 `e861f50f…861d`。
 
+**证据对应的链码版本**：以上两轮都跑在 `chainpermit 1.1 / sequence 1` 上。2026-12-19 复核 `eb73b99` 时，仓库链码源码已前进（`queries.ts` 修空账本、新增 4 个测试，共 15 文件 +870 行），但线上仍是 1.1/seq1，所以这两轮证据**只对 1.1 有效**。要声称“当前代码闭环通过”，须等 2号 升级链码后重跑新批次（建议 `prerun-13`）。
+
 采购服务自 `15441a6` 起改为 `import ../generated/chainpermit.js`，`npm run build` 会先执行 `prepare:shared` 从 `shared/chainpermit.ts` 复制。**拉取新代码后不重建就启动，会因缺该模块或跑旧 dist 而使证据与代码基线不符**；重建后还需重启 3101 进程。
 
 八步判定（全部按最终状态，不看HTTP 200）：

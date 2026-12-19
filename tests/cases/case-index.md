@@ -81,6 +81,7 @@
 3. 失败轮次照常入库；UNKNOWN 必须追查，未追查完成标 `undetermined=true`，不得计入成功率。
 4. 与本模块无关的检查项写进 `notApplicable`，不要用空结果冒充通过。
 5. 只记录实际执行过的命令；未跑过写“待验证”，未联调写“待联调”。
+6. `artifacts/prerun-06/CP-LOOP-001/p6-loop-01/` 与 `artifacts/crosscheck/20261216/values.json` **已被 3号 `chaincode/test/crosscheck.test.cjs` 引用**（链码 `npm test` 会读）。不得删除或改写这两个证据；需要新轮次时另建目录。
 
 ## 5. 当前状态（D2 收尾，2026-12-14）
 
@@ -91,9 +92,9 @@
 | 结果JSON结构 | 已完成（[record.js](../lib/record.js)＋README §4） |
 | 摘要独立复算 | 已完成（`node scripts/selfcheck.js` 通过，项数见 README §2） |
 | 身份映射 | 2号已提供真实 canonicalIdentity（[identity-map](../../network/identities/identity-map.md)），已记入 .env.example |
-| 摘要交叉校验 | **三方一致**：2026-12-17 `p9-loop-01` 我方独立实现 vs 链上落地值 **6/6 一致**（`artifacts/crosscheck/20261217/p9-loop-01.json`）；`shared/chainpermit.ts` 共享实现（3/4号入库、1号引用）与 `lib/hash.js` 逐字段相同；2026-12-16 `p6-loop-01` 旧证据保留在 `artifacts/crosscheck/20261216/values.json` |
+| 摘要交叉校验 | **已关闭（实现级）**：2026-12-17 `p9-loop-01` 我方独立实现 vs 链上落地值 **6/6 一致**（`artifacts/crosscheck/20261217/p9-loop-01.json`）；`shared/chainpermit.ts`（3/4号入库、1号采购引用）与 `lib/hash.js` 逐字段相同；2026-12-19 复核：3号 新增 [crosscheck.test.cjs](../../chaincode/test/crosscheck.test.cjs)，直接引用我的 `hash.js`、`crosscheck/20261216/values.json` 与 `prerun-06` 存档，断言“链码实现＝我的实现＝链上值”三者相等。**覆盖范围仅 `p6-loop-01`**，`p9` 轮次未纳入该测试 |
 | A组结构与关键约束 | DDL内存库实测通过（11表/11条行为）；T1—T7 已落持久库：`artifacts/prerun-08/CP-DB-001/<prefix>/db.sqlite`，每轮含 `evidence.json` 六类证据（正常/错误输入/无权调用/同输入重试/冲突输入/依赖故障）。2026-12-16：2轮PASS；prerun-07因探针作用域错误作废 |
-| 接口一致性核对（handoff §10.2） | 静态核对结果见 [api-conformance.md](api-conformance.md)，2026-12-17 按现码更新：AC-02/AC-03 关闭、AC-05 部分解除、AC-06 有5号独立复现 |
+| 接口一致性核对（handoff §10.2） | 静态核对结果见 [api-conformance.md](api-conformance.md)，2026-12-19 按 `eb73b99` 复核：AC-01/AC-02/AC-03 关闭，AC-04/AC-05 部分解除，AC-06 源码已修待部署验证，AC-07 撤销（我方调用缺 `quantity`） |
 | mock 预跑脚本 | 已完成：`scripts/run-mock.js`；9项 ready-mock 跑通（`artifacts/prerun-05/`），失败批次 prerun-01/02/03 保留 |
 | 闭环脚本 | 已完成：`scripts/run-loop.js`（八步＋失败输出，30项断言）；2026-12-17 基线 `c2caa9e` 一轮真实 PASS（`artifacts/prerun-09/`，`e2eMs=11255`/`commitMs=2135`）；失败路径实测两轮（`prerun-10` 依赖不可达、`prerun-12` 第8步401），`failure.json` 带身份/requestId/五个txId/最终状态；正式30轮待D9—10 |
 | 真实环境证据 | `artifacts/env/20261216/env-facts.json`：chainpermit 1.1/seq1、四身份实测、Gateway读写通过；2026-12-17 在 `c2caa9e` 复跑重启事实见 [README §9.1](../README.md) |

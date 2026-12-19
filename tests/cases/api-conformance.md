@@ -67,10 +67,10 @@ AI（`services/agent/src/server.ts`）：`POST /api/v1/runs`（110）、`GET /ap
 
 | 编号 | 责任人 | 性质 | 问题 | 影响 |
 |---|---|---|---|---|
-| AC-01 | 5号 | 交付形式不达标（非能力、非依赖） | `README.md:59` 以“接口样例见契约 C9 至 C11”为由不自交样例；实际 `test/operation-examples.json` 只有三条“预期结论”。C10 只给成功 200（`example_*` 交易号），缺 400/401/403/409/503 五类 | §10.1 六类覆盖不足；失败类可用 mock 标注自产（同 6号 `examples/http.json`），202/UNKNOWN 只能等 OrgS。**2026-12-17 仍未关闭** |
+| AC-01 | 5号 | **已关闭**（2026-12-19） | 5号 已交 [examples/http.json](../../services/supplier/examples/http.json)：health、报价 200/空/版本/404、400/401/403/503、确认 VALID、操作 VALID/403、重放、bad_base64、证据登记、409、INVALID、UNKNOWN(202) 均含，且全部标注 `mode:mock`，未伪造 VALID | 覆盖 §10.1 六类与三态封套；real 交易号仍以我实跑为准（见 `prerun-09`） |
 | AC-02 | 1号 | **已关闭**（2026-12-17） | 采购已交 `services/procurement/examples/http.json`（293行），覆盖成功、字段错误 400、无令牌 401、越权 403、同输入重放、冲突 409、依赖不可用 503，以及 VALID/INVALID/UNKNOWN 封套；`test/examples.test.mjs` 校验样例覆盖与状态码 | 关闭依据为样例文件存在且由测试约束；真实交易号仍以我实跑为准 |
 | AC-03 | 1号 | **已关闭**（2026-12-17） | A4 的 20 条路由均已实现，占位 503 分支已移除；我在真实 Fabric 上跑通审批→发证→消费→确认，均有 VALID 交易号 | 证据：`artifacts/prerun-09/CP-LOOP-001/p9-loop-01/` |
-| AC-04 | 5号 | 依赖未接通（需 OrgS） | mock 下 orders/confirm/evidence/operations 仍 503（`service` 仅 real 构造，server.ts:29）；但 real OrgS 已由5号完成确认、接单中断恢复与证据回读预跑 | 5号证据：`services/supplier/test/verification.md`、`live-results.json`；9号尚未复跑 |
+| AC-04 | 5号 | **部分解除**（2026-12-19） | real 侧已由5号完成确认、接单中断恢复与证据回读预跑；mock 下 orders/confirm/evidence/operations 仍 503，属设计（`service` 仅 real 构造，server.ts:29） | 5号证据：`services/supplier/test/verification.md`、`live-results.json`；**9号尚未独立复跑供应商 real 路由**，CP-RECOV-002 仍记“待实跑” |
 | AC-05 | 全体 | **部分解除**（2026-12-17） | 采购/供应商/审计三服务 real 已实测：三服务 `/health` 均 `mode=real` 且依赖 UP；采购 real 完成八步闭环；审计从 OrgA 读到五类历史 | 仍待：AI 3104 real 的9号实跑（6号自称已用真实 DeepSeek 验证） |
 
 性质说明：**未开工**＝该模块尚无实现，属进度事实，不计为偏差；**依赖未接通**＝实现已存在但需要真实网络/OrgS/OrgA 才能产生有效结果；**交付形式不达标**＝与环境无关，只差把已有能力写成符合 §10.1 的样例。
@@ -79,7 +79,7 @@ AI（`services/agent/src/server.ts`）：`POST /api/v1/runs`（110）、`GET /ap
 
 | 编号 | 责任人 | 性质 | 问题 | 证据与影响 |
 |---|---|---|---|---|
-| AC-06 | 3/4号（受影响：1/5/7号） | 链码缺陷，**未关闭** | `chainpermit.ListRecords` 在账本无该类记录（以及分页到末页、取回空页）时抛 `TypeError`，返回 `CP_ERROR:INTERNAL_ERROR`；三个服务的 real `/health` 都探测 `ListRecords(Order)`，空账本时一律 503 | 复现：向空账本查询 `{"transaction":"ListRecords","data":{"type":"Order","limit":1}}` → `INTERNAL_ERROR`；账本出现订单后同一调用 200，三服务 `/health` 自动转为 200。注意：单元测试 `authorization.test.cjs:75` 已覆盖空集合且通过，说明测试桩与真 peer 对 `metadata/bookmark` 的返回不一致，**单测绿不能证明真链可跑**。证据：`artifacts/loop/20261216/manual-01/result.json`；**5号在 `services/supplier/test/verification.md` 独立复现同一现象**（空账本 `ListRecords` 内部错误→供应商 health 503，有订单后正常），两人独立复现，可提升可信度。影响面可用“先有订单再启动”规避，但根因仍需链码侧修 |
+| AC-06 | 3/4号（受影响：1/5/7号） | **源码已修，待部署验证**（2026-12-19） | `chainpermit.ListRecords` 原先在账本无该类记录（以及分页到末页、取回空页）时抛 `TypeError`，返回 `CP_ERROR:INTERNAL_ERROR`；三个服务的 real `/health` 都探测 `ListRecords(Order)`，空账本时一律 503。2026-12-19 复核：`chaincode/src/queries.ts` 已改为 `metadata?.bookmark ?? ''`，并新增 `test/pagination.test.cjs` 等用例；**线上仍是 1.1/seq1，旧行为未变** | 复现：向空账本查询 `{"transaction":"ListRecords","data":{"type":"Order","limit":1}}` → `INTERNAL_ERROR`；账本出现订单后同一调用 200。注意：单元测试 `authorization.test.cjs:75` 已覆盖空集合且通过，说明测试桩与真 peer 对 `metadata/bookmark` 的返回不一致，**单测绿不能证明真链可跑**。证据：`artifacts/loop/20261216/manual-01/result.json`；**5号独立复现同一现象**。关闭条件：2号 升级链码后由9号实测空账本查询与三服务 health |
 | AC-07 | 1号 | **已关闭：非缺陷，属我方调用错误** | 我曾用 `GET /api/v1/quotes?productId=keyboard` 得到 400，据此怀疑参数口径；重读契约 A5 明确 `productId`、`quantity` **均必填**，5号 README 同样要求，400 是正确行为 | 关闭；后续调用改为 `?productId=keyboard&quantity=10`（契约 C 节示例即此形态） |
 | AC-08 | 1号（受影响：6号 UI、9号验收） | **未关闭**（2026-12-19） | 停 orderer 后提交审批/消费，服务返回 202 `COMMIT_TIMEOUT`（带 txId + operationId）；恢复后 `GET /operations/:id` 长期 `UNKNOWN`，Plan 永久 `PendingApproval`、消费无 Execution/Order、`by-request` 永久 404。同键重试永远返回同一 202 | 根因：网关 endorse 后先绑定 txId 再广播，广播失败被记为 UNKNOWN；`RecoveryCoordinator` 只回写 commitStatus、不重播，也无人工重发入口。证据 `artifacts/prerun-50/CP-API-004/`、`CP-API-005/`（各3轮，`undetermined=true`）。需 1号 二选一：广播失败按“确定未发送”返回 503，或提供对账/重发入口 |
 
