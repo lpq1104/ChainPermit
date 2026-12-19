@@ -61,6 +61,26 @@ node scripts/smoke.cjs
 
 可另跑 `node scripts/smoke.cjs --observe-timeout`。该模式仅把 RevokeGrant 的事件等待缩短到 1 秒，故意观察超时。若出现预期的等待超时，脚本按原授权编号在 OrgA 检查状态和两条历史，不重新提交。若排序较快也可能正常取得有效提交。执行环境和结果见 [3 号记录](../docs/report/3号_lzh.md)。
 
+### 3 号授权与证据多轮预跑
+
+仅在可写入新数据的隔离开发通道执行。使用 Node.js 22.13+、三组织 peer、CLI、业务链码和 `cpnetcheck`。先安装链码与三个服务的依赖，构建采购和供应商服务，配置各服务本机 `.env` 为 real。采购端的供应商地址应为 `http://127.0.0.1:3102`。脚本自行启动和关闭服务，使用临时 SQLite，需空出 3141、3102、3103。失败后保留临时库供排查。
+
+仅 `access` 需要额外身份。由开发 CA 登记并签发 OrgP 的 `orgp-supervisor-02`、`orgp-agent-02` 和 OrgS 的 `orgs-supplier-02`，证书分别带有 supervisor、agent、supplier 对应的 `cp.role`，供应商还需 `cp.supplierId=supplier_02`。将 MSP 放入 CLI 的标准用户目录，按实际证书把三条映射加入 **隔离部署包** 的 `src/generated/registry.json` 后再部署，勿改共享身份表。三人均不应已有订单。
+
+以下版本为本次隔离部署示例。按实际环境填写，每条命令使用未占用的预跑编号。恢复测试要求采购端 500 ms 等待期先于出块截止，本轮 Fabric BatchTimeout 为 2 秒。测试期间避免其他写入提前切块。
+
+```bash
+npm --prefix chaincode run build
+export FABRIC_VERSION=2.5.14 CHAINCODE_VERSION=1.6
+node chaincode/scripts/authorization-matrix.cjs recovery prerun-61
+node chaincode/scripts/authorization-matrix.cjs permit prerun-62
+node chaincode/scripts/authorization-matrix.cjs evidence prerun-63
+node chaincode/scripts/authorization-matrix.cjs access prerun-64
+node chaincode/scripts/matrix/verify-authorization.cjs prerun-61 prerun-62 prerun-63 prerun-64
+```
+
+每个用例串行执行三轮，记录写入 `artifacts/<批次>/<用例>/<轮次>/`。主提交记录指向发证交易，`commit.json` 另存各步状态。最后一步在清理网络前用 OrgA 分页对账并生成 CSV，可仅传入已完成的批次。遇到未决交易时保留原编号核查，不覆盖失败批次。仓库只收录[脱敏汇总](results/03-matrix-20261219.csv)，[结果和边界](../docs/report/3号_lzh.md)单独说明。
+
 ### 授权、撤销与证据联调
 
 在仓库根目录运行。两个脚本都会在隔离开发网络写入新数据，使用不同的随机前缀。先执行第一条，在主线尚未修复 AC-06 时，已有真实订单可避免空账本健康探针失败。
