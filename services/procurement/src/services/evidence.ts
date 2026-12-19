@@ -169,10 +169,10 @@ export class EvidenceService {
           "RegisterEvidence",
           payload,
           {
-            beforeBroadcast: async (txId) => {
+            beforeBroadcast: async (txId, preparedTransaction) => {
               // Persisted bytes must still pass integrity checks immediately before broadcast.
               await this.authorizedFile(payload.evidenceId, principal);
-              beforeBroadcast(txId);
+              beforeBroadcast(txId, preparedTransaction);
             },
           },
         ),

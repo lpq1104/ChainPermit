@@ -67,6 +67,9 @@ export async function gatewayFixture(t: TestContext) {
     whoRole: "",
     badJson: false,
     submits: [] as string[],
+    envelopes: [] as Uint8Array[],
+    accepted: new Set<string>(),
+    requireAccepted: false,
     calls: [] as { method: string; role: string; input: unknown }[],
   };
   function signer(
@@ -221,8 +224,17 @@ export async function gatewayFixture(t: TestContext) {
         envelope.getSignature_asU8(),
       );
       const txId = call.request.getTransactionId();
-      state.onSubmit?.(txId); // Test asserts durable persistence before any broadcast.
       state.submits.push(txId);
+      state.envelopes.push(envelope.serializeBinary());
+      if (state.fail === "before-submit") {
+        callback({
+          code: grpc.status.UNAVAILABLE,
+          message: "orderer unavailable before accept",
+        });
+        return;
+      }
+      state.accepted.add(txId);
+      state.onSubmit?.(txId); // Test asserts durable persistence before any broadcast.
       if (state.block === "submit") return;
       if (state.fail === "submit") {
         callback({
@@ -259,7 +271,12 @@ export async function gatewayFixture(t: TestContext) {
       }
       const result = new gateway.CommitStatusResponse();
       result.setResult(
-        state.code as Parameters<gateway.CommitStatusResponse["setResult"]>[0],
+        (state.requireAccepted &&
+        !state.accepted.has(request.getTransactionId())
+          ? 254
+          : state.code) as Parameters<
+          gateway.CommitStatusResponse["setResult"]
+        >[0],
       );
       result.setBlockNumber(12);
       callback(null, result);

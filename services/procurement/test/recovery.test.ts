@@ -352,3 +352,67 @@ test("original inputs and terminal transaction evidence are immutable, and backg
   await f.service().recovery.tick();
   assert.equal(f.state.submits.length, 2);
 });
+
+test("AC-08 restores approval and consumption after pre-accept broadcast failure using the original signed transaction", async (t) => {
+  const f = await planned(t);
+  f.state.requireAccepted = true;
+  f.state.fail = "before-submit";
+  const pending = await f.approve();
+  assert.equal(pending.statusCode, 202);
+  const operationId = pending.json().recovery.operationId as string;
+  const original = f.own(operationId);
+  const prepared = f
+    .service()
+    .operations.recoveryRecord(
+      operationId,
+      f.sessions[0]!.canonicalIdentity,
+    ).preparedTransaction;
+  assert.ok(prepared?.length);
+  assert.equal(
+    f.service().inputs.getPlan(f.plan.planId, f.sessions[0]!).status,
+    "PendingApproval",
+  );
+  await f.restart();
+  f.state.fail = "";
+  await f.service().recovery.tick();
+  assert.equal(f.own(operationId).status, "VALID");
+  assert.equal(f.own(operationId).txId, original.txId);
+  assert.equal(
+    f.service().inputs.getPlan(f.plan.planId, f.sessions[0]!).status,
+    "Approved",
+  );
+  assert.deepEqual(
+    f
+      .service()
+      .operations.recoveryRecord(operationId, f.sessions[0]!.canonicalIdentity)
+      .preparedTransaction,
+    prepared,
+  );
+  assert.equal(f.state.submits.filter((id) => id === original.txId).length, 2);
+  assert.equal((await f.issue()).statusCode, 200);
+  const permit = (await f.issue()).json().data;
+  f.state.fail = "before-submit";
+  const requestId = "ac08_request";
+  const payload = {
+    permitId: permit.permitId,
+    planSnapshot: f.plan.planSnapshot,
+    planHash: f.shared.expected.planHash,
+    supplierId: "supplier_01",
+    amount: 190000,
+    action: "CREATE_ORDER",
+    requestId,
+  };
+  const consumption = await f.post("/api/v1/executions", payload, 1);
+  assert.equal(consumption.statusCode, 202);
+  const consumptionId = consumption.json().recovery.operationId as string;
+  const consumptionTx = f.own(consumptionId, 1).txId;
+  await f.restart();
+  f.state.fail = "";
+  await f.service().recovery.tick();
+  assert.equal(f.own(consumptionId, 1).status, "VALID");
+  assert.equal(f.own(consumptionId, 1).txId, consumptionTx);
+  const replay = await f.post("/api/v1/executions", payload, 1);
+  assert.equal(replay.statusCode, 200);
+  assert.equal(replay.json().replayed, true);
+  assert.equal(f.state.submits.filter((id) => id === consumptionTx).length, 2);
+});

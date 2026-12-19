@@ -30,12 +30,14 @@ test("schema v1 upgrades without losing operations; unclassified old records can
       ALTER TABLE operations DROP COLUMN recovery_checked_at;
       ALTER TABLE operations DROP COLUMN not_submitted;
       ALTER TABLE operations DROP COLUMN error_json;
-      DELETE FROM schema_migrations WHERE version IN (2,3,4,5);`);
+      DROP TRIGGER operations_prepared_immutable;
+      ALTER TABLE operations DROP COLUMN prepared_transaction;
+      DELETE FROM schema_migrations WHERE version IN (2,3,4,5,6);`);
     db.close();
     db = openStorage(f.config.databasePath);
     assert.equal(
       db.prepare("SELECT COUNT(*) n FROM schema_migrations").get()!.n,
-      5,
+      6,
     );
     assert.equal(
       new OperationRepository(db).getOwned(op.operationId, input.ownerIdentity)
@@ -60,7 +62,7 @@ test("migration, foreign keys and approval uniqueness survive reopening", () => 
   try {
     assert.equal(
       db.prepare("SELECT COUNT(*) n FROM schema_migrations").get()!.n,
-      5,
+      6,
     );
     assert.throws(() =>
       db
@@ -92,7 +94,7 @@ test("migration, foreign keys and approval uniqueness survive reopening", () => 
     db = openStorage(f.config.databasePath);
     assert.equal(
       db.prepare("SELECT COUNT(*) n FROM schema_migrations").get()!.n,
-      5,
+      6,
     );
     assert.equal(db.prepare("SELECT COUNT(*) n FROM tasks").get()!.n, 1);
     assert.equal(db.prepare("SELECT COUNT(*) n FROM plans").get()!.n, 1);

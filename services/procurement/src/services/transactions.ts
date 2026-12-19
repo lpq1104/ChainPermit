@@ -56,7 +56,7 @@ export class Transactions {
     principal: Principal,
   ): Promise<Operation> {
     if (["PENDING", "UNKNOWN"].includes(operation.status) && operation.txId) {
-      const status = await (
+      let status = await (
         principal.role === "supervisor"
           ? this.ledger.supervisor.checkCommit(
               { ...principal, role: "supervisor" },
@@ -67,6 +67,35 @@ export class Transactions {
               operation.txId,
             )
       ).catch(() => ({ status: "UNKNOWN" as const, txId: operation.txId! }));
+      const record = this.operations.recoveryRecord(
+        operation.operationId,
+        principal.canonicalIdentity,
+      );
+      if (
+        status.status === "UNKNOWN" &&
+        "rebroadcast" in status &&
+        status.rebroadcast &&
+        record.preparedTransaction
+      ) {
+        const bytes = record.preparedTransaction;
+        const resumed =
+          principal.role === "supervisor"
+            ? this.ledger.supervisor.resume?.(
+                { ...principal, role: "supervisor" },
+                operation.txId,
+                bytes,
+              )
+            : this.ledger.agent.resume?.(
+                { ...principal, role: "agent" },
+                operation.txId,
+                bytes,
+              );
+        if (resumed)
+          status = await resumed.catch(() => ({
+            status: "UNKNOWN" as const,
+            txId: operation.txId!,
+          }));
+      }
       if (status.status !== "UNKNOWN")
         this.operations.recordCommit(
           operation.operationId,
@@ -83,7 +112,9 @@ export class Transactions {
     principal: Principal,
     begun: { operation: Operation; replayed: boolean },
     reply: FastifyReply,
-    submit: (beforeBroadcast: (txId: string) => void) => Promise<CommitResult>,
+    submit: (
+      beforeBroadcast: (txId: string, preparedTransaction?: Uint8Array) => void,
+    ) => Promise<CommitResult>,
     read: () => Promise<T>,
     accept: (data: unknown) => Promise<T> | T,
   ) {
@@ -134,8 +165,13 @@ export class Transactions {
       return operation.status === "INVALID" ? invalid() : pending();
     }
     try {
-      const result = await submit((txId) =>
-        this.operations.attachTransaction(operation.operationId, owner, txId),
+      const result = await submit((txId, preparedTransaction) =>
+        this.operations.attachTransaction(
+          operation.operationId,
+          owner,
+          txId,
+          preparedTransaction,
+        ),
       );
       if (result.status === "UNKNOWN") {
         try {

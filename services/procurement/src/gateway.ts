@@ -1,3 +1,4 @@
+import { verify } from "node:crypto";
 import { createRequire } from "node:module";
 import type { Gateway, Status } from "@hyperledger/fabric-gateway";
 import { z } from "zod";
@@ -62,7 +63,8 @@ function observation(status: Status, txId: string): CommitObservation {
     return { status: "VALID", txId, validationCode: "VALID" };
   if (status.code === 0 || status.successful)
     return { status: "UNKNOWN", txId };
-  if (status.code === 254) return { status: "UNKNOWN", txId };
+  if (status.code === 254)
+    return { status: "UNKNOWN", txId, rebroadcast: true };
   return {
     status: "INVALID",
     txId,
@@ -101,8 +103,11 @@ export function connectOrgP(
     require("@grpc/grpc-js") as typeof import("@grpc/grpc-js");
   const { connect } =
     require("@hyperledger/fabric-gateway") as typeof import("@hyperledger/fabric-gateway");
-  const { gateway: proto, msp } =
-    require("@hyperledger/fabric-protos") as typeof import("@hyperledger/fabric-protos");
+  const {
+    gateway: proto,
+    msp,
+    common,
+  } = require("@hyperledger/fabric-protos") as typeof import("@hyperledger/fabric-protos");
   const connection = identities.connection;
   const client = new Client(
     connection.peerEndpoint,
@@ -224,7 +229,15 @@ export function connectOrgP(
           throw gatewayError(error);
         }
         // Failure to persist must prevent broadcast. Do not convert this failure to UNKNOWN.
-        await hooks.beforeBroadcast(txId);
+        // Persist the signed envelope before any broadcast for exact-transaction recovery.
+        const signature = await identities
+          .forPrincipal(principal, role)
+          .signer(transaction.getDigest());
+        transaction = bound(principal, role).gateway.newSignedTransaction(
+          transaction.getBytes(),
+          signature,
+        );
+        await hooks.beforeBroadcast(txId, transaction.getBytes());
         try {
           const submitted = await transaction.submit();
           const status = observation(await submitted.getStatus(), txId);
@@ -233,6 +246,65 @@ export function connectOrgP(
             : status;
         } catch {
           return { status: "UNKNOWN", txId };
+        }
+      },
+      async resume(principal, txId, preparedTransaction) {
+        const gateway = await verifyIdentity(principal, role);
+        const prepared =
+          proto.PreparedTransaction.deserializeBinary(preparedTransaction);
+        const envelope = prepared.getEnvelope();
+        if (!envelope || !envelope.getSignature_asU8().length)
+          throw new AppError(
+            "INVALID_STATE",
+            "Missing original signed transaction.",
+          );
+        const payload = common.Payload.deserializeBinary(
+          envelope.getPayload_asU8(),
+        );
+        const header = payload.getHeader();
+        if (!header)
+          throw new AppError("INVALID_STATE", "Missing transaction header.");
+        const channel = common.ChannelHeader.deserializeBinary(
+          header.getChannelHeader_asU8(),
+        );
+        const signatureHeader = common.SignatureHeader.deserializeBinary(
+          header.getSignatureHeader_asU8(),
+        );
+        const creator = msp.SerializedIdentity.deserializeBinary(
+          signatureHeader.getCreator_asU8(),
+        );
+        const identity = gateway.getIdentity();
+        if (
+          prepared.getTransactionId() !== txId ||
+          channel.getTxId() !== txId ||
+          channel.getChannelId() !== connection.channel ||
+          creator.getMspid() !== identity.mspId ||
+          !Buffer.from(creator.getIdBytes_asU8()).equals(
+            Buffer.from(identity.credentials),
+          )
+        )
+          throw new AppError(
+            "IDENTITY_MISMATCH",
+            "Stored transaction binding mismatch.",
+          );
+        if (
+          !verify(
+            "sha256",
+            envelope.getPayload_asU8(),
+            Buffer.from(identity.credentials),
+            envelope.getSignature_asU8(),
+          )
+        )
+          throw new AppError(
+            "INVALID_STATE",
+            "Stored transaction signature is invalid.",
+          );
+        const transaction = gateway.newTransaction(preparedTransaction);
+        try {
+          const submitted = await transaction.submit();
+          return observation(await submitted.getStatus(), txId);
+        } catch {
+          return this.checkCommit(principal, txId);
         }
       },
       async checkCommit(principal, txId) {
@@ -251,11 +323,19 @@ export function connectOrgP(
         signed.setRequest(request.serializeBinary());
         try {
           return observation(
-            await gateway.newCommit(signed.serializeBinary()).getStatus(),
+            await gateway
+              .newCommit(signed.serializeBinary())
+              .getStatus({ deadline: Date.now() + Math.min(timeout, 1000) }),
             txId,
           );
-        } catch {
-          return { status: "UNKNOWN", txId };
+        } catch (error) {
+          // A commit-service outage is not an absent transaction. Wait for query recovery.
+          const code = (error as { code?: number }).code;
+          return {
+            status: "UNKNOWN",
+            txId,
+            ...([4, 5].includes(code ?? -1) ? { rebroadcast: true } : {}),
+          };
         }
       },
     };
