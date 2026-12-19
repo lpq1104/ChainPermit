@@ -1,5 +1,13 @@
 # 1号采购服务交付与联调
 
+## 当前电脑real启动记录（2026-12-17）
+
+已使用本机新建网络的OrgP主管/agent凭据生成采购.env，使用两个独立随机会话及独立data/procurement-real.sqlite；未启用mock读模型。Node 22.13.1下构建与check:orgp通过（ORGP_SIGNERS_OK），采购后台监听127.0.0.1:3101，GET /health返回200、mode=real、database=UP、fabric=UP。两角色HTTP会话被接受，未登录读取返回401；本轮没有提交业务交易。
+
+当前进程、运行时和日志位置保存在本机data/real-runtime.json，验收结果在data/real-acceptance-20261217.json。这些文件、.env及数据库均由Git忽略，不在报告或群消息中公开令牌。不要在当前进程运行时再启动第二实例。同目录后续启动可使用`npm.cmd start`（运行环境须符合Node要求）；如需固定本次验证版本，使用README中的临时Node22命令运行`npm start`。正常关闭优先向现有服务发送终止信号，等待连接和数据库关闭，保留数据后再重启。
+
+尚未配置SUPPLIER_BASE_URL/SUPPLIER_AGENT_TOKEN；real健康通过证明OrgP查询可用，不代表新Plan的供应商报价来源已就绪。下一步接通real供应商并完成采购HTTP冒烟；本轮不是正式实验。
+
 ## 联调前准备与独立样例
 
 包内examples/http.json包含正常、字段错误、无令牌、越权、同输入重放、冲突、依赖不可用及VALID/INVALID/UNKNOWN响应。样例由隔离HTTP应用及临时TLS测试端点生成，formal=false；角色名代替Authorization头，不含令牌。示例交易号不对应团队账本。

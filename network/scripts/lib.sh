@@ -10,7 +10,7 @@ if [ ! -f "$ROOT/.env" ] && [ -f "$ROOT/.env.example" ]; then
   cp "$ROOT/.env.example" "$ROOT/.env"
   # WSL（Docker Desktop）用代理端点；Linux 主机用 unix socket
   if grep -qi microsoft /proc/version 2>/dev/null; then
-    sed -i 's#^DOCKER_ENDPOINT=.*#DOCKER_ENDPOINT=tcp://host.docker.internal:2376#' "$ROOT/.env"
+    sed -i 's#^DOCKER_ENDPOINT=.*#DOCKER_ENDPOINT=tcp://docker-api-proxy:2375#' "$ROOT/.env"
   fi
   printf '[setup] 已从 .env.example 生成 %s/.env\n' "$ROOT" >&2
 fi
@@ -91,7 +91,7 @@ ca_client() {
   docker run --rm --network chainpermit \
     -v "$ROOT:/work" -w /work \
     --entrypoint fabric-ca-client \
-    "hyperledger/fabric-ca:${FABRIC_CA_VERSION}" "$@"
+    "hyperledger/fabric-ca:${FABRIC_CA_VERSION}" "$@" 2>&1 | sed -E 's/(Password:).*/\1 [REDACTED]/'
 }
 
 # NodeOUs 配置（MSP 内相对路径）

@@ -250,9 +250,7 @@ services:
     volumes:
       - ../tools:/proxy:ro
       - /var/run/docker.sock:/var/run/docker.sock
-    ports:
-      # 供 peer 通过 host.docker.internal:2376 访问，避免依赖容器名 DNS
-      - "2376:2375"
+    # Internal Docker network only: do not publish the daemon proxy on the host.
 
 volumes:
   orderer-data:

@@ -4,12 +4,18 @@
 # 用法：bash scripts/00-setup.sh
 . "$(dirname "$0")/lib.sh"
 require_docker
+. "$ROOT/scripts/state-guard.sh"
+case "${1:-}" in
+  '') require_fresh_network ;;
+  --reset) ;;
+  *) die "Usage: 00-setup.sh [--reset]" ;;
+esac
 
 log "==> 00-doctor.sh"
 bash "$ROOT/scripts/00-doctor.sh" || die "环境检查未通过"
 
-log "==> 05-bootstrap.sh（重置并重建网络）"
-bash "$ROOT/scripts/05-bootstrap.sh" || die "网络重建失败"
+log "==> 05-bootstrap.sh（首次部署；仅显式 --reset 才重置）"
+bash "$ROOT/scripts/05-bootstrap.sh" "${1:---no-reset}" || die "网络重建失败"
 
 log "==> 72-deploy-business.sh（部署 chainpermit）"
 bash "$ROOT/scripts/72-deploy-business.sh" || die "业务链码部署失败"

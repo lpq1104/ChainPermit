@@ -17,17 +17,32 @@
 
 param(
   [string]$Distro = $(if ($env:CHAINPERMIT_WSL_DISTRO) { $env:CHAINPERMIT_WSL_DISTRO } else { 'Ubuntu' }),
-  [switch]$InstallDocker
+  [switch]$InstallDocker,
+  [switch]$Reset
 )
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
+
+function Invoke-WslNative {
+  # WSL can emit a harmless proxy warning on stderr under Windows PowerShell 5.
+  $ErrorActionPreference = 'Continue'
+  & wsl @args
+  $script:wslCode = $LASTEXITCODE
+}
 
 function Test-Docker {
   try { docker info *> $null; return ($LASTEXITCODE -eq 0) } catch { return $false }
 }
 
 Write-Host '[1/4] Docker Desktop'
+$dockerRoots = @("$env:LOCALAPPDATA\Programs\DockerDesktop", "$env:ProgramFiles\Docker\Docker")
+foreach ($root in $dockerRoots) {
+  if (Test-Path -LiteralPath "$root\resources\bin\docker.exe") {
+    $env:PATH = "$root\resources\bin;$env:PATH"
+    break
+  }
+}
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
   if ($InstallDocker -and (Get-Command winget -ErrorAction SilentlyContinue)) {
     Write-Host '  Installing Docker Desktop via winget (may require admin/reboot)...'
@@ -41,10 +56,10 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
   exit 1
 }
 if (-not (Test-Docker)) {
-  $exe = 'C:\Program Files\Docker\Docker\Docker Desktop.exe'
-  if (Test-Path $exe) {
+  $exe = $dockerRoots | ForEach-Object { Join-Path $_ 'Docker Desktop.exe' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+  if ($exe) {
     Write-Host '  Starting Docker Desktop...'
-    Start-Process $exe
+    Start-Process -FilePath $exe -WindowStyle Hidden
     for ($i = 0; $i -lt 80; $i++) {
       Start-Sleep -Seconds 3
       if (Test-Docker) { break }
@@ -58,7 +73,7 @@ if (-not (Test-Docker)) {
 Write-Host '  Docker engine OK'
 
 Write-Host "[2/4] WSL distro '$Distro'"
-$names = ((wsl -l -q 2>$null) -join "`n") -replace "`0", '' -split "`r?`n" |
+$names = ((Invoke-WslNative -l -q 2>$null) -join "`n") -replace "`0", '' -split "`r?`n" |
   ForEach-Object { $_.Trim() } | Where-Object { $_ }
 if (-not ($names -contains $Distro)) {
   Write-Host "  WSL distro '$Distro' not found. Install it:"
@@ -68,8 +83,8 @@ if (-not ($names -contains $Distro)) {
 Write-Host '  WSL distro OK'
 
 Write-Host '[3/4] Docker inside WSL'
-$check = wsl -d $Distro -- bash -lc 'docker info >/dev/null 2>&1 && echo OK || echo NO' 2>$null
-if ($check -notmatch 'OK') {
+$check = Invoke-WslNative -d $Distro -- bash -lc 'docker info >/dev/null 2>&1 && echo OK || echo NO' 2>$null
+if ($wslCode -ne 0 -or -not (@($check) -contains 'OK')) {
   Write-Host "  Docker CLI is not available inside WSL. In Docker Desktop:"
   Write-Host "  Settings > Resources > WSL integration > enable '$Distro', then re-run."
   exit 1
@@ -77,11 +92,13 @@ if ($check -notmatch 'OK') {
 Write-Host '  WSL docker OK'
 
 Write-Host '[4/4] Deploying ChainPermit network (several minutes on first run)'
-$drive = $repo.Substring(0, 1).ToLower()
-$rest = $repo.Substring(2).Replace('\', '/')
-$wslRepo = "/mnt/$drive$rest"
-wsl -d $Distro -- bash "$wslRepo/network/scripts/00-setup.sh"
-$code = $LASTEXITCODE
+$wslRepo = Invoke-WslNative -d $Distro -- wslpath -a -u $repo.Replace([char]92, [char]47)
+if ($wslCode -ne 0 -or -not $wslRepo) { throw 'Cannot resolve repository path inside WSL.' }
+$wslRepo = ($wslRepo -join "`n").Trim()
+$setupArgs = @('-d', $Distro, '--', 'bash', "$wslRepo/network/scripts/00-setup.sh")
+if ($Reset) { $setupArgs += '--reset' }
+Invoke-WslNative @setupArgs
+$code = $wslCode
 if ($code -ne 0) {
   Write-Host "Setup failed with exit code $code. See the log above."
   exit $code

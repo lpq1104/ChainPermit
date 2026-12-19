@@ -1,5 +1,7 @@
 # 采购服务：OrgP Gateway与授权输入流程
 
+本机实测更新（2026-12-17）：采购已在Node 22.13.1下以real模式启动，OrgP双身份检查ORGP_SIGNERS_OK，http://127.0.0.1:3101/health返回200，database/fabric均UP；后台进程持续运行。独立真实数据库及随机会话仅保存在本地忽略文件，详见[当前启动记录](HANDOFF.md)。本轮只验证身份、启动、健康和会话，无业务交易；真实供应商报价对接与采购HTTP闭环待下一步。
+
 负责人：1号lpq。代码路径：`services/procurement/`。接口依据：[统一接口契约](../../docs/api-contract.md)。已实现Task/Plan、OrgP双身份、Gateway、授权、人工审批、发证/撤证、消费及订单查询、证据上传登记与下载，并接入后台恢复和INVALID受控重试。A4的20项接口均已有处理器；尚无团队真实Fabric闭环验收。
 
 2026-12-16已完成采购端接口缺口核查、测试基线恢复及OrgP连接配置和独立签名器：[逐项实现清单](IMPLEMENTATION-CHECKLIST.md)。本目录`.node-version`记录验证版本22.13.1，未更改全局Node。复验命令和结果统一在本文第7节维护。

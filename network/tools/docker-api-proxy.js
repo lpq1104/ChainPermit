@@ -9,7 +9,7 @@
 //
 // 上游默认走挂载进来的 unix socket（/var/run/docker.sock），因此不需要在 Docker
 // Desktop 里开放 TCP 2375，也不需要设置 daemon 的 min-api-version；peer 通过
-// host.docker.internal:2376 或 compose 网络名访问本代理即可。
+// docker-api-proxy:2375 或 compose 网络名访问本代理即可。
 // 也兼容 UPSTREAM_HOST/UPSTREAM_PORT 的 TCP 上游（Linux 上可选）。
 //
 // 不用于生产。
