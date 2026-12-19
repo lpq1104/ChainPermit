@@ -71,6 +71,8 @@ node --env-file=.env scripts/check-live.mjs --confirm-test-order "$ORDER_ID"
 | POST /orders/{orderId}/evidence | 发送 evidenceId、kind、contentBase64，文件最多 5 MiB。文件类型按 A2 枚举 |
 | GET /evidence/{evidenceId}/content | 返回原始文件的 Base64 和 SHA-256，供下载与独立复验 |
 
+当页面在 202 后刷新，可能只发起 `GET /orders/{orderId}`。若核验到 Confirmed 且本身份有该订单的待查确认，服务先从 OrgS 核实链上确认交易有效，再补齐 SQLite 接单记录。同笔交易将原操作更新为 VALID。若另一笔交易先成功，则沿用胜出交易的接单记录，单独查询原操作的状态。无法取得有效证明时返回 503，保留待查记录。查询不会发起链上写入，没有本地待查确认时不补单。[浏览器联调记录](test/browser-recovery.json)
+
 写请求返回 202 时保存 recovery.operationId 并轮询，不能换号重发。409 表示确定无效或内容冲突，先核对错误码。[5 号 HTTP 请求与响应样例](examples/http.json)覆盖 A5 的 8 条业务接口和健康检查。可在本目录执行 `npm test` 核对全部 25 组输入和输出。
 
 | 样例分组 | 建议先看 | 重点 |
