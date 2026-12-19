@@ -1,0 +1,67 @@
+{
+  "caseId": "CP-RECOV-001",
+  "runId": "p40-cp-recov-001-02",
+  "batchId": "prerun-40",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "5ae5baa649a86786092fced07877e2af083b37ff2502804712ac14b01186fe7e",
+  "businessIds": {
+    "taskId": "p40-cp-recov-001-02_task",
+    "grantId": "p40-cp-recov-001-02_grant",
+    "planId": "p40-cp-recov-001-02_plan",
+    "approvalId": "p40-cp-recov-001-02_approval",
+    "permitId": "p_d4bfbaf71d1d737e90e20bc25b02e49598d68e2cfbf1df2fd127921d84e14cd5",
+    "requestId": "p40-cp-recov-001-02_request",
+    "executionId": "e_2424b0370a5694d86fda584d24d0ada61601259c96a96659b9ec222976916913",
+    "orderId": "o_f2e4476e0bd16e9b7fc6488d33c976cb35483b45052a09b536d16a3f0c773e2b"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "0f2d6aa544cc2f5c6d6dff54cd03dcdf0dbadc4f929e3a5a5d702756a9fce08c"
+  },
+  "txIds": {
+    "approve": "0a1f939e85246806b59a0ba90ec409314217de7e9729baf5421ddeab103a7f18",
+    "issuePermit": "20343dce83c5618cb1ea425c84c977e633c384e967fcb0aa0fecbe6721508928",
+    "consume": "0f2d6aa544cc2f5c6d6dff54cd03dcdf0dbadc4f929e3a5a5d702756a9fce08c",
+    "confirm": "a33a7207cc6c2cc8e3a757e32c18ea96edab7170369676545a026b7d7d1f71a3"
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 1,
+  "timing": {
+    "e2eMs": 13230
+  },
+  "startedAt": "2026-12-19T12:21:22.322Z",
+  "finishedAt": "2026-12-19T12:21:35.552Z",
+  "passed": true,
+  "reason": "消费 VALID 后停采购 procurement：停机期间审计仍读到订单 PendingSupplier；重启后 by-request 与原 requestId 重试都返回原 executionId/orderId，replayed=true 且 originalTxId 等于原消费交易，凭证仍 Consumed，最终订单 Confirmed、budgetUsed=190000",
+  "notes": "停机只杀 3101 监听进程（供应商/审计未动）；重启按同一条启动命令（node --env-file=.env dist/src/server.js）拉起，等 /health 200 才继续。",
+  "evidenceDir": "artifacts\\prerun-40\\CP-RECOV-001\\p40-cp-recov-001-02",
+  "notApplicable": []
+}

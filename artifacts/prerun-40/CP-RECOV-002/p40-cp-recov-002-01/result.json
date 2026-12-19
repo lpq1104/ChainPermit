@@ -1,0 +1,54 @@
+{
+  "caseId": "CP-RECOV-002",
+  "runId": "p40-cp-recov-002-01",
+  "batchId": "prerun-40",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "541a49bf1ca2ef8d7de4f8f2872fff7ec7eb433ce861677bc1007b9c954251b6",
+  "businessIds": {
+    "taskId": "p40-cp-recov-002-01_task",
+    "grantId": "p40-cp-recov-002-01_grant"
+  },
+  "commit": {
+    "status": "NOT_SUBMITTED"
+  },
+  "txIds": {},
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 53
+  },
+  "startedAt": "2026-12-19T12:24:33.868Z",
+  "finishedAt": "2026-12-19T12:24:33.921Z",
+  "passed": false,
+  "reason": "失败：断言失败：创建 Grant 200/VALID（status=200 code=null tx=null）",
+  "notes": "失败轮次保留产物；commit 只记录已实际观察到的交易，未观察到 VALID 时记 NOT_SUBMITTED。",
+  "evidenceDir": "artifacts\\prerun-40\\CP-RECOV-002\\p40-cp-recov-002-01",
+  "notApplicable": []
+}

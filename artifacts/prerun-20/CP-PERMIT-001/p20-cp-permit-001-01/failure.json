@@ -1,0 +1,142 @@
+{
+  "prefix": "p20-cp-permit-001-01",
+  "caseId": "CP-PERMIT-001",
+  "at": "2026-12-19T11:05:38.236Z",
+  "failedAssertion": "断言失败：并发 5 次发证都返回 permitId（共 2 项未通过）",
+  "detail": "statuses=200,202,202,202,202 codes=,COMMIT_TIMEOUT,COMMIT_TIMEOUT,COMMIT_TIMEOUT,COMMIT_TIMEOUT permitIds=p_4229a4dd…,,,,",
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "requestId": null,
+  "ids": {
+    "taskId": "p20-cp-permit-001-01_task",
+    "grantId": "p20-cp-permit-001-01_grant",
+    "planId": "p20-cp-permit-001-01_plan",
+    "approvalId": "p20-cp-permit-001-01_approval",
+    "permitId": "p_4229a4dd0280907064d6cd48b8094791a4dc35008d6d1f0f8c4ce2b24c9d68fa"
+  },
+  "txIds": {
+    "createGrant": "9ba078bee87baab4a2d9f320632c71371870907d0cb40c78956ded64dbc345de",
+    "approve": "31e1e33c287e57d27b75a885c1d0aaf6f1951adc3701f03eefb98df0e35d8004",
+    "issuePermit": "ce8b0b145fdf638995bbe8019dc1274fb0113b1bd233f6cbaa8cfab7f6b4c249"
+  },
+  "finalState": {
+    "http": {
+      "taskCreate": {
+        "httpStatus": 200,
+        "code": null,
+        "taskId": "p20-cp-permit-001-01_task",
+        "quantity": 10
+      },
+      "grantCreate": {
+        "httpStatus": 200,
+        "code": null,
+        "transaction": {
+          "status": "VALID",
+          "txId": "9ba078bee87baab4a2d9f320632c71371870907d0cb40c78956ded64dbc345de",
+          "validationCode": "VALID"
+        },
+        "objectStatus": "Active",
+        "taskId": "p20-cp-permit-001-01_task",
+        "budgetUsed": 0
+      },
+      "planCreate": {
+        "httpStatus": 200,
+        "code": null,
+        "objectStatus": "PendingApproval",
+        "planId": "p20-cp-permit-001-01_plan"
+      },
+      "approve": {
+        "httpStatus": 200,
+        "code": null,
+        "transaction": {
+          "status": "VALID",
+          "txId": "31e1e33c287e57d27b75a885c1d0aaf6f1951adc3701f03eefb98df0e35d8004",
+          "validationCode": "VALID"
+        },
+        "objectStatus": "Approved",
+        "permitId": "",
+        "approvalId": "p20-cp-permit-001-01_approval"
+      },
+      "permitIssue4": {
+        "httpStatus": 202,
+        "code": "COMMIT_TIMEOUT",
+        "transaction": {
+          "status": "UNKNOWN",
+          "txId": null,
+          "validationCode": null
+        }
+      },
+      "permitIssue3": {
+        "httpStatus": 202,
+        "code": "COMMIT_TIMEOUT",
+        "transaction": {
+          "status": "UNKNOWN",
+          "txId": null,
+          "validationCode": null
+        }
+      },
+      "permitIssue2": {
+        "httpStatus": 202,
+        "code": "COMMIT_TIMEOUT",
+        "transaction": {
+          "status": "UNKNOWN",
+          "txId": null,
+          "validationCode": null
+        }
+      },
+      "permitIssue5": {
+        "httpStatus": 202,
+        "code": "COMMIT_TIMEOUT",
+        "transaction": {
+          "status": "UNKNOWN",
+          "txId": null,
+          "validationCode": null
+        }
+      },
+      "permitIssue1": {
+        "httpStatus": 200,
+        "code": null,
+        "transaction": {
+          "status": "VALID",
+          "txId": "ce8b0b145fdf638995bbe8019dc1274fb0113b1bd233f6cbaa8cfab7f6b4c249",
+          "validationCode": "VALID"
+        },
+        "objectStatus": "Active",
+        "permitId": "p_4229a4dd0280907064d6cd48b8094791a4dc35008d6d1f0f8c4ce2b24c9d68fa",
+        "approvalId": "p20-cp-permit-001-01_approval"
+      },
+      "permitRetry1": {
+        "httpStatus": 200,
+        "code": null,
+        "replayed": true,
+        "objectStatus": "Active",
+        "permitId": "p_4229a4dd0280907064d6cd48b8094791a4dc35008d6d1f0f8c4ce2b24c9d68fa",
+        "approvalId": "p20-cp-permit-001-01_approval"
+      },
+      "permitGet": {
+        "httpStatus": 200,
+        "code": null,
+        "objectStatus": "Active",
+        "permitId": "p_4229a4dd0280907064d6cd48b8094791a4dc35008d6d1f0f8c4ce2b24c9d68fa",
+        "approvalId": "p20-cp-permit-001-01_approval"
+      },
+      "approvalPermitGet": {
+        "httpStatus": 200,
+        "code": null,
+        "objectStatus": "Active",
+        "permitId": "p_4229a4dd0280907064d6cd48b8094791a4dc35008d6d1f0f8c4ce2b24c9d68fa",
+        "approvalId": "p20-cp-permit-001-01_approval"
+      }
+    },
+    "commit": {
+      "status": "VALID",
+      "txId": "9ba078bee87baab4a2d9f320632c71371870907d0cb40c78956ded64dbc345de"
+    }
+  },
+  "reproduce": "cd tests && node scripts/run-matrix.js --batch prerun-20 --group permit（前缀 p20-cp-permit-001-01 已占用，重跑须换新批次号 prerun-21、prerun-22…）",
+  "next": "按上面 requestId/txId/operationId 查最终状态，不换号重发；确认未生效后再用新批次前缀重跑"
+}

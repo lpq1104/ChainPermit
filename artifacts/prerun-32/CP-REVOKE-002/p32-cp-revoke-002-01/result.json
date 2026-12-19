@@ -1,0 +1,67 @@
+{
+  "caseId": "CP-REVOKE-002",
+  "runId": "p32-cp-revoke-002-01",
+  "batchId": "prerun-32",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "d95228d969ed68f281fedf2ef85e8a16c5a1dd563bc863a08daca60ad8848529",
+  "businessIds": {
+    "taskId": "p32-cp-revoke-002-01_task",
+    "grantId": "p32-cp-revoke-002-01_grant",
+    "planId": "p32-cp-revoke-002-01_plan",
+    "approvalId": "p32-cp-revoke-002-01_approval",
+    "permitId": "p_2a49246eb8e4c4f8859dc204f37e0a65d464537bf92faab0cd516cc99784062f",
+    "requestId": "p32-cp-revoke-002-01_request",
+    "executionId": "e_60e72328c4384fdf3f4ba67c913eac414b547e2bff10d52217fbc4377d173b05",
+    "orderId": "o_1672a4cb405685c4fc511a6e03fcfc828c14ba0d4d2b59a289a9a8e5ef003d15"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "9669da4fcd6e4321e3959095239d1845e54717ba0c242097893fc537f8f9fe56"
+  },
+  "txIds": {
+    "approve": "448d0a6776125a6bdcf5b245a54a245ba4b6eaf6a12fdae31024e340ca4ea0b9",
+    "issuePermit": "4ddc7d791ff661908f3f5199706ead4e69d0a65b561c1416a748492a183f0ca3",
+    "consume": "9669da4fcd6e4321e3959095239d1845e54717ba0c242097893fc537f8f9fe56",
+    "revokeGrant": "2fc03bc2ea2ececcfcfa6e89d0be4c4e27a14d4c1523f7f9c8da5741997462b4"
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 11109
+  },
+  "startedAt": "2026-12-19T12:05:44.675Z",
+  "finishedAt": "2026-12-19T12:05:55.784Z",
+  "passed": true,
+  "reason": "消费 VALID 后撤销已消费 Permit 返回 409 INVALID_STATE；撤销 Grant 200/VALID 后订单仍 PendingSupplier、by-request 与同 requestId 重试都返回原 executionId/orderId，budgetUsed 仍 190000",
+  "notes": "已消费凭证不能撤销，因此“撤销”以 Grant 撤销落地；重试走既有 Operation 重放路径（replayed=true），没有新增订单或预算占用。",
+  "evidenceDir": "artifacts\\prerun-32\\CP-REVOKE-002\\p32-cp-revoke-002-01",
+  "notApplicable": []
+}

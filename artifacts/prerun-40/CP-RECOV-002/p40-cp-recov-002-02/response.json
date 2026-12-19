@@ -1,0 +1,675 @@
+{
+  "taskCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "taskId": "p40-cp-recov-002-02_task",
+        "grantId": "p40-cp-recov-002-02_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-19T12:24:33.965Z"
+      }
+    }
+  },
+  "grantCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "schemaVersion": 1,
+        "grantId": "p40-cp-recov-002-02_grant",
+        "taskId": "p40-cp-recov-002-02_task",
+        "principalId": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "budgetUsed": 0,
+        "policyVersion": "v1",
+        "status": "Active",
+        "createTxId": "7cdcfed849fbf80a566a3b26a13c54b5157f76449528a0be3854628191fe14d0"
+      },
+      "operationId": "op_7db2e914_71aa_45cf_893d_beff051ee061",
+      "transaction": {
+        "txId": "7cdcfed849fbf80a566a3b26a13c54b5157f76449528a0be3854628191fe14d0",
+        "status": "VALID",
+        "validationCode": "VALID"
+      }
+    }
+  },
+  "planCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "planId": "p40-cp-recov-002-02_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p40-cp-recov-002-02_task",
+          "grantId": "p40-cp-recov-002-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ],
+        "schemaVersion": 1,
+        "status": "PendingApproval",
+        "createdAt": "2026-12-19T12:24:36.153Z"
+      }
+    }
+  },
+  "approve": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "schemaVersion": 1,
+        "createTxId": "04393e55f2bf6ce070af20fe4902d46d1d700d63fd81658dbbfe5c2ec642abd0",
+        "approvalId": "p40-cp-recov-002-02_approval",
+        "grantId": "p40-cp-recov-002-02_grant",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p40-cp-recov-002-02_task",
+          "grantId": "p40-cp-recov-002-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "approverIdentity": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "permitId": "",
+        "status": "Approved"
+      },
+      "operationId": "op_46e046a4_1f47_489e_b460_41765c60524e",
+      "transaction": {
+        "txId": "04393e55f2bf6ce070af20fe4902d46d1d700d63fd81658dbbfe5c2ec642abd0",
+        "status": "VALID",
+        "validationCode": "VALID"
+      }
+    }
+  },
+  "permitIssue": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "schemaVersion": 1,
+        "createTxId": "00b3ee42bf302865e994210ec31d336c929bf5222c4c70331470bbb797230934",
+        "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+        "approvalId": "p40-cp-recov-002-02_approval",
+        "grantId": "p40-cp-recov-002-02_grant",
+        "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "executionId": "",
+        "status": "Active"
+      },
+      "operationId": "op_7fed77fe_ba55_4ca7_8e1f_c28a3398b3dd",
+      "transaction": {
+        "txId": "00b3ee42bf302865e994210ec31d336c929bf5222c4c70331470bbb797230934",
+        "status": "VALID",
+        "validationCode": "VALID"
+      }
+    }
+  },
+  "consume": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "execution": {
+          "schemaVersion": 1,
+          "createTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+          "executionId": "e_66077119589f6316e451f9101597052c1c0133ebd74a72f83cdc5decbccadc73",
+          "orderId": "o_18ac6888d1133e7a065a7e160281c4f1bbf190340302bd4bdb5acf1b726cf03e",
+          "requestId": "p40-cp-recov-002-02_request",
+          "callerIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+          "payloadHash": "42d84a89bf0bea141c03401b8197226eb70ef719a93ec31447c55085c9bff59d",
+          "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+          "grantId": "p40-cp-recov-002-02_grant",
+          "approvalId": "p40-cp-recov-002-02_approval",
+          "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+          "consumeTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0"
+        },
+        "order": {
+          "schemaVersion": 1,
+          "createTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+          "orderId": "o_18ac6888d1133e7a065a7e160281c4f1bbf190340302bd4bdb5acf1b726cf03e",
+          "executionId": "e_66077119589f6316e451f9101597052c1c0133ebd74a72f83cdc5decbccadc73",
+          "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+          "supplierId": "supplier_01",
+          "planSnapshot": {
+            "schemaVersion": 1,
+            "taskId": "p40-cp-recov-002-02_task",
+            "grantId": "p40-cp-recov-002-02_grant",
+            "quoteId": "quote_C",
+            "quoteVersion": "v1",
+            "supplierId": "supplier_01",
+            "productId": "keyboard",
+            "quantity": 10,
+            "unitPrice": 19000,
+            "amount": 190000,
+            "deliveryDays": 2,
+            "warrantyMonths": 24
+          },
+          "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+          "amount": 190000,
+          "supplierConfirmation": null,
+          "status": "PendingSupplier"
+        },
+        "permit": {
+          "schemaVersion": 1,
+          "createTxId": "00b3ee42bf302865e994210ec31d336c929bf5222c4c70331470bbb797230934",
+          "lastTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+          "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+          "approvalId": "p40-cp-recov-002-02_approval",
+          "grantId": "p40-cp-recov-002-02_grant",
+          "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+          "supplierId": "supplier_01",
+          "amount": 190000,
+          "action": "CREATE_ORDER",
+          "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+          "executionId": "e_66077119589f6316e451f9101597052c1c0133ebd74a72f83cdc5decbccadc73",
+          "status": "Consumed"
+        },
+        "grant": {
+          "schemaVersion": 1,
+          "grantId": "p40-cp-recov-002-02_grant",
+          "taskId": "p40-cp-recov-002-02_task",
+          "principalId": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+          "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+          "allowedSuppliers": [
+            "supplier_01"
+          ],
+          "allowedActions": [
+            "CREATE_ORDER"
+          ],
+          "budgetLimit": 200000,
+          "budgetUsed": 190000,
+          "policyVersion": "v1",
+          "status": "Active",
+          "createTxId": "7cdcfed849fbf80a566a3b26a13c54b5157f76449528a0be3854628191fe14d0",
+          "lastTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0"
+        }
+      },
+      "operationId": "op_08f8241c_8e73_423d_8af1_6778d7fcca5b",
+      "transaction": {
+        "txId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+        "status": "VALID",
+        "validationCode": "VALID"
+      }
+    }
+  },
+  "auditDuringSupplierOutage": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "grant": {
+          "schemaVersion": 1,
+          "createTxId": "7cdcfed849fbf80a566a3b26a13c54b5157f76449528a0be3854628191fe14d0",
+          "lastTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+          "grantId": "p40-cp-recov-002-02_grant",
+          "taskId": "p40-cp-recov-002-02_task",
+          "principalId": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+          "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+          "allowedSuppliers": [
+            "supplier_01"
+          ],
+          "allowedActions": [
+            "CREATE_ORDER"
+          ],
+          "budgetLimit": 200000,
+          "budgetUsed": 190000,
+          "policyVersion": "v1",
+          "status": "Active"
+        },
+        "approval": {
+          "schemaVersion": 1,
+          "createTxId": "04393e55f2bf6ce070af20fe4902d46d1d700d63fd81658dbbfe5c2ec642abd0",
+          "lastTxId": "00b3ee42bf302865e994210ec31d336c929bf5222c4c70331470bbb797230934",
+          "approvalId": "p40-cp-recov-002-02_approval",
+          "grantId": "p40-cp-recov-002-02_grant",
+          "planSnapshot": {
+            "schemaVersion": 1,
+            "taskId": "p40-cp-recov-002-02_task",
+            "grantId": "p40-cp-recov-002-02_grant",
+            "quoteId": "quote_C",
+            "quoteVersion": "v1",
+            "supplierId": "supplier_01",
+            "productId": "keyboard",
+            "quantity": 10,
+            "unitPrice": 19000,
+            "amount": 190000,
+            "deliveryDays": 2,
+            "warrantyMonths": 24
+          },
+          "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+          "supplierId": "supplier_01",
+          "amount": 190000,
+          "approverIdentity": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+          "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+          "status": "Approved"
+        },
+        "permit": {
+          "schemaVersion": 1,
+          "createTxId": "00b3ee42bf302865e994210ec31d336c929bf5222c4c70331470bbb797230934",
+          "lastTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+          "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+          "approvalId": "p40-cp-recov-002-02_approval",
+          "grantId": "p40-cp-recov-002-02_grant",
+          "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+          "supplierId": "supplier_01",
+          "action": "CREATE_ORDER",
+          "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+          "amount": 190000,
+          "executionId": "e_66077119589f6316e451f9101597052c1c0133ebd74a72f83cdc5decbccadc73",
+          "status": "Consumed"
+        },
+        "execution": {
+          "schemaVersion": 1,
+          "createTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+          "executionId": "e_66077119589f6316e451f9101597052c1c0133ebd74a72f83cdc5decbccadc73",
+          "orderId": "o_18ac6888d1133e7a065a7e160281c4f1bbf190340302bd4bdb5acf1b726cf03e",
+          "requestId": "p40-cp-recov-002-02_request",
+          "callerIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+          "payloadHash": "42d84a89bf0bea141c03401b8197226eb70ef719a93ec31447c55085c9bff59d",
+          "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+          "grantId": "p40-cp-recov-002-02_grant",
+          "approvalId": "p40-cp-recov-002-02_approval",
+          "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+          "consumeTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0"
+        },
+        "order": {
+          "schemaVersion": 1,
+          "createTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+          "orderId": "o_18ac6888d1133e7a065a7e160281c4f1bbf190340302bd4bdb5acf1b726cf03e",
+          "executionId": "e_66077119589f6316e451f9101597052c1c0133ebd74a72f83cdc5decbccadc73",
+          "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+          "supplierId": "supplier_01",
+          "planSnapshot": {
+            "schemaVersion": 1,
+            "taskId": "p40-cp-recov-002-02_task",
+            "grantId": "p40-cp-recov-002-02_grant",
+            "quoteId": "quote_C",
+            "quoteVersion": "v1",
+            "supplierId": "supplier_01",
+            "productId": "keyboard",
+            "quantity": 10,
+            "unitPrice": 19000,
+            "amount": 190000,
+            "deliveryDays": 2,
+            "warrantyMonths": 24
+          },
+          "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+          "amount": 190000,
+          "status": "PendingSupplier",
+          "supplierConfirmation": null
+        },
+        "history": [
+          {
+            "type": "Grant",
+            "id": "p40-cp-recov-002-02_grant",
+            "items": [
+              {
+                "txId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+                "isDelete": false,
+                "value": {
+                  "schemaVersion": 1,
+                  "createTxId": "7cdcfed849fbf80a566a3b26a13c54b5157f76449528a0be3854628191fe14d0",
+                  "grantId": "p40-cp-recov-002-02_grant",
+                  "taskId": "p40-cp-recov-002-02_task",
+                  "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+                  "allowedSuppliers": [
+                    "supplier_01"
+                  ],
+                  "allowedActions": [
+                    "CREATE_ORDER"
+                  ],
+                  "budgetLimit": 200000,
+                  "policyVersion": "v1",
+                  "principalId": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+                  "budgetUsed": 190000,
+                  "status": "Active",
+                  "lastTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0"
+                }
+              },
+              {
+                "txId": "7cdcfed849fbf80a566a3b26a13c54b5157f76449528a0be3854628191fe14d0",
+                "isDelete": false,
+                "value": {
+                  "schemaVersion": 1,
+                  "createTxId": "7cdcfed849fbf80a566a3b26a13c54b5157f76449528a0be3854628191fe14d0",
+                  "grantId": "p40-cp-recov-002-02_grant",
+                  "taskId": "p40-cp-recov-002-02_task",
+                  "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+                  "allowedSuppliers": [
+                    "supplier_01"
+                  ],
+                  "allowedActions": [
+                    "CREATE_ORDER"
+                  ],
+                  "budgetLimit": 200000,
+                  "policyVersion": "v1",
+                  "principalId": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+                  "budgetUsed": 0,
+                  "status": "Active"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Approval",
+            "id": "p40-cp-recov-002-02_approval",
+            "items": [
+              {
+                "txId": "00b3ee42bf302865e994210ec31d336c929bf5222c4c70331470bbb797230934",
+                "isDelete": false,
+                "value": {
+                  "schemaVersion": 1,
+                  "createTxId": "04393e55f2bf6ce070af20fe4902d46d1d700d63fd81658dbbfe5c2ec642abd0",
+                  "approvalId": "p40-cp-recov-002-02_approval",
+                  "grantId": "p40-cp-recov-002-02_grant",
+                  "planSnapshot": {
+                    "schemaVersion": 1,
+                    "taskId": "p40-cp-recov-002-02_task",
+                    "grantId": "p40-cp-recov-002-02_grant",
+                    "quoteId": "quote_C",
+                    "quoteVersion": "v1",
+                    "supplierId": "supplier_01",
+                    "productId": "keyboard",
+                    "quantity": 10,
+                    "unitPrice": 19000,
+                    "amount": 190000,
+                    "deliveryDays": 2,
+                    "warrantyMonths": 24
+                  },
+                  "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+                  "supplierId": "supplier_01",
+                  "amount": 190000,
+                  "approverIdentity": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+                  "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+                  "status": "Approved",
+                  "lastTxId": "00b3ee42bf302865e994210ec31d336c929bf5222c4c70331470bbb797230934"
+                }
+              },
+              {
+                "txId": "04393e55f2bf6ce070af20fe4902d46d1d700d63fd81658dbbfe5c2ec642abd0",
+                "isDelete": false,
+                "value": {
+                  "schemaVersion": 1,
+                  "createTxId": "04393e55f2bf6ce070af20fe4902d46d1d700d63fd81658dbbfe5c2ec642abd0",
+                  "approvalId": "p40-cp-recov-002-02_approval",
+                  "grantId": "p40-cp-recov-002-02_grant",
+                  "planSnapshot": {
+                    "schemaVersion": 1,
+                    "taskId": "p40-cp-recov-002-02_task",
+                    "grantId": "p40-cp-recov-002-02_grant",
+                    "quoteId": "quote_C",
+                    "quoteVersion": "v1",
+                    "supplierId": "supplier_01",
+                    "productId": "keyboard",
+                    "quantity": 10,
+                    "unitPrice": 19000,
+                    "amount": 190000,
+                    "deliveryDays": 2,
+                    "warrantyMonths": 24
+                  },
+                  "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+                  "supplierId": "supplier_01",
+                  "amount": 190000,
+                  "approverIdentity": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+                  "permitId": "",
+                  "status": "Approved"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Permit",
+            "id": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+            "items": [
+              {
+                "txId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+                "isDelete": false,
+                "value": {
+                  "schemaVersion": 1,
+                  "createTxId": "00b3ee42bf302865e994210ec31d336c929bf5222c4c70331470bbb797230934",
+                  "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+                  "approvalId": "p40-cp-recov-002-02_approval",
+                  "grantId": "p40-cp-recov-002-02_grant",
+                  "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+                  "supplierId": "supplier_01",
+                  "action": "CREATE_ORDER",
+                  "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+                  "amount": 190000,
+                  "executionId": "e_66077119589f6316e451f9101597052c1c0133ebd74a72f83cdc5decbccadc73",
+                  "status": "Consumed",
+                  "lastTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0"
+                }
+              },
+              {
+                "txId": "00b3ee42bf302865e994210ec31d336c929bf5222c4c70331470bbb797230934",
+                "isDelete": false,
+                "value": {
+                  "schemaVersion": 1,
+                  "createTxId": "00b3ee42bf302865e994210ec31d336c929bf5222c4c70331470bbb797230934",
+                  "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+                  "approvalId": "p40-cp-recov-002-02_approval",
+                  "grantId": "p40-cp-recov-002-02_grant",
+                  "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+                  "supplierId": "supplier_01",
+                  "action": "CREATE_ORDER",
+                  "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+                  "amount": 190000,
+                  "executionId": "",
+                  "status": "Active"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Execution",
+            "id": "e_66077119589f6316e451f9101597052c1c0133ebd74a72f83cdc5decbccadc73",
+            "items": [
+              {
+                "txId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+                "isDelete": false,
+                "value": {
+                  "schemaVersion": 1,
+                  "createTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+                  "executionId": "e_66077119589f6316e451f9101597052c1c0133ebd74a72f83cdc5decbccadc73",
+                  "orderId": "o_18ac6888d1133e7a065a7e160281c4f1bbf190340302bd4bdb5acf1b726cf03e",
+                  "requestId": "p40-cp-recov-002-02_request",
+                  "callerIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+                  "payloadHash": "42d84a89bf0bea141c03401b8197226eb70ef719a93ec31447c55085c9bff59d",
+                  "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+                  "grantId": "p40-cp-recov-002-02_grant",
+                  "approvalId": "p40-cp-recov-002-02_approval",
+                  "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+                  "consumeTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Order",
+            "id": "o_18ac6888d1133e7a065a7e160281c4f1bbf190340302bd4bdb5acf1b726cf03e",
+            "items": [
+              {
+                "txId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+                "isDelete": false,
+                "value": {
+                  "schemaVersion": 1,
+                  "createTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+                  "orderId": "o_18ac6888d1133e7a065a7e160281c4f1bbf190340302bd4bdb5acf1b726cf03e",
+                  "executionId": "e_66077119589f6316e451f9101597052c1c0133ebd74a72f83cdc5decbccadc73",
+                  "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+                  "supplierId": "supplier_01",
+                  "planSnapshot": {
+                    "schemaVersion": 1,
+                    "taskId": "p40-cp-recov-002-02_task",
+                    "grantId": "p40-cp-recov-002-02_grant",
+                    "quoteId": "quote_C",
+                    "quoteVersion": "v1",
+                    "supplierId": "supplier_01",
+                    "productId": "keyboard",
+                    "quantity": 10,
+                    "unitPrice": 19000,
+                    "amount": 190000,
+                    "deliveryDays": 2,
+                    "warrantyMonths": 24
+                  },
+                  "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+                  "amount": 190000,
+                  "status": "PendingSupplier",
+                  "supplierConfirmation": null
+                }
+              }
+            ]
+          }
+        ],
+        "missing": [],
+        "source": {
+          "org": "OrgA",
+          "peerAlias": "peer0.orga.example.com",
+          "checkedAt": "2026-12-19T12:24:44.133Z"
+        }
+      },
+      "meta": {
+        "mode": "real"
+      }
+    }
+  },
+  "confirmInterrupted": {
+    "status": 0,
+    "json": {
+      "error": {
+        "code": "NETWORK_ERROR:TypeError"
+      }
+    }
+  },
+  "supplierOrderAfterRestart": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "order": {
+          "schemaVersion": 1,
+          "createTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+          "lastTxId": "894e336eaadbd2f9bea67d0197b220f6f47aee6a418182b2cc1a45ca1894bc32",
+          "orderId": "o_18ac6888d1133e7a065a7e160281c4f1bbf190340302bd4bdb5acf1b726cf03e",
+          "executionId": "e_66077119589f6316e451f9101597052c1c0133ebd74a72f83cdc5decbccadc73",
+          "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+          "supplierId": "supplier_01",
+          "planSnapshot": {
+            "schemaVersion": 1,
+            "taskId": "p40-cp-recov-002-02_task",
+            "grantId": "p40-cp-recov-002-02_grant",
+            "quoteId": "quote_C",
+            "quoteVersion": "v1",
+            "supplierId": "supplier_01",
+            "productId": "keyboard",
+            "quantity": 10,
+            "unitPrice": 19000,
+            "amount": 190000,
+            "deliveryDays": 2,
+            "warrantyMonths": 24
+          },
+          "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+          "amount": 190000,
+          "status": "Confirmed",
+          "supplierConfirmation": {
+            "confirmationId": "c_4cc5abc1ea2ca37d9af5462a2543c1864309543ae19f86367850d6572d7925a7",
+            "supplierIdentity": "x509::/O=OrgS/OU=client/CN=orgs-supplier-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgs.example.com",
+            "confirmTxId": "894e336eaadbd2f9bea67d0197b220f6f47aee6a418182b2cc1a45ca1894bc32"
+          }
+        },
+        "verification": {
+          "sourceOrg": "OrgS",
+          "peerAlias": "peer0.orgs.example.com",
+          "checkedAt": "2026-12-19T12:24:48.439Z"
+        }
+      },
+      "meta": {
+        "mode": "real"
+      }
+    }
+  },
+  "confirmRetry": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "schemaVersion": 1,
+        "createTxId": "9c8780a95326e249c4f9f35cc63196d450fe5480b30d71176d7bcf8c62cdf8b0",
+        "lastTxId": "894e336eaadbd2f9bea67d0197b220f6f47aee6a418182b2cc1a45ca1894bc32",
+        "orderId": "o_18ac6888d1133e7a065a7e160281c4f1bbf190340302bd4bdb5acf1b726cf03e",
+        "executionId": "e_66077119589f6316e451f9101597052c1c0133ebd74a72f83cdc5decbccadc73",
+        "permitId": "p_29b9b2c6b45e598bc32307c5ae1f21aaa38c3c2ac25314da34170882bb6c562e",
+        "supplierId": "supplier_01",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p40-cp-recov-002-02_task",
+          "grantId": "p40-cp-recov-002-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "c7b62087876d7b69877d441aeb4b765390815ef669f01917f289280809b89815",
+        "amount": 190000,
+        "status": "Confirmed",
+        "supplierConfirmation": {
+          "confirmationId": "c_4cc5abc1ea2ca37d9af5462a2543c1864309543ae19f86367850d6572d7925a7",
+          "supplierIdentity": "x509::/O=OrgS/OU=client/CN=orgs-supplier-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgs.example.com",
+          "confirmTxId": "894e336eaadbd2f9bea67d0197b220f6f47aee6a418182b2cc1a45ca1894bc32"
+        }
+      },
+      "replayed": true,
+      "originalTxId": "894e336eaadbd2f9bea67d0197b220f6f47aee6a418182b2cc1a45ca1894bc32",
+      "meta": {
+        "mode": "real"
+      }
+    }
+  }
+}

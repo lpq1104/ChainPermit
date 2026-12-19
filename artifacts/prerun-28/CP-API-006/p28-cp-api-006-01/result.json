@@ -1,0 +1,59 @@
+{
+  "caseId": "CP-API-006",
+  "runId": "p28-cp-api-006-01",
+  "batchId": "prerun-28",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "3eaf455a281c23844527f6b2a334609d10f7f3d9edbccb3c01a6599379571372",
+  "businessIds": {
+    "taskId": "p28-cp-api-006-01_task",
+    "grantId": "p28-cp-api-006-01_grant",
+    "operationId": "op_bf70ebef_91f7_4372_91c3_c9789cc5c071"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "1060d849b4f3decf8b2d848ce279dfcaa68b6a989ef1a144152aa7d06be9e415"
+  },
+  "txIds": {
+    "createGrant": "1060d849b4f3decf8b2d848ce279dfcaa68b6a989ef1a144152aa7d06be9e415"
+  },
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 2135
+  },
+  "startedAt": "2026-12-19T11:03:15.316Z",
+  "finishedAt": "2026-12-19T11:03:17.451Z",
+  "passed": true,
+  "reason": "agent 查 supervisor 的 operationId 返回 404 且无业务字段；查非绑定任务号返回 404",
+  "notes": "采购服务只有一名 agent 会话，所有任务都绑定同一 agent，因此“另一个任务”以未登记任务号验证存在性不泄露；operationId 的跨身份越权是本用例主证据。",
+  "evidenceDir": "artifacts\\prerun-28\\CP-API-006\\p28-cp-api-006-01",
+  "notApplicable": []
+}

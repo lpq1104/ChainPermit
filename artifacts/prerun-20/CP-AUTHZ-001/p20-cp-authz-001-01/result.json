@@ -1,0 +1,66 @@
+{
+  "caseId": "CP-AUTHZ-001",
+  "runId": "p20-cp-authz-001-01",
+  "batchId": "prerun-20",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "6de9ba0e37e3f18255b06d2dc594b87868574e197408e5264a01bea3e20a7734",
+  "businessIds": {
+    "taskId": "p20-cp-authz-001-01_task",
+    "grantId": "p20-cp-authz-001-01_grant",
+    "planId": "p20-cp-authz-001-01_plan",
+    "approvalId": "p20-cp-authz-001-01_approval",
+    "permitId": "p_5ba4039c5f3c50f1021fb461b73bbbe9c2df2c88939134ddb292d544022fc878",
+    "requestId": "p20-cp-authz-001-01_request",
+    "executionId": "e_bea2cc7514c32d7d346ff52690f1c5a2212dec92f5d224be839ebd55c1ca4834",
+    "orderId": "o_023ae6a28cbc641a59400775bee79e3aab3d937e3e5dd72fd599155c558f1a09"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "0fc7fce2496efef03b3936df0bd9a346aef708df66e5c5021cd0254047fb825f"
+  },
+  "txIds": {
+    "approve": "6ef4a96ff22089df9b327cd4142bcd410e2eb2605b81171545bf5687dc5089e7",
+    "issuePermit": "916a515ffe5c213f80c8618ed525b3aa8232ad22b9341f6527ddb384dadcdf9e",
+    "consume": "0fc7fce2496efef03b3936df0bd9a346aef708df66e5c5021cd0254047fb825f"
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 8675
+  },
+  "startedAt": "2026-12-19T11:05:11.550Z",
+  "finishedAt": "2026-12-19T11:05:20.225Z",
+  "passed": true,
+  "reason": "无令牌 401；agent 审批 403、agent 发证 403（前后 permit 均 404）、agent 确认订单 403；订单仍 PendingSupplier 且无 supplierConfirmation",
+  "notes": "agent 确认订单使用供应商服务的 AGENT_TOKEN 会话，应在到达业务前被角色校验拦下。",
+  "evidenceDir": "artifacts\\prerun-20\\CP-AUTHZ-001\\p20-cp-authz-001-01",
+  "notApplicable": []
+}

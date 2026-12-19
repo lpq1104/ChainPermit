@@ -1,0 +1,117 @@
+{
+  "taskCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "taskId": "p20-cp-tamper-001-01_task",
+        "grantId": "p20-cp-tamper-001-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-19T11:05:20.416Z"
+      }
+    }
+  },
+  "grantCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "schemaVersion": 1,
+        "grantId": "p20-cp-tamper-001-01_grant",
+        "taskId": "p20-cp-tamper-001-01_task",
+        "principalId": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "budgetUsed": 0,
+        "policyVersion": "v1",
+        "status": "Active",
+        "createTxId": "325e321e8464b525bfff2b6339f6721214a21aef950541536cbe367b46a0d26c"
+      },
+      "operationId": "op_72cbc057_c618_45ba_9f79_cb834d0c3a8b",
+      "transaction": {
+        "txId": "325e321e8464b525bfff2b6339f6721214a21aef950541536cbe367b46a0d26c",
+        "status": "VALID",
+        "validationCode": "VALID"
+      }
+    }
+  },
+  "plan_amount": {
+    "status": 409,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "PLAN_MISMATCH",
+        "message": "Plan does not match the task or digest.",
+        "retryable": false
+      }
+    }
+  },
+  "planGet_amount": {
+    "status": 404,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Plan not found.",
+        "retryable": false
+      }
+    }
+  },
+  "plan_supplier": {
+    "status": 409,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "PLAN_MISMATCH",
+        "message": "Plan does not match the task or digest.",
+        "retryable": false
+      }
+    }
+  },
+  "planGet_supplier": {
+    "status": 404,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Plan not found.",
+        "retryable": false
+      }
+    }
+  },
+  "plan_quantity": {
+    "status": 409,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "PLAN_MISMATCH",
+        "message": "Plan does not match the task or digest.",
+        "retryable": false
+      }
+    }
+  },
+  "planGet_quantity": {
+    "status": 404,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Plan not found.",
+        "retryable": false
+      }
+    }
+  }
+}

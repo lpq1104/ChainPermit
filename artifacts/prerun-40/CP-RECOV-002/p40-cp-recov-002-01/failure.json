@@ -1,0 +1,44 @@
+{
+  "prefix": "p40-cp-recov-002-01",
+  "caseId": "CP-RECOV-002",
+  "at": "2026-12-19T12:24:33.925Z",
+  "failedAssertion": "断言失败：创建 Grant 200/VALID",
+  "detail": "status=200 code=null tx=null",
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "requestId": null,
+  "ids": {
+    "taskId": "p40-cp-recov-002-01_task",
+    "grantId": "p40-cp-recov-002-01_grant"
+  },
+  "txIds": {},
+  "operations": [],
+  "finalState": {
+    "http": {
+      "taskCreate": {
+        "httpStatus": 200,
+        "code": null,
+        "replayed": true,
+        "taskId": "p40-cp-recov-002-01_task",
+        "quantity": 10
+      },
+      "grantCreate": {
+        "httpStatus": 200,
+        "code": null,
+        "replayed": true,
+        "objectStatus": "Active",
+        "taskId": "p40-cp-recov-002-01_task",
+        "budgetUsed": 190000
+      }
+    },
+    "commit": {
+      "status": "NOT_SUBMITTED"
+    }
+  },
+  "reproduce": "cd tests && node scripts/run-matrix.js --batch prerun-40 --group recov（前缀 p40-cp-recov-002-01 已占用，重跑须换新批次号 prerun-21、prerun-22…）",
+  "next": "按上面 requestId/txId/operationId 查最终状态，不换号重发；确认未生效后再用新批次前缀重跑"
+}

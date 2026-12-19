@@ -1,0 +1,154 @@
+{
+  "caseId": "CP-EVID-001",
+  "prefix": "p31-cp-evid-001-01",
+  "ids": {
+    "taskId": "p31-cp-evid-001-01_task",
+    "grantId": "p31-cp-evid-001-01_grant",
+    "permitId": "p_910ae2e8a3296ae8740fc6445d5b40c9ecc49ab15dbd289523444579e766de30",
+    "requestId": "p31-cp-evid-001-01_request",
+    "executionId": "e_1c167d3d8f0f6751cc4ccc29da939480b76c1608053748de09c868589c66c99d",
+    "orderId": "o_decb0630695f332f4911744b7db3610476a46ac3e9308bbc021bf4e2432fe33c"
+  },
+  "requests": {
+    "taskCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p31-cp-evid-001-01_task",
+        "grantId": "p31-cp-evid-001-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p31-cp-evid-001-01_grant",
+        "taskId": "p31-cp-evid-001-01_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p31-cp-evid-001-01_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p31-cp-evid-001-01_task",
+          "grantId": "p31-cp-evid-001-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "908f54e625501fe0f95ffe40cdd91a5b9f6521a68b91135fc5ad5095ff86d6c1",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approve": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p31-cp-evid-001-01_approval",
+        "planId": "p31-cp-evid-001-01_plan"
+      }
+    },
+    "permitIssue": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p31-cp-evid-001-01_approval/permit",
+      "body": {}
+    },
+    "consume": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p31-cp-evid-001-01_request",
+        "permitId": "p_910ae2e8a3296ae8740fc6445d5b40c9ecc49ab15dbd289523444579e766de30",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p31-cp-evid-001-01_task",
+          "grantId": "p31-cp-evid-001-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "908f54e625501fe0f95ffe40cdd91a5b9f6521a68b91135fc5ad5095ff86d6c1",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "evidenceUpload": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/orders/o_decb0630695f332f4911744b7db3610476a46ac3e9308bbc021bf4e2432fe33c/evidence",
+      "body": {
+        "evidenceId": "p31-cp-evid-001-01_evid",
+        "kind": "EXECUTION_LOG",
+        "contentBase64": "ewogICJraW5kIjogIkVYRUNVVElPTl9MT0ciLAogICJ0YXNrSWQiOiAicDMxLWNwLWV2aWQtMDAxLTAxX3Rhc2siLAogICJvcmRlcklkIjogIm9fZGVjYjA2MzA2OTVmMzMyZjQ5MTE3NDRiN2RiMzYxMDQ3NmE0NmFjM2U5MzA4YmJjMDIxYmY0ZTI0MzJmZTMzYyIsCiAgImV4ZWN1dGlvbklkIjogImVfMWMxNjdkM2Q4ZjBmNjc1MWNjNGNjYzI5ZGE5Mzk0ODBiNzZjMTYwODA1Mzc0OGRlMDljODY4NTg5YzY2Yzk5ZCIsCiAgInJlcXVlc3RJZCI6ICJwMzEtY3AtZXZpZC0wMDEtMDFfcmVxdWVzdCIKfQ=="
+      }
+    },
+    "evidenceDownload": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/evidence/p31-cp-evid-001-01_evid/content",
+      "body": null
+    },
+    "auditMatch": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/v1/audit/verify-evidence",
+      "body": {
+        "orderId": "o_decb0630695f332f4911744b7db3610476a46ac3e9308bbc021bf4e2432fe33c",
+        "evidenceId": "p31-cp-evid-001-01_evid",
+        "contentBase64": "ewogICJraW5kIjogIkVYRUNVVElPTl9MT0ciLAogICJ0YXNrSWQiOiAicDMxLWNwLWV2aWQtMDAxLTAxX3Rhc2siLAogICJvcmRlcklkIjogIm9fZGVjYjA2MzA2OTVmMzMyZjQ5MTE3NDRiN2RiMzYxMDQ3NmE0NmFjM2U5MzA4YmJjMDIxYmY0ZTI0MzJmZTMzYyIsCiAgImV4ZWN1dGlvbklkIjogImVfMWMxNjdkM2Q4ZjBmNjc1MWNjNGNjYzI5ZGE5Mzk0ODBiNzZjMTYwODA1Mzc0OGRlMDljODY4NTg5YzY2Yzk5ZCIsCiAgInJlcXVlc3RJZCI6ICJwMzEtY3AtZXZpZC0wMDEtMDFfcmVxdWVzdCIKfQ=="
+      }
+    },
+    "auditMismatch": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/v1/audit/verify-evidence",
+      "body": {
+        "orderId": "o_decb0630695f332f4911744b7db3610476a46ac3e9308bbc021bf4e2432fe33c",
+        "evidenceId": "p31-cp-evid-001-01_evid",
+        "contentBase64": "ewogICJraW5kIjogIkVYRUNVVElPTl9MT0ciLAogICJ0YXNrSWQiOiAicDMxLWNwLWV2aWQtMDAxLTAxX3Rhc2siLAogICJvcmRlcklkIjogIm9fZGVjYjA2MzA2OTVmMzMyZjQ5MTE3NDRiN2RiMzYxMDQ3NmE0NmFjM2U5MzA4YmJjMDIxYmY0ZTI0MzJmZTMzYyIsCiAgImV4ZWN1dGlvbklkIjogImVfMWMxNjdkM2Q4ZjBmNjc1MWNjNGNjYzI5ZGE5Mzk0ODBiNzZjMTYwODA1Mzc0OGRlMDljODY4NTg5YzY2Yzk5ZCIsCiAgInJlcXVlc3RJZCI6ICJwMzEtY3AtZXZpZC0wMDEtMDFfcmVxdWVzdCIKfQp7InRhbXBlcmVkIjp0cnVlfQo="
+      }
+    },
+    "auditMissing": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/v1/audit/verify-evidence",
+      "body": {
+        "orderId": "o_decb0630695f332f4911744b7db3610476a46ac3e9308bbc021bf4e2432fe33c",
+        "evidenceId": "p31-cp-evid-001-01_evid"
+      }
+    }
+  }
+}

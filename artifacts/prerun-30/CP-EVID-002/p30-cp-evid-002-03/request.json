@@ -1,0 +1,168 @@
+{
+  "caseId": "CP-EVID-002",
+  "prefix": "p30-cp-evid-002-03",
+  "ids": {
+    "taskId": "p30-cp-evid-002-03_task",
+    "grantId": "p30-cp-evid-002-03_grant",
+    "permitId": "p_313762719b5c095d54cf3c672165b28a6b2977c93ad4b70521094e682c2dd540",
+    "requestId": "p30-cp-evid-002-03_request",
+    "executionId": "e_b6ed19d90508a2d01ab1180279afec7800a51f77d5d18e517c1bc4ad24fd4f10",
+    "orderId": "o_dd3f076862b2f5a286c061f8d7f7d5a1c3f2e00f9b87138ad8a75f5f9e21f134"
+  },
+  "requests": {
+    "taskCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p30-cp-evid-002-03_task",
+        "grantId": "p30-cp-evid-002-03_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p30-cp-evid-002-03_grant",
+        "taskId": "p30-cp-evid-002-03_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p30-cp-evid-002-03_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p30-cp-evid-002-03_task",
+          "grantId": "p30-cp-evid-002-03_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "073766f55ac4e9d591b3240ee4fa9f48cb8848a400f1d4452f7064982afcb927",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approve": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p30-cp-evid-002-03_approval",
+        "planId": "p30-cp-evid-002-03_plan"
+      }
+    },
+    "permitIssue": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p30-cp-evid-002-03_approval/permit",
+      "body": {}
+    },
+    "consume": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p30-cp-evid-002-03_request",
+        "permitId": "p_313762719b5c095d54cf3c672165b28a6b2977c93ad4b70521094e682c2dd540",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p30-cp-evid-002-03_task",
+          "grantId": "p30-cp-evid-002-03_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "073766f55ac4e9d591b3240ee4fa9f48cb8848a400f1d4452f7064982afcb927",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "evidenceUpload": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/orders/o_dd3f076862b2f5a286c061f8d7f7d5a1c3f2e00f9b87138ad8a75f5f9e21f134/evidence",
+      "body": {
+        "evidenceId": "p30-cp-evid-002-03_evid",
+        "kind": "EXECUTION_LOG",
+        "contentBase64": "eyJraW5kIjoiRVhFQ1VUSU9OX0xPRyIsIm9yZGVySWQiOiJvX2RkM2YwNzY4NjJiMmY1YTI4NmMwNjFmOGQ3ZjdkNWExYzNmMmUwMGY5Yjg3MTM4YWQ4YTc1ZjVmOWUyMWYxMzQiLCJyb3VuZCI6InVwbG9hZC1ndWFyZCJ9"
+      }
+    },
+    "evidenceDamagedBase64": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/orders/o_dd3f076862b2f5a286c061f8d7f7d5a1c3f2e00f9b87138ad8a75f5f9e21f134/evidence",
+      "body": {
+        "evidenceId": "p30-cp-evid-002-03_evid_bad",
+        "kind": "EXECUTION_LOG",
+        "contentBase64": "this-is-not_base64!!!"
+      }
+    },
+    "evidenceOversized": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/orders/o_dd3f076862b2f5a286c061f8d7f7d5a1c3f2e00f9b87138ad8a75f5f9e21f134/evidence",
+      "body": {
+        "omitted": true,
+        "bytes": 6990598
+      }
+    },
+    "evidenceConflict": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/orders/o_dd3f076862b2f5a286c061f8d7f7d5a1c3f2e00f9b87138ad8a75f5f9e21f134/evidence",
+      "body": {
+        "evidenceId": "p30-cp-evid-002-03_evid",
+        "kind": "EXECUTION_LOG",
+        "contentBase64": "eyJraW5kIjoiRVhFQ1VUSU9OX0xPRyIsIm9yZGVySWQiOiJvX2RkM2YwNzY4NjJiMmY1YTI4NmMwNjFmOGQ3ZjdkNWExYzNmMmUwMGY5Yjg3MTM4YWQ4YTc1ZjVmOWUyMWYxMzQiLCJyb3VuZCI6InVwbG9hZC1ndWFyZCJ9CnsicmVwbGFjZWQiOnRydWV9Cg=="
+      }
+    },
+    "evidenceDownloadAfter": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/evidence/p30-cp-evid-002-03_evid/content",
+      "body": null
+    },
+    "auditListAfter": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/api/v1/audit/orders/o_dd3f076862b2f5a286c061f8d7f7d5a1c3f2e00f9b87138ad8a75f5f9e21f134/evidence",
+      "body": null
+    },
+    "auditMatchAfter": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3103/api/v1/audit/verify-evidence",
+      "body": {
+        "orderId": "o_dd3f076862b2f5a286c061f8d7f7d5a1c3f2e00f9b87138ad8a75f5f9e21f134",
+        "evidenceId": "p30-cp-evid-002-03_evid",
+        "contentBase64": "eyJraW5kIjoiRVhFQ1VUSU9OX0xPRyIsIm9yZGVySWQiOiJvX2RkM2YwNzY4NjJiMmY1YTI4NmMwNjFmOGQ3ZjdkNWExYzNmMmUwMGY5Yjg3MTM4YWQ4YTc1ZjVmOWUyMWYxMzQiLCJyb3VuZCI6InVwbG9hZC1ndWFyZCJ9"
+      }
+    }
+  }
+}

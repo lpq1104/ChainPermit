@@ -1,0 +1,53 @@
+{
+  "caseId": "CP-API-006",
+  "prefix": "p28-cp-api-006-01",
+  "ids": {
+    "taskId": "p28-cp-api-006-01_task",
+    "grantId": "p28-cp-api-006-01_grant",
+    "operationId": "op_bf70ebef_91f7_4372_91c3_c9789cc5c071"
+  },
+  "requests": {
+    "taskCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p28-cp-api-006-01_task",
+        "grantId": "p28-cp-api-006-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p28-cp-api-006-01_grant",
+        "taskId": "p28-cp-api-006-01_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "operationAsAgent": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/operations/op_bf70ebef_91f7_4372_91c3_c9789cc5c071",
+      "body": null
+    },
+    "taskAsAgent": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/tasks/p28-cp-api-006-01_task_other",
+      "body": null
+    }
+  }
+}

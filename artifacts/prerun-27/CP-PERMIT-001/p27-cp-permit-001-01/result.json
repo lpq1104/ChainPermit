@@ -1,0 +1,59 @@
+{
+  "caseId": "CP-PERMIT-001",
+  "runId": "p27-cp-permit-001-01",
+  "batchId": "prerun-27",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "a6298061cc32de50ab5dac82106eeec87d80b2dedcf8800dd8864b998c161331",
+  "businessIds": {
+    "taskId": "p27-cp-permit-001-01_task",
+    "grantId": "p27-cp-permit-001-01_grant",
+    "planId": "p27-cp-permit-001-01_plan",
+    "approvalId": "p27-cp-permit-001-01_approval"
+  },
+  "commit": {
+    "status": "NOT_SUBMITTED"
+  },
+  "txIds": {
+    "createGrant": "23d5a807aeb6a0deea48d985d08e435b40ff8c4217c29f46ff8800c0a297c082",
+    "approve": "699d2d5501b8eeb4adb3401641025eb1de52917d613c497d6a9d6c93e221bcd3"
+  },
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 6480
+  },
+  "startedAt": "2026-12-19T11:03:41.813Z",
+  "finishedAt": "2026-12-19T11:03:48.293Z",
+  "passed": false,
+  "reason": "失败：断言失败：并发 5 次发证都返回 permitId（statuses=200,202,202,202,202 codes=,COMMIT_TIMEOUT,COMMIT_TIMEOUT,COMMIT_TIMEOUT,COMMIT_TIMEOUT permitIds=p_38b4ed79…,,,,）",
+  "notes": "失败轮次保留产物；commit 只记录已实际观察到的交易，未观察到 VALID 时记 NOT_SUBMITTED。",
+  "evidenceDir": "artifacts\\prerun-27\\CP-PERMIT-001\\p27-cp-permit-001-01",
+  "notApplicable": []
+}
