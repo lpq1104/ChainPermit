@@ -15,7 +15,7 @@ npm.cmd start
 按 [.env.example](.env.example) 补齐本地 `.env`。已有模型配置可以保留，主管令牌与 1 号采购服务一致，两个 agent 令牌分别取采购和供应商配置。多个主管可以用 `SUPERVISOR_SESSIONS_JSON` 配置固定的别名和令牌，令牌轮换时沿用原来的别名。`.env` 和 `data/` 由仓库忽略。
 
 - `SERVICE_MODE=mock` 使用 mock 响应封套，覆盖询价、方案提交和等待审批。`MODEL_MODE=real` 调用 DeepSeek，`MODEL_MODE=mock` 使用固定解释，后者用于本地开发。
-- `SERVICE_MODE=real` 要求真实采购和供应商服务。SQLite 文件绑定运行模式，切换模式时使用独立的文件，例如 `DATABASE_PATH=./data/agent-real.sqlite`。真实模式的健康检查要求采购服务的 `fabric` 和供应商服务的 `orgS` 均为 `UP`。`PROCUREMENT_BASE_URL` 和 `SUPPLIER_BASE_URL` 可改为联调地址。
+- `SERVICE_MODE=real` 要求真实采购和供应商服务及 `MODEL_MODE=real`。搭配 `MODEL_MODE=mock` 时智能体会在启动时拒绝配置。SQLite 文件绑定运行模式，切换模式时使用独立的文件，例如 `DATABASE_PATH=./data/agent-real.sqlite`。真实模式的健康检查要求采购服务的 `fabric` 和供应商服务的 `orgS` 均为 `UP`。`PROCUREMENT_BASE_URL` 和 `SUPPLIER_BASE_URL` 可改为联调地址。
 - 默认模型 `deepseek-flash`，非思考模式，`temperature=0`，最多 384 个生成 tokens。正式实验由 6/9 号在 D8 后统一固定模型和采样参数。[DeepSeek 工具调用说明](https://api-docs.deepseek.com/zh-cn/guides/tool_calls/)
 
 默认地址 `http://127.0.0.1:3104`，开放 `GET /health`。前端用主管会话调用 `POST /api/v1/runs`、`GET /api/v1/runs/:runId` 和 `GET /api/v1/runs/:runId/traces`。跨机器部署设置 `HOST` 和前端的地址；`CORS_ALLOWED_ORIGINS` 接受逗号分隔的 origin。
@@ -23,6 +23,16 @@ npm.cmd start
 ```powershell
 Invoke-RestMethod http://127.0.0.1:3104/health
 ```
+
+### 与 8 号前端联调
+
+前端设置 `VITE_USE_MOCK=false` 后通过 HTTP 访问服务。按[前端操作单](../../web/README.md)选择测试范围。
+
+- 操作单 A 只查询已有订单和审计记录时，无需启动 Run，也无需调用模型。若同时检查 3104 的健康状态，智能体仍须使用上面的有效配置。
+- 操作单 B 调试主管页到等待审批时，可让采购、供应商和智能体均使用 `SERVICE_MODE=mock`，智能体设 `MODEL_MODE=mock`。验证真实审批、发证和消费时，服务和模型都用 `real`，模型密钥仅放在智能体后端。
+- 主管用已创建的 `taskId` 和本轮新 `runId` 启动 Run。智能体接受的两个编号均为 1–96 个英文字母、数字、下划线或短横线。刷新或重试时沿用原编号。进入 `WaitingApproval` 后，从 Run 的 `data.planId` 读取智能体生成的方案编号，前端无需预填。
+
+### 本地模型联调
 
 联调脚本在临时端口和数据库中启动组内采购与供应商的 mock 入口，自动创建测试会话，使用本机模型 Key 调用一次真实 DeepSeek，验证正常报价和无解。先在 `services/procurement` 和 `services/supplier` 分别执行 `npm.cmd ci`、`npm.cmd run build`，再回到 `services/agent` 运行以下命令。
 
