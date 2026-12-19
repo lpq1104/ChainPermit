@@ -6,8 +6,13 @@ const { identities } = require('../../network/identities/identity-map.json');
 const org = { orgp: 7051, orgs: 9051, orga: 11051 };
 const peer = name => 'peer0.' + name + '.example.com';
 const tls = name => '/work/organizations/peerOrganizations/' + name + '.example.com/peers/' + peer(name) + '/tls/ca.crt';
-async function call(role, method, input, write = false, wait = '45s') {
-  const { org: name, mspId, alias } = identities.find(r => r.role === role);
+async function call(role, method, input, write = false, wait = '45s', quiet = false) {
+  // Optional second client in an isolated test deployment, never used to submit writes.
+  const second = role === 'secondaryAgent';
+  if (second) assert.equal(write, false);
+  const identity = identities.find(r => r.role === (second ? 'agent' : role));
+  const { org: name, mspId } = identity;
+  const alias = second ? 'orgp-agent-02' : identity.alias;
   const domain = name + '.example.com';
   const args = ['exec', '-e', 'CORE_PEER_TLS_ENABLED=true', '-e', 'CORE_PEER_LOCALMSPID=' + mspId,
     '-e', 'CORE_PEER_MSPCONFIGPATH=/work/organizations/peerOrganizations/' + domain + '/users/' + alias + '@' + domain + '/msp',
@@ -21,7 +26,7 @@ async function call(role, method, input, write = false, wait = '45s') {
     for (const endorser of ['orgp', 'orgs']) args.push('--peerAddresses', peer(endorser) + ':' + org[endorser],
       '--tlsRootCertFiles', tls(endorser));
   }
-  console.log(role, method, JSON.stringify(input));
+  if (!quiet) console.log(role, method, JSON.stringify(input));
   let result;
   try {
     result = await run('docker', args, { timeout: 120000 });
@@ -39,7 +44,7 @@ async function call(role, method, input, write = false, wait = '45s') {
   }
   if (!write) {
     const result = JSON.parse(output);
-    console.log(JSON.stringify(result));
+    if (!quiet) console.log(JSON.stringify(result));
     return result;
   }
 }

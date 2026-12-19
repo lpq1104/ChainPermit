@@ -104,6 +104,35 @@ node chaincode/scripts/restart-smoke.cjs
 
 脚本为本轮生成独立 SQLite 文件，只强制停止自己启动的采购进程。消费 VALID 后重启，先按原 requestId 查询，再重放，检查执行、订单、预算和确认结果。退出时清理临时采购库，链上记录与供应商接单保留。
 
+### 4 号多轮消费预跑
+
+从仓库根目录运行 [consumption-matrix.cjs](scripts/consumption-matrix.cjs)。**脚本会写入真实订单、授权、凭证和确认，限隔离开发网络。** 结果固定为 `formal=false`。每个批次目录必须是新的。按下列顺序完整运行约产生 44 轮记录。
+
+1. 按[网络说明](../network/README.md)启动三组织、自检链码及业务链码。使用 Node.js 22.13+，安装并构建链码、采购、供应商与审计服务。准备好三个服务的本地 real `.env`，采购的 `SUPPLIER_BASE_URL` 设为 `http://127.0.0.1:3102`。不要提前启动这三个服务，测试会使用 3141、3102、3103 端口和独立 SQLite 文件。
+2. 仅 `security` 需要第二个真实 OrgP Agent。**在一次性网络副本**的 `scripts/60-identities.sh` 中，与第一个 Agent 一样调用 `register_business orgp orgp-agent-02 "cp.role=agent:ecert"`。本次在已登记四身份的副本中单独执行同一登记函数。用 `npm --prefix chaincode run stage` 生成独立包，在该包的 `src/generated/registry.json` 中追加新证书对应的 Agent 项，保留原绑定。核对 MSP、角色及证书 DN。本次同 CA、同组织，仅 CN 从 `orgp-agent-01` 改为 `orgp-agent-02`。用 `71-deploy-chaincode.sh` 部署该包。不要修改主仓库身份映射。只准备一个 Agent 时可独立运行其他三个套件。
+3. 按实际部署信息填写版本。下列 PowerShell 命令中的版本和批次为本次预跑值。恢复套件按 Fabric 出块等待 2 秒、采购提交等待 500 毫秒设计，运行时避免其他写入提前触发出块。未触发两次 202 时会报告失败。
+
+```powershell
+$env:FABRIC_VERSION = '2.5.14'
+$env:CHAINCODE_VERSION = 'chainpermit 1.5 / sequence 1 (local, extra OrgP test agent)'
+node chaincode/scripts/consumption-matrix.cjs race prerun-51
+node chaincode/scripts/consumption-matrix.cjs retry prerun-52
+node chaincode/scripts/consumption-matrix.cjs security prerun-53
+node chaincode/scripts/consumption-matrix.cjs recovery prerun-54
+node chaincode/scripts/matrix/verify.cjs prerun-51 prerun-52 prerun-53 prerun-54
+```
+
+| 套件 | 断言 |
+|---|---|
+| race | 同凭证 10 个请求、同预算 3 张凭证各 10 轮。核对提交结果、原操作与未生效请求，重读预算后仅对已知 MVCC 失效显式重试。 |
+| retry | 3 轮，每轮预算刚好允许两笔。用原请求号重试，确认新交易号，保留旧 INVALID 操作，超出余额时拒绝。 |
+| security | 5 项各 3 轮。非绑定身份、方案篡改、同号改参、先撤销再消费及先消费再撤销。拒绝提案用 peer evaluate 验证，不广播。 |
+| recovery | 超时及有效提交后重启各 3 轮。只停止本脚本创建的采购进程。停机期间独立读取 OrgS 和 OrgA，再重启、重放、确认两次，检查接单表。 |
+
+每轮写到 `artifacts/<批次>/<用例>/<runId>/`。顶层 commit 表示首笔有效消费或未提交消费，事件明细见 `response.json` 和 `commit.json`。异常轮次写入 `failure.json`，保留本地数据库供排查。先查原操作及交易号，再决定是否重试。不要提交数据库或服务配置。
+
+验证器需在清理测试网络前运行，使用 OrgA 分页检查实际授权、凭证、执行和订单，输出 `artifacts/<批次名以_连接>.csv`。仅传入实际运行的批次。详见[逐轮汇总](results/04-matrix-20261219.csv)与[4 号报告](../docs/report/4号_pyz.md)。
+
 ## 接口与对接说明
 
 每次交易只传一个 JSON 字符串，返回对象的 JSON 字符串。异常消息为 `CP_ERROR:<code>:<reason>`。调用入口和方法白名单在 [index.ts](src/index.ts)，请求与返回类型在 [AuthorizationAPI](../shared/chainpermit.ts) 和 [ConsumptionAPI](src/consumption.ts)。
