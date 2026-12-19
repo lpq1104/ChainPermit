@@ -43,7 +43,7 @@ fi
 if docker ps --format '{{.Names}}' 2>/dev/null | grep -q '^orderer.example.com$'; then
   ok "网络容器已在运行，跳过端口占用检查"
 else
-  for p in 7050 7051 9051 11051 7054 8054 10054 11054 7055 2376; do
+  for p in 7050 7051 9051 11051 7054 8054 10054 11054 7055; do
     if (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null; then
       exec 3>&- 3<&-
       bad "端口 $p 已被其他程序占用"

@@ -8,6 +8,7 @@ OUT="$ROOT/evidence/deploy-info.json"
 
 git_sha=$(git -C "$ROOT/.." rev-parse HEAD 2>/dev/null || echo unknown)
 git_branch=$(git -C "$ROOT/.." rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)
+git_dirty=$(if git -C "$ROOT/.." diff --quiet 2>/dev/null; then echo false; else echo true; fi)
 docker_ver=$(docker version --format '{{.Server.Version}}' 2>/dev/null || echo unknown)
 height=$(peer_as orgp channel getinfo -c "$CHANNEL_NAME" 2>/dev/null \
   | sed -n 's/.*"height":\([0-9]*\).*/\1/p' | tail -1)
@@ -27,7 +28,7 @@ cat >"$OUT" <<EOF
 {
   "schemaVersion": 1,
   "generatedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-  "git": { "commit": "$git_sha", "branch": "$git_branch" },
+  "git": { "commit": "$git_sha", "branch": "$git_branch", "workingTreeModified": $git_dirty },
   "host": {
     "wsl": "$(grep -qi microsoft /proc/version 2>/dev/null && echo true || echo false)",
     "dockerServerVersion": "$docker_ver"

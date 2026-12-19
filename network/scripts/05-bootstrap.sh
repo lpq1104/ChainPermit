@@ -3,6 +3,12 @@
 # 用法：scripts/05-bootstrap.sh [--no-reset]
 . "$(dirname "$0")/lib.sh"
 require_docker
+. "$ROOT/scripts/state-guard.sh"
+case "${1:-}" in
+  ''|--no-reset) require_fresh_network ;;
+  --reset) ;;
+  *) die "Usage: 05-bootstrap.sh [--reset]" ;;
+esac
 
 mkdir -p "$ROOT/evidence"
 STAMP=$(date +%Y%m%dT%H%M%S)
@@ -16,7 +22,7 @@ run_step() {
   fi
 }
 
-if [ "${1:-}" != "--no-reset" ]; then
+if [ "${1:-}" = "--reset" ]; then
   log "==> 重置环境"
   bash "$ROOT/scripts/00-reset.sh" 2>&1 | tee -a "$LOG"
 fi
