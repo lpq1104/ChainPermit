@@ -69,6 +69,22 @@ export class SupplierService {
 
   async order(orderId: string) {
     const order = await verifyOrder(this.peer, orderId);
+    // On reload the console reads the order and clears its pending marker on Confirmed.
+    // Finish only a confirmation this identity already submitted. Never submit from a read.
+    if (order.status === 'Confirmed') {
+      const op = this.db.active(this.owner, 'Order', orderId);
+      if (op && op.status !== 'VALID') {
+        // Prove the winning transaction first. If proof is unavailable, keep the
+        // local operation pending so that the next reload can retry reconciliation.
+        await this.accept(order);
+        if (order.supplierConfirmation?.confirmTxId === op.txId) {
+          this.db.update(this.owner, op, 'VALID', 'VALID');
+        } else {
+          // Another transaction won. Resolve our own transaction independently.
+          await this.operation(op.operationId);
+        }
+      }
+    }
     return success({
       order,
       verification: {
