@@ -1,0 +1,102 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"bd8cdb630450bb11ccd5343880b1b5a8c9a3b95d3b3197549b2cf511571331f5\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"2e407fefce9d63ed541c3571d3910f1118d9f31a41aba5b338cc827d4cabc92d\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "创建 Task_r 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant_r 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"362e18435fdfa487057ffb2e8de4fc66ff38539ef5dfe4e45e981950550e14da\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案_r 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批_r 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"c396ef4194755944d88ab2e1e8e3fb95ae70deded1c83b3dbf1e6228a5313e77\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证_r 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"6a023f9e9e85313927f51c12f45180c71a87c52609a124385f18024886a43d56\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证_r 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_3a58c483…"
+  },
+  {
+    "name": "OrgS 离线时发证未成功（非 200）",
+    "ok": true,
+    "detail": "status=503 code=DEPENDENCY_UNAVAILABLE"
+  },
+  {
+    "name": "OrgS 离线时发证没有返回 permitId/ VALID",
+    "ok": true,
+    "detail": "data=null transaction=null"
+  },
+  {
+    "name": "没有产生半成品凭证（GET approvals/:id/permit 404）",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND data=null"
+  },
+  {
+    "name": "OrgS 离线时撤销未成功（非 200）",
+    "ok": true,
+    "detail": "status=503 code=DEPENDENCY_UNAVAILABLE"
+  },
+  {
+    "name": "离线期间的撤销没有返回 VALID 交易",
+    "ok": true,
+    "detail": "transaction=null"
+  },
+  {
+    "name": "离线期间凭证仍为 Active（未显示已撤销）",
+    "ok": true,
+    "detail": "status=Active http=200"
+  },
+  {
+    "name": "OrgS 恢复后凭证仍未撤销（Active）",
+    "ok": true,
+    "detail": "status=Active"
+  },
+  {
+    "name": "恢复后仍无半成品凭证（404）",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  },
+  {
+    "name": "OrgS 恢复后写操作 200/VALID（撤销成功）",
+    "ok": true,
+    "detail": "attempts=[{\"attempt\":1,\"status\":200,\"code\":null}] status=200 code=null tx={\"txId\":\"5bd871efd87b9b243777b127c443ca9e0d473d9ceac542a0f479228702a3b436\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "恢复后撤销生效（状态 Revoked）",
+    "ok": true,
+    "detail": "status=Revoked"
+  }
+]

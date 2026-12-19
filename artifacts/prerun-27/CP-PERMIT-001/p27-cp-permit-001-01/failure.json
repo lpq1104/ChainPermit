@@ -1,0 +1,114 @@
+{
+  "prefix": "p27-cp-permit-001-01",
+  "caseId": "CP-PERMIT-001",
+  "at": "2026-12-19T11:03:48.303Z",
+  "failedAssertion": "断言失败：并发 5 次发证都返回 permitId",
+  "detail": "statuses=200,202,202,202,202 codes=,COMMIT_TIMEOUT,COMMIT_TIMEOUT,COMMIT_TIMEOUT,COMMIT_TIMEOUT permitIds=p_38b4ed79…,,,,",
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "requestId": null,
+  "ids": {
+    "taskId": "p27-cp-permit-001-01_task",
+    "grantId": "p27-cp-permit-001-01_grant",
+    "planId": "p27-cp-permit-001-01_plan",
+    "approvalId": "p27-cp-permit-001-01_approval"
+  },
+  "txIds": {
+    "createGrant": "23d5a807aeb6a0deea48d985d08e435b40ff8c4217c29f46ff8800c0a297c082",
+    "approve": "699d2d5501b8eeb4adb3401641025eb1de52917d613c497d6a9d6c93e221bcd3"
+  },
+  "finalState": {
+    "http": {
+      "taskCreate": {
+        "status": 200,
+        "code": null,
+        "taskId": "p27-cp-permit-001-01_task",
+        "quantity": 10
+      },
+      "grantCreate": {
+        "status": "Active",
+        "code": null,
+        "transaction": {
+          "status": "VALID",
+          "txId": "23d5a807aeb6a0deea48d985d08e435b40ff8c4217c29f46ff8800c0a297c082",
+          "validationCode": "VALID"
+        },
+        "taskId": "p27-cp-permit-001-01_task",
+        "budgetUsed": 0
+      },
+      "planCreate": {
+        "status": "PendingApproval",
+        "code": null,
+        "planId": "p27-cp-permit-001-01_plan"
+      },
+      "approve": {
+        "status": "Approved",
+        "code": null,
+        "transaction": {
+          "status": "VALID",
+          "txId": "699d2d5501b8eeb4adb3401641025eb1de52917d613c497d6a9d6c93e221bcd3",
+          "validationCode": "VALID"
+        },
+        "permitId": "",
+        "approvalId": "p27-cp-permit-001-01_approval"
+      },
+      "permitIssue5": {
+        "status": 202,
+        "code": "COMMIT_TIMEOUT",
+        "transaction": {
+          "status": "UNKNOWN",
+          "txId": null,
+          "validationCode": null
+        }
+      },
+      "permitIssue2": {
+        "status": 202,
+        "code": "COMMIT_TIMEOUT",
+        "transaction": {
+          "status": "UNKNOWN",
+          "txId": null,
+          "validationCode": null
+        }
+      },
+      "permitIssue3": {
+        "status": 202,
+        "code": "COMMIT_TIMEOUT",
+        "transaction": {
+          "status": "UNKNOWN",
+          "txId": null,
+          "validationCode": null
+        }
+      },
+      "permitIssue4": {
+        "status": 202,
+        "code": "COMMIT_TIMEOUT",
+        "transaction": {
+          "status": "UNKNOWN",
+          "txId": null,
+          "validationCode": null
+        }
+      },
+      "permitIssue1": {
+        "status": "Active",
+        "code": null,
+        "transaction": {
+          "status": "VALID",
+          "txId": "0a06c679721c58ad342f2915dbf6089a1622beb083b67088184b776a2a89daf5",
+          "validationCode": "VALID"
+        },
+        "permitId": "p_38b4ed792227f136e427509058eb9bf8042747b380282700f1ba2d4bad59ce70",
+        "approvalId": "p27-cp-permit-001-01_approval"
+      }
+    },
+    "commit": {
+      "status": "VALID",
+      "txId": "23d5a807aeb6a0deea48d985d08e435b40ff8c4217c29f46ff8800c0a297c082"
+    }
+  },
+  "reproduce": "cd tests && node scripts/run-matrix.js --batch prerun-27 --group permit（前缀 p27-cp-permit-001-01 已占用，重跑须换新批次号 prerun-21、prerun-22…）",
+  "next": "按上面 requestId/txId/operationId 查最终状态，不换号重发；确认未生效后再用新批次前缀重跑"
+}

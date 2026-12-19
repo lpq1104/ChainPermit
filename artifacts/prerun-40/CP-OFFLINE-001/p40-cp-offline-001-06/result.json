@@ -1,0 +1,67 @@
+{
+  "caseId": "CP-OFFLINE-001",
+  "runId": "p40-cp-offline-001-06",
+  "batchId": "prerun-40",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "90afcdf7256cf48872d86ac7df3177f3b315785b23706586643ed65bc43a962e",
+  "businessIds": {
+    "taskId": "p40-cp-offline-001-06_task",
+    "grantId": "p40-cp-offline-001-06_grant",
+    "planId": "p40-cp-offline-001-06_plan",
+    "approvalId": "p40-cp-offline-001-06_approval",
+    "permitId": "p_12b6fe6eb7879c2ff1d42ccde3231e86ecf1542787ea76762d91043222ca7bbc",
+    "requestId": "p40-cp-offline-001-06_request",
+    "executionId": "e_eb5b9a6176f8fa533705eedc79fa8f469c6a79c6ab9e154862d61d8669c822b2",
+    "orderId": "o_b4d74eb9b055c811fa205903f2003fc436476c81252df64b225209f02a2bd702"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "fad2d7a43599f90910b9d55a92e007a3b9b0e4042e8fed9b1309ae1b085fefe0"
+  },
+  "txIds": {
+    "approve": "f40aee116c2afc12809a0039fd3580c99b46e9c1977cb150be36e25e171a4ee4",
+    "issuePermit": "cb89caa974072de2745cce918fb9d39881c8706558580e2270cb29f65ea9d551",
+    "consume": "fad2d7a43599f90910b9d55a92e007a3b9b0e4042e8fed9b1309ae1b085fefe0",
+    "grantAfterRecovery": "a6f0ea0af11a65f2292bb23f7128c808fbe0d196c4f4357187487ec13988c6c8"
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 1,
+  "timing": {
+    "e2eMs": 60131
+  },
+  "startedAt": "2026-12-19T12:31:42.982Z",
+  "finishedAt": "2026-12-19T12:32:43.113Z",
+  "passed": true,
+  "reason": "停 peer0.orgp.example.com：供应商经 OrgS 读订单 200、审计经 OrgA 读历史 200；采购写操作 503/DEPENDENCY_UNAVAILABLE 未成功且无 VALID 交易，恢复后该 grant GET 404（未落账），复跑写操作 200/VALID",
+  "notes": "本地篡改部分（改采购本地库把未确认订单显示为已确认）需要写服务数据库，超出本批授权范围，未实施，故未覆盖；离线期间只做了只读核对与一次注定失败的写操作。",
+  "evidenceDir": "artifacts\\prerun-40\\CP-OFFLINE-001\\p40-cp-offline-001-06",
+  "notApplicable": []
+}

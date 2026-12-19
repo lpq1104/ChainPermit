@@ -1,0 +1,180 @@
+{
+  "formal": false,
+  "mode": "real",
+  "main": "45fb1f56614736d8967de490aaa7fb1636a73eed",
+  "scope": "本机隔离 Fabric，重查 fabric-2026-12-17.json 的已确认订单。浏览器直连临时审计 HTTP 服务，未提交新交易。",
+  "start": "2026-12-19T06:36:46.059Z",
+  "finish": "2026-12-19T06:37:14.491Z",
+  "timezone": "UTC",
+  "browser": "Microsoft Edge headless",
+  "node": "22.24.0",
+  "peer": "peer0.orga.example.com",
+  "role": "auditor",
+  "common": {
+    "amountFen": 190000,
+    "history": {
+      "Grant": 2,
+      "Approval": 2,
+      "Permit": 2,
+      "Execution": 1,
+      "Order": 2
+    },
+    "registeredQuotes": 2,
+    "missingKinds": [
+      "AGENT_TRACE",
+      "EXECUTION_LOG"
+    ],
+    "file": "fixtures/original/quote.json",
+    "sha256": "b1a6c370021ba1753d53f4a93532c787e2ae27d74e397d3234ccb615e4bf747a",
+    "changedSha256": "38ec62e790e8e51477779cb7abde6002f1cd6675be2602dbf844d933cfec4b4a",
+    "emptySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "web": {
+    "core": "PASS",
+    "strictUI": "FAIL",
+    "displayed": {
+      "listLabel": "4 类证据",
+      "healthLabel": "依赖 fabric1",
+      "previousMatchAfterChoosingChangedFile": true
+    },
+    "issues": [
+      "EVIDENCE_KIND_COUNT",
+      "FABRIC_LABEL",
+      "STALE_AFTER_FILE",
+      "STALE_AFTER_OMIT",
+      "STALE_AFTER_ID",
+      "STALE_AFTER_TEXT"
+    ]
+  },
+  "runs": [
+    {
+      "runId": "p71-loop-01",
+      "orderId": "o_e602cd52969449f22b83f540faf10cbf1ea8dc7d9c6cfd6593e41790a67a7a74",
+      "procurementId": "p71-loop-01_procurement_quote",
+      "supplierId": "p71-loop-01_supplier_quote",
+      "checks": {
+        "original": "MATCH",
+        "supplierOriginal": "MATCH",
+        "oneByteChange": "MISMATCH",
+        "omitted": "CONTENT_NOT_PROVIDED",
+        "unknown": "EVIDENCE_NOT_REGISTERED",
+        "empty": "MISMATCH",
+        "afterReload": "MATCH",
+        "invalidRequestsSent": 0,
+        "crossOrderStatus": 404
+      },
+      "procurement": {
+        "stopped": "2026-12-19T06:36:51.800Z",
+        "before": "ECONNREFUSED",
+        "orgA": "2026-12-19T06:36:51.872Z",
+        "page": "2026-12-19T06:36:51.967Z",
+        "orgS": "2026-12-19T06:36:52.057Z",
+        "after": "ECONNREFUSED",
+        "stillDown": "2026-12-19T06:36:52.455Z",
+        "recovered": "2026-12-19T06:36:53.788Z",
+        "orderAndHistoryUnchanged": true,
+        "verification": "MATCH"
+      },
+      "orgA": {
+        "down": "2026-12-19T06:36:54.559Z",
+        "http": {
+          "health": 503,
+          "verify": 503,
+          "evidence": 503,
+          "order": 503
+        },
+        "restarted": "2026-12-19T06:36:55.819Z",
+        "recovered": "2026-12-19T06:36:58.382Z",
+        "error": "DEPENDENCY_UNAVAILABLE",
+        "healthAfterRecovery": "UP",
+        "verificationAfterRecovery": "MATCH"
+      }
+    },
+    {
+      "runId": "p71-loop-02",
+      "orderId": "o_16f767ceaf57eff73ea95864789d6112ae38748689d1ceea7648abd59fb1e948",
+      "procurementId": "p71-loop-02_procurement_quote",
+      "supplierId": "p71-loop-02_supplier_quote",
+      "checks": {
+        "original": "MATCH",
+        "supplierOriginal": "MATCH",
+        "oneByteChange": "MISMATCH",
+        "omitted": "CONTENT_NOT_PROVIDED",
+        "unknown": "EVIDENCE_NOT_REGISTERED",
+        "empty": "MISMATCH",
+        "afterReload": "MATCH",
+        "invalidRequestsSent": 0,
+        "crossOrderStatus": 404
+      },
+      "procurement": {
+        "stopped": "2026-12-19T06:37:01.211Z",
+        "before": "ECONNREFUSED",
+        "orgA": "2026-12-19T06:37:01.274Z",
+        "page": "2026-12-19T06:37:01.360Z",
+        "orgS": "2026-12-19T06:37:01.454Z",
+        "after": "ECONNREFUSED",
+        "stillDown": "2026-12-19T06:37:01.833Z",
+        "recovered": "2026-12-19T06:37:03.177Z",
+        "orderAndHistoryUnchanged": true,
+        "verification": "MATCH"
+      },
+      "orgA": {
+        "down": "2026-12-19T06:37:03.867Z",
+        "http": {
+          "health": 503,
+          "verify": 503,
+          "evidence": 503,
+          "order": 503
+        },
+        "restarted": "2026-12-19T06:37:04.790Z",
+        "recovered": "2026-12-19T06:37:07.432Z",
+        "error": "DEPENDENCY_UNAVAILABLE",
+        "healthAfterRecovery": "UP",
+        "verificationAfterRecovery": "MATCH"
+      }
+    },
+    {
+      "runId": "p71-loop-03",
+      "orderId": "o_8876be59d9bf3c85b868b3652a66885dedcdcf7f62b29e7169bd031c5e003e6f",
+      "procurementId": "p71-loop-03_procurement_quote",
+      "supplierId": "p71-loop-03_supplier_quote",
+      "checks": {
+        "original": "MATCH",
+        "supplierOriginal": "MATCH",
+        "oneByteChange": "MISMATCH",
+        "omitted": "CONTENT_NOT_PROVIDED",
+        "unknown": "EVIDENCE_NOT_REGISTERED",
+        "empty": "MISMATCH",
+        "afterReload": "MATCH",
+        "invalidRequestsSent": 0,
+        "crossOrderStatus": 404
+      },
+      "procurement": {
+        "stopped": "2026-12-19T06:37:10.124Z",
+        "before": "ECONNREFUSED",
+        "orgA": "2026-12-19T06:37:10.189Z",
+        "page": "2026-12-19T06:37:10.287Z",
+        "orgS": "2026-12-19T06:37:10.373Z",
+        "after": "ECONNREFUSED",
+        "stillDown": "2026-12-19T06:37:10.750Z",
+        "recovered": "2026-12-19T06:37:12.041Z",
+        "orderAndHistoryUnchanged": true,
+        "verification": "MATCH"
+      },
+      "orgA": {
+        "down": "2026-12-19T06:37:12.636Z",
+        "http": {
+          "health": 503,
+          "verify": 503,
+          "evidence": 503,
+          "order": 503
+        },
+        "restarted": "2026-12-19T06:37:13.461Z",
+        "recovered": "2026-12-19T06:37:14.465Z",
+        "error": "DEPENDENCY_UNAVAILABLE",
+        "healthAfterRecovery": "UP",
+        "verificationAfterRecovery": "MATCH"
+      }
+    }
+  ]
+}

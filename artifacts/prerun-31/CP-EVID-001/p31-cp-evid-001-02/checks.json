@@ -1,0 +1,107 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"fd8144cc1cda97deceb23346a0dd55fb5af5f2b38896e556ee3b2505009fd7cc\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"1047b1032b223b4082895b9faaaa3cf333a8e4bfbd6b580dcbdcf6909d662032\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"8e637466cdbf84437115599b63dc8554102bffc9f62aab05694956cb2cb17c96\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_473cbec0…"
+  },
+  {
+    "name": "消费consume 200 且 VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"b591997b69d4a300550fac149666682fdb176e6a97467b0282673d25710cde4e\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "证据登记 200 且 VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"c6b7e407b3ea20b057c6d1ba9c03850cfa61f46c509688e49c92e649fa08d27b\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "登记摘要为服务端实算的文件摘要",
+    "ok": true,
+    "detail": "sha256=d19e86722c6e63e92040e023025ddcd56f56933ecc44a635b05a3db0f0cab3ce 实算=d19e86722c6e63e92040e023025ddcd56f56933ecc44a635b05a3db0f0cab3ce"
+  },
+  {
+    "name": "读回材料 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "读回摘要与登记一致",
+    "ok": true,
+    "detail": "sha256=d19e86722c6e63e92040e023025ddcd56f56933ecc44a635b05a3db0f0cab3ce"
+  },
+  {
+    "name": "审计核对 MATCH",
+    "ok": true,
+    "detail": "status=200 code=null data={\"evidenceId\":\"p31-cp-evid-001-02_evid\",\"expectedHash\":\"d19e86722c6e63e92040e023025ddcd56f56933ecc44a635b05a3db0f0cab3ce\",\"actualHash\":\"d19e86722c6e63e92040e023025ddcd56f56933ecc44a635b05a3db0f0cab3ce…"
+  },
+  {
+    "name": "MATCH 的 expectedHash 只来自链上登记",
+    "ok": true,
+    "detail": "expectedHash=d19e86722c6e63e92040e023025ddcd56f56933ecc44a635b05a3db0f0cab3ce"
+  },
+  {
+    "name": "MATCH 的 actualHash 为本地文件摘要",
+    "ok": true,
+    "detail": "actualHash=d19e86722c6e63e92040e023025ddcd56f56933ecc44a635b05a3db0f0cab3ce"
+  },
+  {
+    "name": "改本地文件后 MISMATCH",
+    "ok": true,
+    "detail": "status=200 code=null result=MISMATCH"
+  },
+  {
+    "name": "MISMATCH 的 expectedHash 仍是链上登记摘要",
+    "ok": true,
+    "detail": "expectedHash=d19e86722c6e63e92040e023025ddcd56f56933ecc44a635b05a3db0f0cab3ce"
+  },
+  {
+    "name": "MISMATCH 的 actualHash 为篡改后文件摘要",
+    "ok": true,
+    "detail": "actualHash=3ddf630dc30df2cf1d99e14ca07298a70ef36e9840e3b89a292adcc255e26ffd"
+  },
+  {
+    "name": "删本地文件后 MISSING",
+    "ok": true,
+    "detail": "status=200 result=MISSING"
+  },
+  {
+    "name": "缺件 reason=CONTENT_NOT_PROVIDED",
+    "ok": true,
+    "detail": "reason=CONTENT_NOT_PROVIDED"
+  },
+  {
+    "name": "缺件仍给链上登记摘要且不报 MATCH",
+    "ok": true,
+    "detail": "expectedHash=d19e86722c6e63e92040e023025ddcd56f56933ecc44a635b05a3db0f0cab3ce result=MISSING"
+  },
+  {
+    "name": "缺件不提供 actualHash",
+    "ok": true,
+    "detail": "actualHash=undefined"
+  }
+]

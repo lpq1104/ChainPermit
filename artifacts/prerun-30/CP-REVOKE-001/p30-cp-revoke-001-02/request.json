@@ -1,0 +1,246 @@
+{
+  "caseId": "CP-REVOKE-001",
+  "prefix": "p30-cp-revoke-001-02",
+  "ids": {
+    "taskId": "p30-cp-revoke-001-02_a_task",
+    "grantId": "p30-cp-revoke-001-02_a_grant",
+    "permitId": "p_92b4912974480dc364ad98acafcb45cb263755d9ad9fef75e7e010f8952500f3"
+  },
+  "requests": {
+    "taskCreate_a": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p30-cp-revoke-001-02_a_task",
+        "grantId": "p30-cp-revoke-001-02_a_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate_a": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p30-cp-revoke-001-02_a_grant",
+        "taskId": "p30-cp-revoke-001-02_a_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate_a": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p30-cp-revoke-001-02_plan_a",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p30-cp-revoke-001-02_a_task",
+          "grantId": "p30-cp-revoke-001-02_a_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "15713bf5a63f30ff54dfa79d5b49403d356f94784f99f045b9bfc26ba9daf25b",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approve_a": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p30-cp-revoke-001-02_approval_a",
+        "planId": "p30-cp-revoke-001-02_plan_a"
+      }
+    },
+    "permitIssue_a": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p30-cp-revoke-001-02_approval_a/permit",
+      "body": {}
+    },
+    "permitRevoke": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/permits/p_8f2e1ba05eec943f0c67c3fd84ff11a68f0fe62ab7c4225a72f735a8f916ca07/revoke",
+      "body": {}
+    },
+    "consumeAfterPermitRevoke": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p30-cp-revoke-001-02_a_request",
+        "permitId": "p_8f2e1ba05eec943f0c67c3fd84ff11a68f0fe62ab7c4225a72f735a8f916ca07",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p30-cp-revoke-001-02_a_task",
+          "grantId": "p30-cp-revoke-001-02_a_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "15713bf5a63f30ff54dfa79d5b49403d356f94784f99f045b9bfc26ba9daf25b",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "byRequestAfterPermitRevoke": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/executions/by-request/p30-cp-revoke-001-02_a_request",
+      "body": null
+    },
+    "grantAfterPermitRevoke": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/grants/p30-cp-revoke-001-02_a_grant",
+      "body": null
+    },
+    "taskCreate_b": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p30-cp-revoke-001-02_b_task",
+        "grantId": "p30-cp-revoke-001-02_b_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate_b": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p30-cp-revoke-001-02_b_grant",
+        "taskId": "p30-cp-revoke-001-02_b_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate_b": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p30-cp-revoke-001-02_plan_b",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p30-cp-revoke-001-02_b_task",
+          "grantId": "p30-cp-revoke-001-02_b_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "954e332e82783c2fb6c8186f93970f5e016a4f6c7e18994cc6f90054b47a532f",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approve_b": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p30-cp-revoke-001-02_approval_b",
+        "planId": "p30-cp-revoke-001-02_plan_b"
+      }
+    },
+    "permitIssue_b": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p30-cp-revoke-001-02_approval_b/permit",
+      "body": {}
+    },
+    "grantRevoke": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants/p30-cp-revoke-001-02_b_grant/revoke",
+      "body": {}
+    },
+    "consumeAfterGrantRevoke": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p30-cp-revoke-001-02_b_request",
+        "permitId": "p_92b4912974480dc364ad98acafcb45cb263755d9ad9fef75e7e010f8952500f3",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p30-cp-revoke-001-02_b_task",
+          "grantId": "p30-cp-revoke-001-02_b_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "954e332e82783c2fb6c8186f93970f5e016a4f6c7e18994cc6f90054b47a532f",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "byRequestAfterGrantRevoke": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/executions/by-request/p30-cp-revoke-001-02_b_request",
+      "body": null
+    },
+    "grantAfterGrantRevoke": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/grants/p30-cp-revoke-001-02_b_grant",
+      "body": null
+    },
+    "permitAfterGrantRevoke": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/permits/p_92b4912974480dc364ad98acafcb45cb263755d9ad9fef75e7e010f8952500f3",
+      "body": null
+    }
+  }
+}

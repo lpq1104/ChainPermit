@@ -1,0 +1,68 @@
+{
+  "caseId": "CP-EVID-002",
+  "runId": "p30-cp-evid-002-01",
+  "batchId": "prerun-30",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "91b3391e7707022aae9decdfe253cbd1f37cbde43d6a2cdbd45c46f2ef0e7349",
+  "businessIds": {
+    "taskId": "p30-cp-evid-002-01_task",
+    "grantId": "p30-cp-evid-002-01_grant",
+    "planId": "p30-cp-evid-002-01_plan",
+    "approvalId": "p30-cp-evid-002-01_approval",
+    "permitId": "p_5ff7c661f31d375456d3e641102a7176d78e4183a6a1128946d6f2fb8508572a",
+    "requestId": "p30-cp-evid-002-01_request",
+    "executionId": "e_71907981dcb9e6c9c529631caa45eb940898b46cd2a81085f49565b6d097fdf2",
+    "orderId": "o_910473c359fc6ee0c84f7dc356744d40b923bd237ee07c0372f899013275112e",
+    "evidenceId": "p30-cp-evid-002-01_evid"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "ff40496905acc6241ddd2e47aa96a7d52958cb2e9c6a8425ea182f7bf9079630"
+  },
+  "txIds": {
+    "approve": "12ab83402edf61d27dbcaffe8dd42b6256f7432d22acdd453d90dc9465888cb9",
+    "issuePermit": "768804a195ab4a7b2f39ddde016e559fbe46de4deef01705391e16700254b784",
+    "consume": "ff40496905acc6241ddd2e47aa96a7d52958cb2e9c6a8425ea182f7bf9079630",
+    "registerEvidence": "e5aa90a6a64f5f66df96518a42fb40490d8e3e0b6288ef1a0541546271c960ce"
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 11023
+  },
+  "startedAt": "2026-12-19T12:08:39.228Z",
+  "finishedAt": "2026-12-19T12:08:50.251Z",
+  "passed": true,
+  "reason": "损坏 base64 → 400 INVALID_ARGUMENT；5MiB 超限 → 413 PAYLOAD_TOO_LARGE；同 evidenceId 换文件 → 409 IDEMPOTENCY_CONFLICT；三次失败均无 transaction，原登记摘要与链上记录未变",
+  "notes": "超限请求体只在本轮产物里记长度，不写 7MB base64；基线与审计清单均证明原登记未被覆盖。",
+  "evidenceDir": "artifacts\\prerun-30\\CP-EVID-002\\p30-cp-evid-002-01",
+  "notApplicable": []
+}

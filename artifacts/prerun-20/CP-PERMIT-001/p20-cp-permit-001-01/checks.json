@@ -1,0 +1,47 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"9ba078bee87baab4a2d9f320632c71371870907d0cb40c78956ded64dbc345de\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"31e1e33c287e57d27b75a885c1d0aaf6f1951adc3701f03eefb98df0e35d8004\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "并发 5 次发证都返回 permitId",
+    "ok": false,
+    "detail": "statuses=200,202,202,202,202 codes=,COMMIT_TIMEOUT,COMMIT_TIMEOUT,COMMIT_TIMEOUT,COMMIT_TIMEOUT permitIds=p_4229a4dd…,,,,"
+  },
+  {
+    "name": "并发 5 次返回的 permitId 全部相同",
+    "ok": false,
+    "detail": "statuses=200,202,202,202,202 codes=,COMMIT_TIMEOUT,COMMIT_TIMEOUT,COMMIT_TIMEOUT,COMMIT_TIMEOUT permitIds=p_4229a4dd…,,,,"
+  },
+  {
+    "name": "并发结束后顺序重试返回同一 permitId",
+    "ok": true,
+    "detail": "retryStatuses=200 retryPermitId=p_4229a4dd…"
+  },
+  {
+    "name": "凭证状态仍 Active（未因重试被重置/新增）",
+    "ok": true,
+    "detail": "status=Active"
+  },
+  {
+    "name": "审批只关联该 permitId 且 Active",
+    "ok": true,
+    "detail": "permitId=p_4229a4dd… status=Active"
+  }
+]

@@ -1,0 +1,45 @@
+{
+  "caseId": "CP-API-001",
+  "runId": "p28-cp-api-001-01",
+  "batchId": "prerun-28",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "f960ccb6911e7c0ce1f07942bf958aaefdc66fd7b355242b31a273c68fa65c69",
+  "businessIds": {
+    "taskId": "p28-cp-api-001-01_task"
+  },
+  "commit": {
+    "status": "NOT_SUBMITTED"
+  },
+  "txIds": {},
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 69
+  },
+  "startedAt": "2026-12-19T11:03:06.038Z",
+  "finishedAt": "2026-12-19T11:03:06.107Z",
+  "passed": true,
+  "reason": "同输入重放 replayed=true 且对象相等；改 quantity 被 409 IDEMPOTENCY_CONFLICT 拒绝；GET 证明原任务未被改（7项断言）",
+  "notes": "本用例不触发链上提交，commit 如实记 NOT_SUBMITTED。",
+  "evidenceDir": "artifacts\\prerun-28\\CP-API-001\\p28-cp-api-001-01",
+  "notApplicable": []
+}

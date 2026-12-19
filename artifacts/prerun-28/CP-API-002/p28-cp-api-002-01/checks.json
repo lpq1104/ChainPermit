@@ -1,0 +1,52 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"6de3641ae95bdd9d6547bc053fb0341561eb19a5dbec66b841387f8b55010ab2\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"de52ba0c5a2000f4d995192204fee6aa42ff084202c05afb75d18cde73fc1e00\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "第一个 approvalId 审批对象返回",
+    "ok": true,
+    "detail": "approvalId=p28-cp-api-002-01_approval_a"
+  },
+  {
+    "name": "第二个 approvalId 被 4xx 冲突拒绝",
+    "ok": true,
+    "detail": "status=409 code=IDEMPOTENCY_CONFLICT"
+  },
+  {
+    "name": "发证 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"c5552982320a12e1823d4e31cc43e5cbb2d7393ac5abddad44f8216909f05e6f\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证只产生一个确定性 permitId",
+    "ok": true,
+    "detail": "permitId=p_5187798db2…"
+  },
+  {
+    "name": "凭证唯一关联第一个审批且 Active",
+    "ok": true,
+    "detail": "approvalId=p28-cp-api-002-01_approval_a status=Active"
+  },
+  {
+    "name": "第二个 approvalId 未生成审批对象",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  }
+]

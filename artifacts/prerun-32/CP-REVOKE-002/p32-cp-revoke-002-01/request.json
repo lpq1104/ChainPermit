@@ -1,0 +1,175 @@
+{
+  "caseId": "CP-REVOKE-002",
+  "prefix": "p32-cp-revoke-002-01",
+  "ids": {
+    "taskId": "p32-cp-revoke-002-01_task",
+    "grantId": "p32-cp-revoke-002-01_grant",
+    "permitId": "p_2a49246eb8e4c4f8859dc204f37e0a65d464537bf92faab0cd516cc99784062f",
+    "requestId": "p32-cp-revoke-002-01_request",
+    "executionId": "e_60e72328c4384fdf3f4ba67c913eac414b547e2bff10d52217fbc4377d173b05",
+    "orderId": "o_1672a4cb405685c4fc511a6e03fcfc828c14ba0d4d2b59a289a9a8e5ef003d15"
+  },
+  "requests": {
+    "taskCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p32-cp-revoke-002-01_task",
+        "grantId": "p32-cp-revoke-002-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p32-cp-revoke-002-01_grant",
+        "taskId": "p32-cp-revoke-002-01_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p32-cp-revoke-002-01_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p32-cp-revoke-002-01_task",
+          "grantId": "p32-cp-revoke-002-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "f5e99d5d301f9774df8dff4fa99857ceb971dbea716bd769654bcd13c531e962",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approve": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p32-cp-revoke-002-01_approval",
+        "planId": "p32-cp-revoke-002-01_plan"
+      }
+    },
+    "permitIssue": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p32-cp-revoke-002-01_approval/permit",
+      "body": {}
+    },
+    "consume": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p32-cp-revoke-002-01_request",
+        "permitId": "p_2a49246eb8e4c4f8859dc204f37e0a65d464537bf92faab0cd516cc99784062f",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p32-cp-revoke-002-01_task",
+          "grantId": "p32-cp-revoke-002-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "f5e99d5d301f9774df8dff4fa99857ceb971dbea716bd769654bcd13c531e962",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "orderBefore": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/orders/o_1672a4cb405685c4fc511a6e03fcfc828c14ba0d4d2b59a289a9a8e5ef003d15",
+      "body": null
+    },
+    "permitRevokeAfterConsume": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/permits/p_2a49246eb8e4c4f8859dc204f37e0a65d464537bf92faab0cd516cc99784062f/revoke",
+      "body": {}
+    },
+    "grantRevokeAfterConsume": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants/p32-cp-revoke-002-01_grant/revoke",
+      "body": {}
+    },
+    "orderAfter": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/orders/o_1672a4cb405685c4fc511a6e03fcfc828c14ba0d4d2b59a289a9a8e5ef003d15",
+      "body": null
+    },
+    "byRequestAfterRevoke": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/executions/by-request/p32-cp-revoke-002-01_request",
+      "body": null
+    },
+    "consumeRetryAfterRevoke": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p32-cp-revoke-002-01_request",
+        "permitId": "p_2a49246eb8e4c4f8859dc204f37e0a65d464537bf92faab0cd516cc99784062f",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p32-cp-revoke-002-01_task",
+          "grantId": "p32-cp-revoke-002-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "f5e99d5d301f9774df8dff4fa99857ceb971dbea716bd769654bcd13c531e962",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "grantAfterRevoke": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/grants/p32-cp-revoke-002-01_grant",
+      "body": null
+    },
+    "permitAfterRevoke": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/permits/p_2a49246eb8e4c4f8859dc204f37e0a65d464537bf92faab0cd516cc99784062f",
+      "body": null
+    }
+  }
+}

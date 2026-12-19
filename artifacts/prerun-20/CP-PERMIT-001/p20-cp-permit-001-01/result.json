@@ -1,0 +1,63 @@
+{
+  "caseId": "CP-PERMIT-001",
+  "runId": "p20-cp-permit-001-01",
+  "batchId": "prerun-20",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "b1658362679f250dbd79ed5fa82dc726a62a03f19d240d1a4c573513332ffe16",
+  "businessIds": {
+    "taskId": "p20-cp-permit-001-01_task",
+    "grantId": "p20-cp-permit-001-01_grant",
+    "planId": "p20-cp-permit-001-01_plan",
+    "approvalId": "p20-cp-permit-001-01_approval",
+    "permitId": "p_4229a4dd0280907064d6cd48b8094791a4dc35008d6d1f0f8c4ce2b24c9d68fa"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "9ba078bee87baab4a2d9f320632c71371870907d0cb40c78956ded64dbc345de"
+  },
+  "txIds": {
+    "createGrant": "9ba078bee87baab4a2d9f320632c71371870907d0cb40c78956ded64dbc345de",
+    "approve": "31e1e33c287e57d27b75a885c1d0aaf6f1951adc3701f03eefb98df0e35d8004",
+    "issuePermit": "ce8b0b145fdf638995bbe8019dc1274fb0113b1bd233f6cbaa8cfab7f6b4c249"
+  },
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 6569
+  },
+  "startedAt": "2026-12-19T11:05:31.657Z",
+  "finishedAt": "2026-12-19T11:05:38.226Z",
+  "passed": false,
+  "reason": "失败：断言失败：并发 5 次发证都返回 permitId（共 2 项未通过）（statuses=200,202,202,202,202 codes=,COMMIT_TIMEOUT,COMMIT_TIMEOUT,COMMIT_TIMEOUT,COMMIT_TIMEOUT permitIds=p_4229a4dd…,,,,）",
+  "notes": "失败轮次保留产物；commit 只记录已实际观察到的交易，未观察到 VALID 时记 NOT_SUBMITTED。",
+  "evidenceDir": "artifacts\\prerun-20\\CP-PERMIT-001\\p20-cp-permit-001-01",
+  "notApplicable": []
+}

@@ -15,6 +15,8 @@ const grant = {
 const approval = { approvalId: ids.approvalId, grantId: grant.grantId, planSnapshot, planHash: fixture.expected.planHash };
 const issue = { approvalId: approval.approvalId };
 const query = { permitId: cp.permitId(approval.approvalId) };
+const consumption = { ...query, requestId: ids.requestId, planSnapshot, planHash: approval.planHash,
+  supplierId: planSnapshot.supplierId, amount: planSnapshot.amount, action: 'CREATE_ORDER' };
 
 function client(entry) {
   return { getID: () => entry.canonicalIdentity, getMSPID: () => entry.mspId,
@@ -74,21 +76,11 @@ class Ledger {
     await this.call('ApprovePlan', approval);
     return this.call('IssuePermit', issue);
   }
-  // Simulate the interface to member 4. No consumption transaction is exported here.
+  // Use the production transaction on this in-memory ledger, including its request index and history.
   async consumed() {
-    const permit = await this.issued();
-    const executionId = cp.executionId(grant.agentIdentity, ids.requestId);
-    const orderId = cp.orderId(executionId);
-    const base = { schemaVersion: 1, createTxId: 'mock-consume', executionId, orderId,
-      permitId: permit.permitId, planHash: permit.planHash };
-    this.seed(this.k.execution(executionId), { ...base, grantId: grant.grantId, approvalId: issue.approvalId,
-      requestId: ids.requestId, callerIdentity: grant.agentIdentity, payloadHash: cp.payloadHash(permit), consumeTxId: base.createTxId });
-    this.seed(this.k.order(orderId), { ...base, planSnapshot, supplierId: permit.supplierId,
-      amount: permit.amount, status: 'PendingSupplier', supplierConfirmation: null });
-    this.seed(this.k.permit(permit.permitId), { ...permit, status: 'Consumed', executionId, lastTxId: base.createTxId });
-    const key = this.k.grant(grant.grantId);
-    this.seed(key, { ...JSON.parse(this.state.get(key)), budgetUsed: permit.amount, lastTxId: base.createTxId });
-    return { orderId };
+    await this.issued();
+    const { order } = await this.call('ConsumePermitAndCreateOrder', consumption, 'agent');
+    return { orderId: order.orderId };
   }
 }
-module.exports = { Ledger, who, client, cp, grant, approval, issue, query, fixture };
+module.exports = { Ledger, who, client, cp, grant, approval, issue, query, consumption, fixture };

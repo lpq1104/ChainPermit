@@ -164,12 +164,12 @@ npm.cmd --prefix services/audit run check:all
 if ($LASTEXITCODE -ne 0) { throw '本地验收失败' }
 ```
 
-按顺序检查四组统计，每组的 fail、cancelled、skipped、todo 均应为 0。通过标准共 98 项。需要定位失败时可在 `services/audit` 单独运行下表命令。
+按顺序检查四组统计，每组的 fail、cancelled、skipped、todo 均应为 0。通过标准共 105 项。需要定位失败时可在 `services/audit` 单独运行下表命令。
 
 | 入口 | 预期 | 重点检查 |
 |---|---|---|
 | `npm.cmd test` | 56/56 | 类型检查、16 组 HTTP 样例、权限、5 MiB 边界、断连和快照反例 |
-| `npm.cmd run check:chaincode` | 32/32 | 先从当前仓库重新生成并编译业务链码，再运行 3、4 号测试 |
+| `npm.cmd run check:chaincode` | 39/39 | 先从当前仓库重新生成并编译业务链码，再运行 3、4 号测试 |
 | 上一命令的第二组，已编译后可用 `npm.cmd run check:authorization` | 9/9 | 5 项内存账本联调、1 项历史日志回放和 3 项闭环归档测试 |
 | `npm.cmd run check:offline` | 1/1 | 重新编译链码、采购和供应商服务。仅启动临时采购实例和审计服务，调用供应商的 verifyOrder 函数 |
 
@@ -222,3 +222,42 @@ foreach ($n in 10,11,12) {
 | CP-HEALTH-001 的审计端 | 先短停一次 OrgA peer，三笔订单均拒绝查询。再独立启停三轮，每轮健康、订单、清单、核验均为 503，恢复后同一审计服务重查为 200、MATCH。mock 的 Fabric 标记保持 NOT_CONFIGURED |
 
 [本机脱敏记录](results/fabric-2026-12-17.json)含业务编号、交易号、停服与恢复时间、快照文件 SHA-256。时间使用 UTC。快照与凭据保留在本地。上述结果为单机真实预跑，`formal=false`。正式实验由 9 号按统一批次留存团队原始证据。
+
+## 9. 审计页面联调
+
+浏览器检查独立于第 7 节。需要 Node.js 22.13 或更高版本、web 与 audit 两个模块的依赖，以及 Edge 或 Chrome。找不到浏览器时把 `EDGE_PATH` 设为可执行文件的绝对路径。请从仓库根目录运行。首次安装 web 依赖时执行第一行。
+
+```powershell
+npm.cmd --prefix web ci --ignore-scripts --no-audit --no-fund
+npm.cmd --prefix services/audit run check:web -- --sample
+npm.cmd --prefix services/audit run check:web -- --sample --strict-ui
+```
+
+[测试入口](test/check-web.mjs)调用[浏览器测试工具](test/web-session.mjs)，从仓库的 web 源码临时构建页面，启动回环地址、随机端口、独立会话的审计服务。页面始终直连该 HTTP 服务。只有 `--sample` 使用模拟账本，输出应为 `mode=mock`、`peer=mock-orga`、`health=NOT_CONFIGURED`。页面顶部的 real 仅说明前端直连 HTTP。验证账本来源还需看响应模式、查询来源和健康状态。
+
+**连接真实账本**。完成第 5 节后，在当前 PowerShell 设置 `ORGA_CONNECTION_PROFILE` 指向与身份匹配的真实连接文件。工具只读取进程环境，不读取两个模块的 .env。下面命令的三个参数分别为已确认订单号、本单已登记的证据编号及原件绝对路径。使用团队环境的实际值。节点不可达、订单历史不完整、登记与原件不符均会失败。
+
+```powershell
+npm.cmd --prefix services/audit run check:web -- $orderId $evidenceId $originalPath --capture --strict-ui
+```
+
+`--capture` 可省略。启用后，原件、修改件、缺件三张图保存在审计模块的 `output/web-<随机编号>/`。页面含业务编号和文件 Base64，仅对可公开的测试文件截图。不要上传截图目录、身份文件、.env 或构建产物。测试在临时目录中生成单字节修改件和超限文件，不改动原件。原件为空时修改件为新增一字节。
+
+**验收判定**
+
+1. `WEB_AUDIT_CORE_OK` 要求订单金额、供应商、五类关联与历史均可逐项核对，证据登记编号、摘要前缀和缺失原因均出现在清单中。核对跨域预检、业务授权、已确认状态、刷新不重复提交。
+2. 原件为 MATCH，修改件为 MISMATCH。缺件为 CONTENT_NOT_PROVIDED，未登记为 EVIDENCE_NOT_REGISTERED。空串按零字节复算。坏 Base64 和 5 MiB 加一字节的文件均不得产生请求。刷新页面后不保留原核验结论，重新选择原件仍应匹配。
+3. `WEB_UI_OK` 要求同类证据计数准确，依赖标签为 fabric，编辑文件、勾选缺件、修改登记号或文本后立即清除旧结果。`WEB_UI_ISSUES` 会列出未通过项，带 `--strict-ui` 时退出码为 1。严格验收同时要求核心检查通过、页面检查通过、退出码为 0。`WEB_AUDIT_FAILED` 表示核心流程未完成，按报错位置排查依赖、参数和节点状态。
+4. 页面工具只读查询，无法单独证明采购停服或交易有效性。停机由各服务负责人控制，仅对授权的独立测试实例执行。按第 6 节记录停服区间并刷新页面，核对查询时间位于区间内、订单及五类历史不变、供应商仍能查到、原件匹配。单独停用 OrgA peer 后，健康、核验、刷新清单、查询关联均应返回 503，不能留下成功结论。恢复节点后重新查询并核验原件。
+
+**12 月 19 日交给 1、8、9 号的实测结果**
+
+基线 `45fb1f5`，在 12 月 17 日的单机隔离网络上重查三笔订单。三轮核心检查、跨订单 404、采购停服、OrgA 故障及恢复均通过，时间见[脱敏记录](results/web-2026-12-19.json)。`procurement.page` 是页面显示的查询时间，`before` 和 `after` 是独立探测采购端口的结果。每笔订单各有两条报价登记，AGENT_TRACE 和 EXECUTION_LOG 各为一项未登记。正式实验需由 9 号按团队批次另行采集。
+
+| 主分支未通过项 | 复现与验收要求 |
+|---|---|
+| EVIDENCE_KIND_COUNT | 查询有两份同类报价的订单。四个清单项共三种类型。两条报价都应显示，列表项应使用可区分同类登记的键。单份报价样例不会触发这项 |
+| FABRIC_LABEL | 点击“检查服务健康”。使用 dependencies 对象的键 fabric，当前显示 fabric1 |
+| STALE_AFTER_FILE、STALE_AFTER_OMIT、STALE_AFTER_ID、STALE_AFTER_TEXT | 每次得到核验结果后，分别换文件、改变缺件选项、改 evidenceId 或 Base64。尚未重新提交时，当前页面仍显示旧结果。修复后应立即清除，晚到的旧响应也不能恢复该结论 |
+
+当前样例严格检查会报五项，三笔实链订单各报六项。页面修复合入后，两种严格检查都应显示 `WEB_UI_OK`。

@@ -1,0 +1,102 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"a459b032570ba20398e52377ee5c3c194b92a64fdfa42ff459fbac1cca6b630c\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"97993953a24e89df65260dc178ed268d8bce464a813192a15e384292d08ba0fe\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"007182fd333b4effd27c84aabedf9678556e53f839120c24d64c39a5eff89025\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_8ebf7ed6…"
+  },
+  {
+    "name": "消费consume 200 且 VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"449156f1b7cb14b6ac0154dfc3997ede5e8bf8f80edbd2b534a8f92d4c74a712\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "消费后订单为 PendingSupplier 且未确认",
+    "ok": true,
+    "detail": "status=PendingSupplier"
+  },
+  {
+    "name": "已消费 Permit 撤销被拒 409",
+    "ok": true,
+    "detail": "status=409 code=INVALID_STATE"
+  },
+  {
+    "name": "撤销已消费 Permit 的实际码 INVALID_STATE",
+    "ok": true,
+    "detail": "code=INVALID_STATE"
+  },
+  {
+    "name": "撤销 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"5968970b92f3cccf959f5198c0d98bc4a30af20034179a20a50dc38533606df3\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "Grant 状态为 Revoked",
+    "ok": true,
+    "detail": "status=Revoked"
+  },
+  {
+    "name": "撤销后订单仍在且状态不回退",
+    "ok": true,
+    "detail": "status=200 orderStatus=PendingSupplier"
+  },
+  {
+    "name": "订单与执行关联未被改写",
+    "ok": true,
+    "detail": "orderId=o_e637bb51471fac92e96bcc6b1cf9f27a66e32f28ff206118c84663daef0504e3 executionId=e_c5eb7eb91f45e2d020ffd20a3cceb529989d7cf6516ab26ecec74b04ceeb0734"
+  },
+  {
+    "name": "by-request 重试返回原 executionId/orderId",
+    "ok": true,
+    "detail": "status=200 executionId=e_c5eb7eb91f45e2d020ffd20a3cceb529989d7cf6516ab26ecec74b04ceeb0734"
+  },
+  {
+    "name": "同 requestId 重试 200 且 replayed=true",
+    "ok": true,
+    "detail": "status=200 replayed=true code=null"
+  },
+  {
+    "name": "重试仍返回原执行与订单，不产生第二订单",
+    "ok": true,
+    "detail": "executionId=e_c5eb7eb91f45e2d020ffd20a3cceb529989d7cf6516ab26ecec74b04ceeb0734 orderId=o_e637bb51471fac92e96bcc6b1cf9f27a66e32f28ff206118c84663daef0504e3"
+  },
+  {
+    "name": "预算不退（budgetUsed 仍 190000）",
+    "ok": true,
+    "detail": "budgetUsed=190000"
+  },
+  {
+    "name": "撤销后的 Grant 保留已占用预算",
+    "ok": true,
+    "detail": "status=Revoked budgetUsed=190000"
+  },
+  {
+    "name": "凭证仍为 Consumed",
+    "ok": true,
+    "detail": "status=Consumed"
+  }
+]

@@ -10,9 +10,9 @@ CA 为每个组织签发独立身份，NodeOUs 区分 admin / client / peer / or
 
 链码统一为 TypeScript 包，在 `fabric-nodeenv:2.5`（Node v22.12.0）容器内 `npm ci && npm run build` 后打包。`scripts/71-deploy-chaincode.sh` 完成打包、三组织安装与批准、OrgP+OrgS 双背书提交；`scripts/72-deploy-business.sh` 把 3/4 号的 `stage` 产物接进来部署业务链码 `chainpermit`。升级用新的 version 与递增 sequence，审批门槛不变。组织连接以 `network/connections/*.json` 交付（证书路径以仓库根为基准），服务用 Fabric Gateway 连本组织 peer。
 
-部署入口收为一条命令：Windows 上 `network/setup.ps1`、WSL/Linux 上 `scripts/00-setup.sh`，依次做环境检查、拉镜像、重建网络、部署两条链码、生成连接配置与身份映射、记录部署信息（Git 版本、链码 version/sequence、端点）并检查端点。每台机器自举自己的实例，私钥不出本机；`canonicalIdentity` 由证书 DN 决定，跨机器一致。Docker Desktop 侧不需要开放 TCP 端点或设置 `min-api-version`：`docker-api-proxy` 挂载 `/var/run/docker.sock`，把 Fabric 2.5 peer 固定的 API v1.25 改写为 v1.41 后转发。
+部署入口收为一条命令：Windows 上 `network/setup.ps1`、WSL/Linux 上 `scripts/00-setup.sh`，依次做环境检查、拉镜像、重建网络、部署两条链码、生成连接配置与身份映射、记录部署信息（Git 版本、链码 version/sequence、端点）并检查端点。每台机器自举自己的实例，私钥不出本机；`canonicalIdentity` 由证书 DN 决定，跨机器一致。Docker Desktop 侧不需要开放 TCP 端点或设置 `min-api-version`：`docker-api-proxy` 挂载 `/var/run/docker.sock`，把 Fabric 2.5 peer 固定的 API v1.25 改写为 v1.41 后转发。容器均设 `restart: unless-stopped`；Docker Desktop 重启后如首次链码调用失败，`scripts/98-repair.sh` 会自动预热并在必要时重启代理与 peer。
 
-## 真实结果（2026-12-16，干净重建）
+## 真实结果（2026-12-16 ～ 12-18）
 
 `05-bootstrap.sh` 从零一次通过：CA → 身份与 TLS → 创世块 → 通道 → 四个业务身份 → 自检链码 `cpnetcheck` 1.0/sequence 1 → 身份映射。随后 `72-deploy-business.sh` 部署 `chainpermit` 1.1/sequence 1，三组织批准、双组织提交均 `VALID`。同一实例上还实测了升级：`chainpermit` 1.2/sequence 2、`cpnetcheck` 1.2/sequence 2。
 
@@ -20,19 +20,21 @@ CA 为每个组织签发独立身份，NodeOUs 区分 admin / client / peer / or
 
 网络层面的验证：停排序节点或停 OrgP peer 时写交易不能提交，恢复后写入 `VALID`；业务链码缺 OrgP 背书时 `ENDORSEMENT_POLICY_FAILURE`；仅 OrgP 批准并背书提交新 sequence 被判 `ENDORSEMENT_POLICY_FAILURE`、定义保持原 sequence，仅 OrgP 管理员降低背书规则被排序节点拒绝；停 OrgP peer 或停排序节点时 OrgA 仍可独立查询；三个 peer 高度与区块哈希一致（实测 76/76/76）。
 
-跨模块连接：7 号审计服务 `check:orga` 返回 `IDENTITY_OK`、`check:ledger` 返回 `LEDGER_OK`；5 号 `check-profile` 通过。期间发现身份映射的证书指纹在重建后过期，导致 7 号 `CERT_DIGEST_MISMATCH`，已把映射刷新并入 `05-bootstrap.sh`。
+跨模块连接：7 号审计服务 `check:orga` 返回 `IDENTITY_OK`、`check:ledger` 返回 `LEDGER_OK`；5 号 `check-profile` 通过；1 号 `check:orgp` 返回 `ORGP_SIGNERS_OK`（peerEndpoint localhost:7051），其采购服务以 real 模式启动后 `GET /health` 返回 200、`fabric=UP`。期间发现身份映射的证书指纹在重建后过期，导致 7 号 `CERT_DIGEST_MISMATCH`，已把映射刷新并入 `05-bootstrap.sh`。
+
+2026-12-18 在 main `3c8cde3` 上收口回归：`00-setup.sh` 从零重建通过（`cpnetcheck` 1.0/seq1、`chainpermit` 1.1/seq1），`80/81/82/86/83/84/88/87` 全部通过，3/4 号授权与消费 smoke 通过，1/5/7 号连接检查通过；三 peer 高度与区块哈希一致。9 号记录的两个环境问题（ENV-CRLF-001、ENV-VERIFY-TIMEOUT-001）已修复并包含在一键部署中。
 
 ## 证据
 
 - [网络说明与可复现命令](../../network/README.md)：拓扑、端口、身份映射、策略、排错、结果。
-- 脚本：`network/scripts/05-bootstrap.sh`、`70/71/72` 部署、`80–88` 身份/背书/治理/离线/读独立/升级/同步验证、`90` 连接配置、`95` 凭据导出。
+- 脚本：`network/setup.ps1`、`scripts/00-setup.sh`/`00-doctor.sh`、`05-bootstrap.sh`、`70/71/72` 部署、`80–88` 身份/背书/治理/离线/读独立/升级/同步验证、`90` 连接配置、`91` 部署记录、`95` 凭据导出、`96` 端点检查、`98` 重启修复。
 - [身份映射](../../network/identities/identity-map.md) 与 [连接配置](../../network/connections)。
 - 本机原始日志在 `network/evidence/`（含登记过程输出，不入库）。
 
 ## 局限
 
-单排序节点没有高可用，排序停机时写交易不可用，不能据此声称排序容错；组织域名用 `example.com` 占位，换主机需改 `NET_HOST` 并重新登记以更新 TLS SAN；Docker Desktop 的 TCP 端点与 API 版本改写代理只是开发机适配，Linux 主机应直接用 unix socket；证书指纹随登记实例变化，跨机器一致性以 canonicalIdentity 为准；单机容器部署只能验证逻辑身份与服务隔离，不能证明抵御宿主机管理员。
+单排序节点没有高可用，排序停机时写交易不可用，不能据此声称排序容错；组织域名用 `example.com` 占位，换主机需改 `NET_HOST` 并重新登记以更新 TLS SAN；Docker Desktop 上的版本改写代理（挂载 `/var/run/docker.sock`）只是开发机适配，Linux 主机应直接用 unix socket；证书指纹随登记实例变化，跨机器一致性以 canonicalIdentity 为准；单机容器部署只能验证逻辑身份与服务隔离，不能证明抵御宿主机管理员。
 
-## 待联调
+## 收口状态
 
-1 号采购服务把链下 ledger 边界换成真实 Gateway（可直接复用 `connections/orgp.json` 与 `verify/gateway-smoke.mjs`）；5 号以 `ORGS_*` 接 `connections/orgs.json`、7 号以 `ORGA_CONNECTION_PROFILE` 接 `connections/orga.json`；6 号 AI 与 8 号页面接入后按同一闭环复验；9 号用 `81–88` 复现缺背书、治理失败、离线、升级与同步场景。正式实验前需把网络迁到网络主机，用 `95-export-credentials.sh` 线下交付各组织材料。
+网络与身份模块已收口，功能无缺损、脚本可一键复现；1/5/7 号连接与 3/4 号链码均已在本机真实实例上验证。剩余事项均在他人侧：1 号在其电脑运行 `setup.ps1` 自举（无需本模块交付凭据）；9 号用 `81–88` 做正式实验；6/8 号接入不涉及本模块改动；若决定启用独立网络主机，改 `NET_HOST` 后重跑 `00-setup.sh` 并用 `95` 导出凭据即可。

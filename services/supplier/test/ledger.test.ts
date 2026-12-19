@@ -268,6 +268,101 @@ test('5号 UNKNOWN and lost submit reply survive restart without resubmission', 
   }
 });
 
+test('5号 order reload after 202 reconciles exactly once without polling or resubmitting', async (t) => {
+  const peer = new TestPeer();
+  const db = new Receipts(':memory:');
+  const service = new SupplierService(db, peer);
+  t.after(() => db.close());
+  peer.disposition = { status: 'UNKNOWN' };
+  const result = await service.confirm(orderId);
+  assert.equal(result.status, 202);
+  const pending = db.active(peer.identity, 'Order', orderId)!;
+  assert.equal(pending.status, 'UNKNOWN');
+  assert.equal(db.count(), 0);
+
+  peer.disposition = { status: 'VALID', validationCode: 'VALID' };
+  const replies = await Promise.all(Array.from({ length: 4 }, () => service.order(orderId)));
+  for (const reply of replies) assert.equal(reply.body.data.order.status, 'Confirmed');
+  assert.equal(db.operation(peer.identity, pending.operationId)?.status, 'VALID');
+  assert.equal(db.count(), 1);
+  assert.equal((await service.confirm(orderId)).status, 200);
+  assert.equal(peer.submissions, 1);
+});
+
+test('5号 order reload retains a pending operation when commit proof is unavailable', async (t) => {
+  const peer = new TestPeer();
+  const db = new Receipts(':memory:');
+  const service = new SupplierService(db, peer);
+  t.after(() => db.close());
+  peer.disposition = { status: 'UNKNOWN' };
+  await service.confirm(orderId);
+  const pending = db.active(peer.identity, 'Order', orderId)!;
+  await assert.rejects(service.order(orderId), { code: 'DEPENDENCY_UNAVAILABLE' });
+  assert.equal(db.count(), 0);
+  assert.equal(db.operation(peer.identity, pending.operationId)?.status, 'UNKNOWN');
+  peer.disposition = { status: 'VALID', validationCode: 'VALID' };
+  peer.failQuery = true;
+  await assert.rejects(service.order(orderId), { code: 'DEPENDENCY_UNAVAILABLE' });
+  assert.equal(db.count(), 0);
+  peer.failQuery = false;
+  await service.order(orderId);
+  assert.equal(db.count(), 1);
+  assert.equal(peer.submissions, 1);
+});
+
+test('5号 order reload binds the receipt to the confirmed winner, preserving the losing operation', async (t) => {
+  const peer = new TestPeer();
+  const db = new Receipts(':memory:');
+  const service = new SupplierService(db, peer);
+  t.after(() => db.close());
+  peer.disposition = { status: 'UNKNOWN' };
+  await service.confirm(orderId);
+  const pending = db.active(peer.identity, 'Order', orderId)!;
+  peer.confirmOnPeer('test-winner');
+  peer.status = async (id): Promise<Outcome> =>
+    id === pending.txId
+      ? { status: 'INVALID', validationCode: 'MVCC_READ_CONFLICT' }
+      : { status: 'VALID', validationCode: 'VALID' };
+  await service.order(orderId);
+  assert.equal(db.operation(peer.identity, pending.operationId)?.status, 'INVALID');
+  assert.equal(db.count(), 1);
+  assert.equal((await service.confirm(orderId)).status, 200);
+  assert.equal(peer.submissions, 1);
+});
+
+test('5号 after a race a missing winning proof is retried on the next order reload', async (t) => {
+  const peer = new TestPeer();
+  const db = new Receipts(':memory:');
+  const service = new SupplierService(db, peer);
+  t.after(() => db.close());
+  peer.disposition = { status: 'UNKNOWN' };
+  await service.confirm(orderId);
+  const pending = db.active(peer.identity, 'Order', orderId)!;
+  peer.confirmOnPeer('test-winner');
+  peer.status = async (id): Promise<Outcome> =>
+    id === pending.txId
+      ? { status: 'INVALID', validationCode: 'MVCC_READ_CONFLICT' }
+      : peer.disposition;
+  await assert.rejects(service.order(orderId), { code: 'DEPENDENCY_UNAVAILABLE' });
+  assert.equal(db.count(), 0);
+  peer.disposition = { status: 'VALID', validationCode: 'VALID' };
+  await service.order(orderId);
+  assert.equal(db.operation(peer.identity, pending.operationId)?.status, 'INVALID');
+  assert.equal(db.count(), 1);
+  assert.equal(peer.submissions, 1);
+});
+
+test('5号 reading a confirmed order without a local submission stays read-only', async (t) => {
+  const peer = new TestPeer();
+  const db = new Receipts(':memory:');
+  const service = new SupplierService(db, peer);
+  t.after(() => db.close());
+  peer.confirmOnPeer('test-external');
+  assert.equal((await service.order(orderId)).body.data.order.status, 'Confirmed');
+  assert.equal(db.count(), 0);
+  assert.equal(peer.submissions, 0);
+});
+
 test('5号 scans later pages, recovers missing local receipt and skips duplicates', async (t) => {
   const p = new TestPeer(),
     db = new Receipts(':memory:'),

@@ -1,0 +1,137 @@
+[
+  {
+    "name": "创建 Task_a 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant_a 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"e5f6cd7ba9bf8bdb6bd6166f68286a5d6891070d9adac4f88ae33fa1dd6e0d2c\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案_a 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批_a 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"18dcac75fae69d917d526dafa8995dd22dd3ecc61de087c5a23dddc654527e2d\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证_a 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"24651ccc2ceb763f8b57e706808169877ecb831ee80913c5e872b8788181797f\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证_a 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_bad512e4…"
+  },
+  {
+    "name": "撤销 Permit 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"10b8bf4d345840a0a554da18c467a62f4029dda598865d417f9e0a5eca964a9f\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "Permit 状态为 Revoked",
+    "ok": true,
+    "detail": "status=Revoked"
+  },
+  {
+    "name": "撤销 Permit 后消费被拒 409",
+    "ok": true,
+    "detail": "status=409 code=PERMIT_REVOKED"
+  },
+  {
+    "name": "拒绝码 PERMIT_REVOKED",
+    "ok": true,
+    "detail": "code=PERMIT_REVOKED"
+  },
+  {
+    "name": "被拒消费未提交链上交易",
+    "ok": true,
+    "detail": "body={\"ok\":false,\"operationId\":\"op_c43394f6_c447_454f_bdda_8dd4ce5a3d61\",\"error\":{\"code\":\"PERMIT_REVOKED\",\"message\":\"Ledger rejected the request.\",\"retryable\":false}}"
+  },
+  {
+    "name": "撤销 Permit 后无该 requestId 的执行记录（404）",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  },
+  {
+    "name": "撤销 Permit 后预算未增加（budgetUsed=0）",
+    "ok": true,
+    "detail": "budgetUsed=0"
+  },
+  {
+    "name": "创建 Task_b 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant_b 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"2c6b78b86e32e29526cb0484e76ed8da0cb82ec0647727362c1f65a3782e589f\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案_b 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批_b 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"ea08758c2a23e54c47edc25dd254b898ff1a3c86c7574242b9786c303e138978\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证_b 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"150f67ed19b0b0214c11a9530c6f399d1ff6f31ebc749ba4c479b7f041f8498a\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证_b 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_2e65f1dc…"
+  },
+  {
+    "name": "撤销 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"b331108b3a5d4cfa79290d85770a00c7d64f27fc520e1ce15efcbbbdb3252aa2\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "Grant 状态为 Revoked",
+    "ok": true,
+    "detail": "status=Revoked"
+  },
+  {
+    "name": "撤销 Grant 后消费被拒 409",
+    "ok": true,
+    "detail": "status=409 code=GRANT_REVOKED"
+  },
+  {
+    "name": "拒绝码 GRANT_REVOKED",
+    "ok": true,
+    "detail": "code=GRANT_REVOKED"
+  },
+  {
+    "name": "被拒消费未提交链上交易",
+    "ok": true,
+    "detail": "body={\"ok\":false,\"operationId\":\"op_ed00df6b_a9a0_4bbc_8c6f_5056891b315c\",\"error\":{\"code\":\"GRANT_REVOKED\",\"message\":\"Ledger rejected the request.\",\"retryable\":false}}"
+  },
+  {
+    "name": "撤销 Grant 后无该 requestId 的执行记录（404）",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  },
+  {
+    "name": "撤销 Grant 后预算未增加（budgetUsed=0）",
+    "ok": true,
+    "detail": "budgetUsed=0"
+  },
+  {
+    "name": "撤销 Grant 不改写未使用的凭证状态（仍 Active）",
+    "ok": true,
+    "detail": "status=Active"
+  }
+]

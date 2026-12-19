@@ -1,0 +1,78 @@
+{
+  "formal": false,
+  "mode": "real",
+  "date": "2026-12-19",
+  "baseline": "45fb1f5",
+  "network": "Local Fabric 2.5.14 / CCaaS / chainpermit 1.3 sequence 1",
+  "cases": [
+    {
+      "scenario": "original-refresh",
+      "orderId": "o_d08ae4441669bcd12987562832999ef82fc102d60ae158cec457fb1d46784c60",
+      "executionId": "e_d42ee0beead931ec69f259496d3225ac17d2943ae2945643b08e1c9f0fce5457",
+      "grantId": "consume_f469efc3ed74_delay_grant",
+      "consumeTxId": "e12c4edf36be05ef3a5f2f73d138cb32f65f5149e164df2c00708b8be977f23f",
+      "operationId": "op_dd777e2c-e790-41ce-9d50-e38c7905847c",
+      "confirmTxId": "5ec35b38ae9d05a065620411c68e11bbd5b3b3fd5c99d12d77b5a260102c9462",
+      "requests": [
+        "GET order 200",
+        "POST confirm 202",
+        "GET order 200"
+      ],
+      "orderHistory": 2,
+      "budgetUsed": 190000,
+      "afterBrowserReload": {
+        "operation": "UNKNOWN",
+        "supplierBusinessCount": 0
+      },
+      "afterServiceRestart": {
+        "operation": "VALID",
+        "supplierBusinessCount": 1
+      }
+    },
+    {
+      "scenario": "normal",
+      "orderId": "o_b1724b8e6126ec1a998d5031b221464fb8b707a092e39fc1c1a977afdd3de6a3",
+      "executionId": "e_41f80b016be6eb32b8c18cd21de65ea4ebdb68dd5ef4d155f63f2ae9a0986ff6",
+      "grantId": "consume_170dcbd0e357_ready_grant",
+      "consumeTxId": "31af65bd6d8d2fd0b88932d2f3f18fa5b4cf53d0afe6c521bb4c60be4d84539a",
+      "operationId": "op_8059429b-291b-4fe4-97e2-2a330475b82e",
+      "confirmTxId": "ded0da0c97b2b732cef8b68c5daf990303a7c8a68f97deb45a1629216657f9d6",
+      "requests": [
+        "GET order 200",
+        "POST confirm 200",
+        "GET order 200"
+      ],
+      "orderHistory": 2,
+      "budgetUsed": 190000,
+      "finalState": {
+        "operation": "VALID",
+        "supplierBusinessCount": 1
+      }
+    },
+    {
+      "scenario": "fixed-refresh",
+      "orderId": "o_cb0679668338354d5d10eeb57dcacaae28e587727f4e40bceae45548adaa9e94",
+      "executionId": "e_74b7ae53540959cc7f3910ede74336209859a3398ac5d94126928d8d7dbd5d62",
+      "grantId": "consume_170dcbd0e357_final_grant",
+      "consumeTxId": "349aa9c0fc87d476f2948b2360cd427fc139fb88670c5111f0387a7f82811d2c",
+      "operationId": "op_2577ed6a-9c38-4144-8b48-309858167253",
+      "confirmTxId": "5c7fe90415ead5aabad61387ca11c086eae7a5bb42140f0ef8ccbdb139bf6fc6",
+      "requests": [
+        "GET order 200",
+        "POST confirm 202",
+        "GET order 200",
+        "GET order 200"
+      ],
+      "orderHistory": 2,
+      "budgetUsed": 190000,
+      "beforeBrowserReload": {
+        "operation": "UNKNOWN",
+        "supplierBusinessCount": 0
+      },
+      "finalState": {
+        "operation": "VALID",
+        "supplierBusinessCount": 1
+      }
+    }
+  ]
+}

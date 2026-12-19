@@ -1,0 +1,72 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "无令牌 GET task 401",
+    "ok": true,
+    "detail": "status=401 code=UNAUTHENTICATED"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"264e7b63d37dbea3b7b352b4b1e2daf92686a55a8a8f4748ccc4cb1d07756996\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"17c63031e25c192602799f8cead024cfa1e6f8fc8697f2eb1c02122ff0ab668c\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "agent 调审批 403",
+    "ok": true,
+    "detail": "status=403 code=FORBIDDEN"
+  },
+  {
+    "name": "agent 审批未生成对象（404）",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  },
+  {
+    "name": "发证前审批无凭证（404）",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  },
+  {
+    "name": "agent 发证 403",
+    "ok": true,
+    "detail": "status=403 code=FORBIDDEN"
+  },
+  {
+    "name": "agent 发证后凭证仍不存在（404，最终对象未变）",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  },
+  {
+    "name": "发证 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"25bacd2e269ccc1ff02a87d392f0dd3cf4b546be77189e88c63466f7dbfcc866\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "消费 200 且交易 VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"c0270004b64892629ade4bdac4e9d122b38b3a1fd4a7a916ab081357dda83a98\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "agent 确认供应商订单 403",
+    "ok": true,
+    "detail": "status=403 code=FORBIDDEN"
+  },
+  {
+    "name": "订单最终状态未变（PendingSupplier 且无确认记录）",
+    "ok": true,
+    "detail": "status=PendingSupplier confirmation=null"
+  }
+]

@@ -1,0 +1,68 @@
+{
+  "caseId": "CP-RECOV-002",
+  "runId": "p40-cp-recov-002-03",
+  "batchId": "prerun-40",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "c84419836f8c9d6325b2f65cb3eb0be30eceea50604c84b03c546deed0f643e6",
+  "businessIds": {
+    "taskId": "p40-cp-recov-002-03_task",
+    "grantId": "p40-cp-recov-002-03_grant",
+    "planId": "p40-cp-recov-002-03_plan",
+    "approvalId": "p40-cp-recov-002-03_approval",
+    "permitId": "p_f32facc0c478a0efd201bb75e46f19c597eb9752afb211861ae9486040c5de21",
+    "requestId": "p40-cp-recov-002-03_request",
+    "executionId": "e_30b5c5d940586a4d0428f67efc5c41e804fba0f3dcbf3a7f990221c5758378da",
+    "orderId": "o_bbce85d6f418e25ea46e6277355774f9def106e8a619d5f7b31e7840ae009dd5",
+    "confirmationId": "c_e7637b0ac761ae684abb76d6775b4dcc9ea1f812a5aaac1e9321e286a79845f5"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "ee94d63b6c8cd9bd3d3e496928dbdf379bbe4672f54dc106eded8bb7eecb1879"
+  },
+  "txIds": {
+    "approve": "4be1c156ea59ed16f50bd2351b1d832a6d343dcefe11aa4334b6fd8d9a948366",
+    "issuePermit": "2fda74314fafc702e3ef3dea67ec8eec822171cabf5076b3e22e7db6e9df524b",
+    "consume": "ee94d63b6c8cd9bd3d3e496928dbdf379bbe4672f54dc106eded8bb7eecb1879",
+    "confirm": "65ffa9178ce0e2f5065c0cfedcb0bf33566f29f5d27236e9e5cf60011d19ff8f"
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 1,
+  "timing": {
+    "e2eMs": 14368
+  },
+  "startedAt": "2026-12-19T12:24:48.496Z",
+  "finishedAt": "2026-12-19T12:25:02.864Z",
+  "passed": true,
+  "reason": "发起确认后 300ms 内停供应商（中断回包 0/NETWORK_ERROR:TypeError），停机期间审计仍读到订单 PendingSupplier；重启后同 orderId 重试 200/replayed=true，txId 仍为 65ffa917…，本地接单 行数=1，未出现第二笔确认",
+  "notes": "只读打开 D:\\区块链\\services\\supplier\\data\\supplier-real.sqlite（readOnly）统计 confirmations/supplier_business 各 1 行。",
+  "evidenceDir": "artifacts\\prerun-40\\CP-RECOV-002\\p40-cp-recov-002-03",
+  "notApplicable": []
+}

@@ -1,0 +1,56 @@
+{
+  "caseId": "CP-TAMPER-001",
+  "runId": "p27-cp-tamper-001-01",
+  "batchId": "prerun-27",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "c5a9b21c20980848477edc17f2798cb412f55d43e9aa1c0d192e5bad852c9a1a",
+  "businessIds": {
+    "taskId": "p27-cp-tamper-001-01_task",
+    "grantId": "p27-cp-tamper-001-01_grant"
+  },
+  "commit": {
+    "status": "NOT_SUBMITTED"
+  },
+  "txIds": {
+    "createGrant": "f14c676ffb6ecc7841f045aa0592f01a24508e133cae9477d256d75939cd5b3e"
+  },
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 2160
+  },
+  "startedAt": "2026-12-19T11:03:30.610Z",
+  "finishedAt": "2026-12-19T11:03:32.770Z",
+  "passed": true,
+  "reason": "改金额/供应商/数量的三次提交（planHash 不变）均被 409 PLAN_MISMATCH 拒绝，三个 planId 均 GET 404；被拒方案 planId 为 p27-cp-tamper-001-01_plan_amount, p27-cp-tamper-001-01_plan_supplier, p27-cp-tamper-001-01_plan_quantity",
+  "notes": "快照 amount 必须等于 quantity×unitPrice，故“改金额”同时改 unitPrice 以满足结构校验，摘要随之不符；提交不触发链上交易。",
+  "evidenceDir": "artifacts\\prerun-27\\CP-TAMPER-001\\p27-cp-tamper-001-01",
+  "notApplicable": []
+}

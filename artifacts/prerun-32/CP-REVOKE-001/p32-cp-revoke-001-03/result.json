@@ -1,0 +1,64 @@
+{
+  "caseId": "CP-REVOKE-001",
+  "runId": "p32-cp-revoke-001-03",
+  "batchId": "prerun-32",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "c3642b71886e838052c5de6447cd49bebba179e175c8e5db1904a9466b4bebfd",
+  "businessIds": {
+    "taskId": "p32-cp-revoke-001-03_a_task",
+    "grantId": "p32-cp-revoke-001-03_a_grant",
+    "planId": "p32-cp-revoke-001-03_plan_a",
+    "approvalId": "p32-cp-revoke-001-03_approval_a",
+    "permitId": "p_ae88365f4842da1fda13710166c1994e419ee715d887f1aa60f478877e64e5ba",
+    "requestId": "p32-cp-revoke-001-03_a_request"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "fa5807fed646e091d2d42c426dcf524702e71086a132fa12dd5e3893a4431d03"
+  },
+  "txIds": {
+    "approve": "446ec2169d7d347a153984da138b6a0263e2419090a26b06756e9b1558450d84",
+    "issuePermit": "a940fca199420967748d52ef79c30bc241975382a5d51a40d5d3af2b0c00d308",
+    "revokePermit": "fa5807fed646e091d2d42c426dcf524702e71086a132fa12dd5e3893a4431d03"
+  },
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 17395
+  },
+  "startedAt": "2026-12-19T12:05:27.062Z",
+  "finishedAt": "2026-12-19T12:05:44.457Z",
+  "passed": true,
+  "reason": "撤销 Permit 后消费 409 PERMIT_REVOKED、撤销 Grant 后消费 409 GRANT_REVOKED；两次均无 transaction、按 requestId 查无执行记录、budgetUsed=0",
+  "notes": "变体 B 编号：taskId=p32-cp-revoke-001-03_b_task、grantId=p32-cp-revoke-001-03_b_grant、permitId=p_6ff0643abe…；撤销只发链上撤销交易，被拒消费在背书阶段终止，未广播。",
+  "evidenceDir": "artifacts\\prerun-32\\CP-REVOKE-001\\p32-cp-revoke-001-03",
+  "notApplicable": []
+}

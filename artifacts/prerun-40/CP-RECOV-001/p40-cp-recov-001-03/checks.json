@@ -1,0 +1,102 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"b38b0225b68f5e459cd2698b24eb52b0ccbcecdd1e56c9b17dac13c81543ce2e\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"595ce2ae8709cbd5932efb097bfac5fa4f2296afa37bba4a2a1167121b93a8d2\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"66b0a68d7f3f6a74a673f791b7e521136f9d0c6d8e1a7d5a500a830bfd52ae08\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_37a3752f…"
+  },
+  {
+    "name": "消费consume 200 且 VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"343aab5681be45e49473f68f9a6d67cc75f3c200a268e40f1c9060376b85da76\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "消费后订单为 PendingSupplier",
+    "ok": true,
+    "detail": "orderStatus=PendingSupplier"
+  },
+  {
+    "name": "停机期间采购 /health 不再 200",
+    "ok": true,
+    "detail": "status=0 code=NETWORK_ERROR:TypeError"
+  },
+  {
+    "name": "停机期间审计仍可查该订单（200）",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "停机期间审计看到的订单状态仍在（PendingSupplier）",
+    "ok": true,
+    "detail": "orderStatus=PendingSupplier"
+  },
+  {
+    "name": "停机期间供应商仍可读该订单（200）",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "重启后 by-request 200 且返回原 executionId/orderId",
+    "ok": true,
+    "detail": "status=200 executionId=e_922b15306a323f7c1b6bc9c1dd25a945e48a2eeabb439ce3afe8711ea2177981 orderId=o_c96e63a458afa20e5830ce177bf44dff18e859f3a8a0d914e23211544782f778"
+  },
+  {
+    "name": "原 requestId 重试 200 且 replayed=true",
+    "ok": true,
+    "detail": "status=200 replayed=true code=null"
+  },
+  {
+    "name": "重试仍是原 executionId/orderId（不换号、不产生第二订单）",
+    "ok": true,
+    "detail": "executionId=e_922b15306a323f7c1b6bc9c1dd25a945e48a2eeabb439ce3afe8711ea2177981 orderId=o_c96e63a458afa20e5830ce177bf44dff18e859f3a8a0d914e23211544782f778"
+  },
+  {
+    "name": "重试没有提交新交易（originalTxId 为原消费交易）",
+    "ok": true,
+    "detail": "originalTxId=343aab5681be45e49473f68f9a6d67cc75f3c200a268e40f1c9060376b85da76 consumeTxId=343aab5681be45e49473f68f9a6d67cc75f3c200a268e40f1c9060376b85da76"
+  },
+  {
+    "name": "凭证未被重发/重置（仍 Consumed）",
+    "ok": true,
+    "detail": "status=Consumed"
+  },
+  {
+    "name": "重启后供应商确认 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"40c6edcd8e4a0d2bbb81d86d159383366a6de0b5a17f4d16e3421245ad5e1b40\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "订单最终 Confirmed",
+    "ok": true,
+    "detail": "status=Confirmed"
+  },
+  {
+    "name": "预算仍为 190000（只有一单占用）",
+    "ok": true,
+    "detail": "budgetUsed=190000"
+  }
+]

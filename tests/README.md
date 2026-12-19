@@ -95,6 +95,8 @@ cd tests && node scripts/run-loop.js --batch prerun-09 --rounds 1
 2026-12-17 实测（基线 `c2caa9e`）：`p9-loop-01` **PASS**，30 项断言全过，`e2eMs=11255`、`commitMs=2135`，消费交易 `8ad52bb2…6255`。
 2026-12-16 历史轮次（基线 `ceecc05`）：`p6-loop-01` PASS，`e2eMs=10599`、`commitMs=2086`，消费交易 `e861f50f…861d`。
 
+**证据对应的链码版本**：以上两轮都跑在 `chainpermit 1.1 / sequence 1` 上。2026-12-19 复核 `eb73b99` 时，仓库链码源码已前进（`queries.ts` 修空账本、新增 4 个测试，共 15 文件 +870 行），但线上仍是 1.1/seq1，所以这两轮证据**只对 1.1 有效**。要声称“当前代码闭环通过”，须等 2号 升级链码后重跑新批次（建议 `prerun-13`）。
+
 采购服务自 `15441a6` 起改为 `import ../generated/chainpermit.js`，`npm run build` 会先执行 `prepare:shared` 从 `shared/chainpermit.ts` 复制。**拉取新代码后不重建就启动，会因缺该模块或跑旧 dist 而使证据与代码基线不符**；重建后还需重启 3101 进程。
 
 八步判定（全部按最终状态，不看HTTP 200）：
@@ -127,7 +129,79 @@ cd tests && node scripts/crosscheck-loop.js --batch prerun-09 --prefix p9-loop-0
 
 3/4号 的共享实现 `shared/chainpermit.ts` 已入库，1号采购服务已直接引用（`src/generated/chainpermit.ts` 为构建期副本，`test/shared.test.ts` 断言其与 `shared/` 逐字节相同、并对契约向量复算）。我把它与 `lib/hash.js` 逐字段比对：`CP_PLAN_V1` 的 12 字段顺序、`CP_PERMIT_V1`/`CP_CONSUME_V1`/`CP_EXEC_V1`/`CP_ORDER_V1` 元组内容、`confirmationId` 的“`c_`+SHA256(orderId 原文)不套数组”全部相同。因此现在的结论是**我方独立实现、共享实现、链上落地值三者一致**；“实现级复算”不再依赖 3/4号 另开回复，若其后续改算法须重新核对。
 
-**已跑过**：真实链码八步闭环（`prerun-06`、`prerun-09`，`formal=false`）、A组持久库与 T1—T7、mock 9 项、摘要交叉校验 6/6。**仍未跑过、不得声称通过的**：正式 30 轮闭环与 30 轮 A组、AI 正式实验（模型真实调用）、重启/离线/治理/并发类用例。这些从 D6—10 起逐项补，跑完才写进结果。
+## 2.5 矩阵预跑入口（D6—8，已实跑第一批）
+
+```bash
+cd tests && node scripts/run-matrix.js --batch prerun-20 --group api,authz,tamper,idem,permit,health
+```
+
+每用例独立前缀 `<pNN>-<caseid>-NN`，产物同上节结构（含 `failure.json`），`--batch` 只允许 `prerun-*`。
+
+2026-12-19 实测（基线 `eb73b99`，`formal=false`）9 项：**8 PASS、1 FAIL**。
+
+| 用例 | 结果 | 关键证据 |
+|---|---|---|
+| CP-API-001 同 ID 不同输入 | PASS | 同输入 `replayed:true` 且对象相等；改 quantity → 409 `IDEMPOTENCY_CONFLICT`；原对象未变 |
+| CP-API-002 一 Plan 两 approvalId | PASS | 第二个 approvalId → 409，`GET` 该审批 404；只产生一个 permitId |
+| CP-API-003 报价版本不存在 | PASS | 实际返回 **404 `NOT_FOUND`**；该 planId 未保存 |
+| CP-API-006 跨身份/跨任务查询 | PASS | agent 查 supervisor 的 operationId → **404**，响应无业务字段；非绑定 taskId → 404 |
+| CP-AUTHZ-001 越权与无令牌 | PASS | 无令牌 401；agent 审批/发证/确认全 403；发证前后 permit 均 404；订单仍 PendingSupplier |
+| CP-TAMPER-001 改快照关键字段 | PASS | 改金额/供应商/数量（hash 不变）三次均 409 `PLAN_MISMATCH`，三个 planId 均 404 |
+| CP-IDEM-001 同 requestId 改参数 | PASS | 改 amount / supplierId 均 409；by-request 只有原 executionId，预算仍 190000 |
+| CP-PERMIT-001 并发重复发证 | **FAIL** | 5 次并发返回 `200,202,202,202,202`：4 个 202 是 `COMMIT_TIMEOUT`，只带 `recovery.operationId`；随后顺序重试得**同一 permitId** 且 Active |
+| CP-HEALTH-001 健康与 mock 标记 | PASS | 采购/供应商/审计 200 且 real；AI 503 但 `meta.mode=mock` 且无 VALID/txId |
+
+**CP-PERMIT-001 的失败不是实现缺陷**：契约 A3 规定"已经或可能提交、结果待查"返回 202 + `recovery`，并发重复发证落在该分支属预期。失败的是我的断言"每次调用都直接返回 permitId"——这条过严。最终状态已满足用例判定（一审批一凭证、重试同 ID、状态 Active）。**待与 3/4号 确认并发语义后修订断言、再复跑一轮**；在修订前该条保持"待实跑"。
+
+调试批次 `prerun-26`—`prerun-29` 保留（含 CP-PERMIT-001 早期失败），最终证据以 `prerun-20` 为准。
+
+**第二批（2026-12-19，`prerun-30`）**：`--group evid,revoke,conc,budg`，21 轮 **21 PASS**、0 失败。
+
+| 用例 | 轮次 | 关键事实 |
+|---|---|---|
+| CP-EVID-001 证据匹配/篡改/缺失 | 3 | 同一登记依次得 `MATCH` → `MISMATCH` → `MISSING`；`expectedHash` 始终来自链上登记值，缺文件时无 `actualHash` |
+| CP-EVID-002 非法上传/冲突 | 3 | 坏 base64 → 400；超限 → 413 `PAYLOAD_TOO_LARGE`；同 ID 换文件 → 409；原登记摘要未被覆盖 |
+| CP-EVID-003 有登记缺文件 | 3 | 清单 `REGISTERED` 但核对 `MISSING / CONTENT_NOT_PROVIDED`，未报 MATCH |
+| CP-REVOKE-001 撤销后消费 | 3 | `PERMIT_REVOKED` / `GRANT_REVOKED`，无 transaction、无订单、预算 0 |
+| CP-REVOKE-002 消费后撤销 | 3 | 撤销已消费凭证 → 409 `INVALID_STATE`；订单保留、`by-request` 重试原 executionId/orderId、预算仍 190000 |
+| CP-CONC-001 同凭证 10 并发 | 3 | 每轮 `1×200 VALID + 9×409 COMMIT_INVALID(MVCC_READ_CONFLICT)`；被拒 requestId 查询 404；预算 190000 |
+| CP-BUDG-001 3 凭证超预算 | 3 | 1 成功 + 2 被 MVCC 回滚；同 requestId 重试取证到 `BUDGET_EXCEEDED`；`budgetUsed=190000 ≤ 200000` |
+
+两处与预期的差异（如实记录，未放宽断言）：
+
+1. 证据登记的实际路由是 `POST /api/v1/orders/:orderId/evidence`（契约 C11），不是 `/api/v1/evidence`；读材料用 `GET /api/v1/evidence/:id/content`。
+2. 并发下的拒绝码是 `409 COMMIT_INVALID(MVCC_READ_CONFLICT)`，不是 `PERMIT_CONSUMED` 或 202；只有用**同一 requestId** 重试才拿到确定性结果（`PERMIT_CONSUMED` 或 `BUDGET_EXCEEDED`）。此点需 1/4号 确认客户端应对口径。
+
+调试批次 `prerun-31`（证据）、`prerun-32`（撤销/并发/预算）保留。
+
+**第三批（2026-12-19，`prerun-40`）**：`--group recov,offline,quorum`，16 轮（3 个失败轮次保留）。
+
+| 用例 | 通过/总轮次 | 停机对象与时长 | 关键事实 |
+|---|---|---|---|
+| CP-RECOV-001 消费后采购重启 | 3/3 | 采购 3101，2.1—2.8s | 停机期审计 200 且订单在；重启后 `by-request` 与原 requestId 重试均 `replayed=true`、`originalTxId` 等于原消费交易；凭证 Consumed、最终 Confirmed、预算 190000 |
+| CP-RECOV-002 确认中断后重启 | 3/3 | 供应商 3102，2.4—2.7s | 中断回包 `NETWORK_ERROR`；重启后重试同 txId、同 confirmationId；只读查库 `confirmations=1 business=1 operations=1` |
+| CP-OFFLINE-001 采购 peer 离线 | 4/6 | `peer0.orgp`，3.6s / 47—49s | 离线期供应商 200、审计历史 200；采购写 `503` 无 txId、无业务对象；恢复后复跑写 VALID |
+| CP-QUORUM-001 背书组织离线 | 3/3 | `peer0.orgs`，约 27s | 离线发证/撤销均 `503`，无 VALID；无半成品；凭证全程 Active（未显示已撤销）；恢复后撤销 VALID 并转 Revoked |
+
+**新增环境事实**：peer 容器重启后约 **20—25 秒**内，双背书写入会失败（`failed to find any endorsing peers for org(s): OrgSMSP`），而此时 `/health` 已 200、单背书查询正常。脚本在恢复判定中加入 25 秒收敛等待与有限重试（仅 503）；运维上也应遵循“peer 重启后不要立刻重试写”。`CP-OFFLINE-001` 的两轮失败即此原因，证据保留在 `prerun-40`。
+
+未做：`CP-OFFLINE-001` 的“改本地库伪造已确认”未实施（需写服务 sqlite，超出本批授权，`notes` 已注明）；`CP-QUORUM-001` 的 202/UNKNOWN 分支未构造（离线期在背书阶段即 503）。
+
+**第四批（2026-12-19，`prerun-50`）**：`--group permit,api`，9 轮。
+
+| 用例 | 结果 | 关键事实 |
+|---|---|---|
+| CP-PERMIT-001（修订判定） | **3/3 PASS** | 并发 5 次 = `1×200 + 4×202`；4 个 202 按 `recovery.operationId` 30 秒内均转 VALID；**5 条路径取得的 permitId 完全一致**；`GET /permits/:id` = Active；顺序重试 `replayed=true` 同 ID |
+| CP-API-004 审批 UNKNOWN | **0/3 FAIL** | 停 orderer 10.2s，`POST /approvals` 返回 202 + txId + operationId；Plan 未提前 Approved、无 permitId；但恢复后 operation 持续 `UNKNOWN`，Plan 永久 `PendingApproval`（`undetermined=true`） |
+| CP-API-005 消费 UNKNOWN | **0/3 FAIL** | 首次与同 requestId 重试均 202 且 operationId 不变；`by-request` 永久 404、预算 0、无订单（不换号成立，但永远没有结果） |
+
+**根因（实测）**：网关 `endorse` 后先绑定 txId 再广播，orderer 停机时广播在 25—39ms 内失败 → 服务按契约记 UNKNOWN；`RecoveryCoordinator` 只回写 commitStatus、**从不重播**，也没有人工重发入口，同键 POST 永远返回同一 202。结果是一条确定未送达的交易被永久标记为"待查"。
+
+**缺陷 AC-08（1号）**：UNKNOWN 不收敛。契约 A3 要求"确定 INVALID 后重读业务再允许新操作"，但广播确定失败时既未收敛为 INVALID，也无重发路径 → 对象永久卡住。需 1号 决定：广播失败按"确定未发送"返回 503，或提供对账/运维重发入口。证据见 `artifacts/prerun-50/CP-API-004/`、`CP-API-005/`。
+
+剩余：`CP-API-004/005`（待 AC-08 修复后复验）、AI 四组（等 6号 real 配置）。
+
+**已跑过**：真实链码八步闭环（`prerun-06`、`prerun-09`，`formal=false`）、A组持久库与 T1—T7、mock 9 项、摘要交叉校验 6/6、矩阵两批 30 轮（`prerun-20` 9 项 + `prerun-30` 21 轮）。**仍未跑过、不得声称通过的**：正式 30 轮闭环与 30 轮 A组、恢复/离线/仲裁/AI 组、AI 真实模型调用。这些从 D6—10 起逐项补，跑完才写进结果。
 
 ## 3. 契约摘要与确定性ID
 
@@ -240,6 +314,8 @@ cd tests && node scripts/crosscheck-loop.js --batch prerun-09 --prefix p9-loop-0
 2. Docker Desktop 重启后，peer 首次调用链码会报 `docker build failed: docker image inspection failed: cannot connect to Docker endpoint`；**重启对应 peer** 后链码容器正常拉起（本次对 orgp/orgs/orga 三个 peer 各执行一次 `docker restart`）。
 3. 供应商 real 启动时若 OrgS peer 未就绪会打印 `OrgS recovery incomplete`，`/health` 显示 `orgS=DOWN` 并返回 503；peer 恢复后自动转为 UP，无需换库或换令牌。
 4. 用 orgp-admin 直接查业务链码会被 `CP_ERROR:IDENTITY_MISMATCH` 拒绝，查询须用 identity-map 里的真实业务身份（如 `orgp-supervisor`）。
+5. **peer 容器重启后 20—25 秒内双背书写入会失败**：报 `failed to find any endorsing peers for org(s): OrgSMSP`，但此时 `/health` 已 200、单背书查询正常（2026-12-19 `prerun-40` 实测，`CP-OFFLINE-001` 两轮因此失败）。恢复判定需加约 25 秒收敛等待；运维重试写操作也不要紧接 peer 重启。
+6. 三服务 real 启动时校验证书摘要，本地 `identity-map` 与线上不符会报 `CERT_DIGEST_MISMATCH`；用 `network/scripts/85-identity-map.mjs` 按本机证书重生成即可（该文件属 2号，本地生成不提交）。
 
 ### 9.2 阻塞清单
 

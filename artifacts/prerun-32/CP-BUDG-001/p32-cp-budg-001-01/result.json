@@ -1,0 +1,66 @@
+{
+  "caseId": "CP-BUDG-001",
+  "runId": "p32-cp-budg-001-01",
+  "batchId": "prerun-32",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "a85bc6f90aa79fa35b38fd402636712589934dfa961fac90e442a40c0914f716",
+  "businessIds": {
+    "taskId": "p32-cp-budg-001-01_task",
+    "grantId": "p32-cp-budg-001-01_grant",
+    "planId": "p32-cp-budg-001-01_plan_i1",
+    "approvalId": "p32-cp-budg-001-01_approval_i1",
+    "permitId": "p_3d8e4ea019f0bd7997ab7c5ab1494eba26f2da52c56e8e9577fa6b8d8f645c95",
+    "requestId": "p32-cp-budg-001-01_request_i1",
+    "executionId": "e_bae710939f82c5ca6f55109cbe8cf70482a64c5fb39803565225413224a0d7b8",
+    "orderId": "o_b7494d648002839a73c623da4d6189ccaf30dca810994f015f203c49f3b8bee6"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "6fe4991f2d45244802467bbfbcada9d5b1d879f26786bb06af9b885c6b9e26de"
+  },
+  "txIds": {
+    "approve": "25b0cdf2dcac1ded7f30a513e464ed6fe6f186e6893936adc45339ef8e3e2e16",
+    "issuePermit": "06c4077930ccf920a97f556556e8e0bdb08fd4a153c9ab769facf291d6ad99f6",
+    "consume": "6fe4991f2d45244802467bbfbcada9d5b1d879f26786bb06af9b885c6b9e26de"
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 17426
+  },
+  "startedAt": "2026-12-19T12:07:02.861Z",
+  "finishedAt": "2026-12-19T12:07:20.287Z",
+  "passed": true,
+  "reason": "同一 Grant 下 3 个各 190000 的凭证并发消费（合计 570000 > 200000）：成功 1 个，其余 2 拒绝 / 0 待定；分布 200(VALID),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT)；最终 budgetUsed=190000，未超上限",
+  "notes": "三个凭证：p_3d8e4ea0…, p_9bc58b6b…, p_ff9b7170…；提交期 MVCC 回滚者以同一 requestId 重试得到 409/BUDGET_EXCEEDED。",
+  "evidenceDir": "artifacts\\prerun-32\\CP-BUDG-001\\p32-cp-budg-001-01",
+  "notApplicable": []
+}
