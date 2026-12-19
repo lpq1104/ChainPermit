@@ -1,0 +1,62 @@
+{
+  "caseId": "CP-API-005",
+  "runId": "p50-cp-api-005-03",
+  "batchId": "prerun-50",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "2fb7c8d4d186c484d0421bca898ca3196889fda00623f722c596cb036e0069c8",
+  "businessIds": {
+    "taskId": "p50-cp-api-005-03_task",
+    "grantId": "p50-cp-api-005-03_grant",
+    "permitId": "p_4d6b0e57a556540039f09f1cf3b282886e2e8934b7e358bb92dc9ec9e23abee4",
+    "requestId": "p50-cp-api-005-03_request",
+    "operationId": "op_774c3d88_b0cc_485d_b361_b2318986ac8a"
+  },
+  "commit": {
+    "status": "UNKNOWN",
+    "local": false,
+    "txId": "482e832373f959f1b578c1d55bc0b105aef76732dd98307f2e131edba3937b0c"
+  },
+  "txIds": {
+    "consume": "482e832373f959f1b578c1d55bc0b105aef76732dd98307f2e131edba3937b0c"
+  },
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 93139
+  },
+  "startedAt": "2026-12-19T12:55:03.670Z",
+  "finishedAt": "2026-12-19T12:56:36.809Z",
+  "passed": false,
+  "undetermined": true,
+  "reason": "失败：恢复后仍无可查询订单：重试 202/COMMIT_TIMEOUT，Operation=UNKNOWN",
+  "notes": "失败轮次保留产物；commit 只记录已实际观察到的交易，未观察到 VALID 且未定案时记 UNKNOWN 并标 undetermined。",
+  "evidenceDir": "artifacts\\prerun-50\\CP-API-005\\p50-cp-api-005-03",
+  "notApplicable": []
+}

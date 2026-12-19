@@ -81,6 +81,7 @@ AI（`services/agent/src/server.ts`）：`POST /api/v1/runs`（110）、`GET /ap
 |---|---|---|---|---|
 | AC-06 | 3/4号（受影响：1/5/7号） | 链码缺陷，**未关闭** | `chainpermit.ListRecords` 在账本无该类记录（以及分页到末页、取回空页）时抛 `TypeError`，返回 `CP_ERROR:INTERNAL_ERROR`；三个服务的 real `/health` 都探测 `ListRecords(Order)`，空账本时一律 503 | 复现：向空账本查询 `{"transaction":"ListRecords","data":{"type":"Order","limit":1}}` → `INTERNAL_ERROR`；账本出现订单后同一调用 200，三服务 `/health` 自动转为 200。注意：单元测试 `authorization.test.cjs:75` 已覆盖空集合且通过，说明测试桩与真 peer 对 `metadata/bookmark` 的返回不一致，**单测绿不能证明真链可跑**。证据：`artifacts/loop/20261216/manual-01/result.json`；**5号在 `services/supplier/test/verification.md` 独立复现同一现象**（空账本 `ListRecords` 内部错误→供应商 health 503，有订单后正常），两人独立复现，可提升可信度。影响面可用“先有订单再启动”规避，但根因仍需链码侧修 |
 | AC-07 | 1号 | **已关闭：非缺陷，属我方调用错误** | 我曾用 `GET /api/v1/quotes?productId=keyboard` 得到 400，据此怀疑参数口径；重读契约 A5 明确 `productId`、`quantity` **均必填**，5号 README 同样要求，400 是正确行为 | 关闭；后续调用改为 `?productId=keyboard&quantity=10`（契约 C 节示例即此形态） |
+| AC-08 | 1号（受影响：6号 UI、9号验收） | **未关闭**（2026-12-19） | 停 orderer 后提交审批/消费，服务返回 202 `COMMIT_TIMEOUT`（带 txId + operationId）；恢复后 `GET /operations/:id` 长期 `UNKNOWN`，Plan 永久 `PendingApproval`、消费无 Execution/Order、`by-request` 永久 404。同键重试永远返回同一 202 | 根因：网关 endorse 后先绑定 txId 再广播，广播失败被记为 UNKNOWN；`RecoveryCoordinator` 只回写 commitStatus、不重播，也无人工重发入口。证据 `artifacts/prerun-50/CP-API-004/`、`CP-API-005/`（各3轮，`undetermined=true`）。需 1号 二选一：广播失败按“确定未发送”返回 503，或提供对账/重发入口 |
 
 其余：链路写路径（Grant/Approval/Permit/Execution/Order/Confirm）在 2026-12-16 手工轮与 2026-12-17 `p9-loop-01` 脚本轮中全部 VALID，无接口偏差。
 

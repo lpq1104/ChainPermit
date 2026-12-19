@@ -1,0 +1,97 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"72547ab995bd8d68e7d4ea6e08aae0f37fb73a4fc2957dc6c53373a898e82ca6\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"bd578aee6e3f8e8a3c81de3ff4ba9a510bdd7138a5f836d3c04d423a34e41b66\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"2fd9584f974c563112042abcbcdd817dadb1c292649080cbd1c88b6cc4150fbf\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_df08d8f2…"
+  },
+  {
+    "name": "消费consume 200 且 VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"529f4dbe8930aec5a90bfffff17cb5768f6070fc3217e0b95564515ec6cf2883\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "离线前订单已确认（200/VALID）",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "离线前建立本地 Task p40-cp-offline-001-04_gdown 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "离线前建立本地 Task p40-cp-offline-001-04_gup 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "供应商仍可经 OrgS 读到该订单（200）",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审计仍可经 OrgA 读到订单历史（200）",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审计返回了订单历史条目",
+    "ok": true,
+    "detail": "history=[{\"type\":\"Grant\",\"id\":\"p40-cp-offline-001-04_grant\",\"items\":[{\"txId\":\"529f4dbe8930aec5a90bfffff17cb5768f6070fc3217e0b95564515ec6cf2883\",\"isDelete\":false,\"value\":{\"schemaVersion\":1,\"createTxId\":\"72547ab995bd8d68e7d4ea6e08aae0f37fb73a4fc2957dc6c53373a898e82ca6\",\"grantId\":\"p40-cp-offline-001-04_grant\",…"
+  },
+  {
+    "name": "OrgP 离线时采购写操作未成功（非 200）",
+    "ok": true,
+    "detail": "status=503 code=DEPENDENCY_UNAVAILABLE"
+  },
+  {
+    "name": "离线期间的写操作没有返回 VALID 交易",
+    "ok": true,
+    "detail": "transaction=null"
+  },
+  {
+    "name": "离线期间的写操作没有返回业务对象",
+    "ok": true,
+    "detail": "data=null"
+  },
+  {
+    "name": "OrgP 离线时采购 /health 不再 200",
+    "ok": true,
+    "detail": "status=503 code=DEPENDENCY_UNAVAILABLE"
+  },
+  {
+    "name": "离线期间的写入未落账（GET 404）",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  },
+  {
+    "name": "OrgP 恢复后写操作 200/VALID",
+    "ok": true,
+    "detail": "attempts=[{\"attempt\":1,\"status\":200,\"code\":null}] status=200 code=null tx={\"txId\":\"22e0584299f14aa9d5f69acd7426eb3e884fd9260e452db26e43fea6f855225b\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  }
+]

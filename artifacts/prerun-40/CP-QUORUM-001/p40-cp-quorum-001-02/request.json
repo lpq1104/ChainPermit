@@ -1,0 +1,196 @@
+{
+  "caseId": "CP-QUORUM-001",
+  "prefix": "p40-cp-quorum-001-02",
+  "ids": {
+    "taskId": "p40-cp-quorum-001-02_task",
+    "grantId": "p40-cp-quorum-001-02_grant",
+    "planId": "p40-cp-quorum-001-02_plan_q",
+    "approvalId": "p40-cp-quorum-001-02_approval_q",
+    "permitId": "p_4f05a693489d22c08a61874ffa96c9bdb881ccae0b2f08ed113b1b8c5bd58721"
+  },
+  "requests": {
+    "taskCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p40-cp-quorum-001-02_task",
+        "grantId": "p40-cp-quorum-001-02_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p40-cp-quorum-001-02_grant",
+        "taskId": "p40-cp-quorum-001-02_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate_q": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p40-cp-quorum-001-02_plan_q",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p40-cp-quorum-001-02_task",
+          "grantId": "p40-cp-quorum-001-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "4fb4a225e537658abacf2c71a9b65bf22b8430bf035ceb92fd30b14289199a50",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approve_q": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p40-cp-quorum-001-02_approval_q",
+        "planId": "p40-cp-quorum-001-02_plan_q"
+      }
+    },
+    "taskCreate_r": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p40-cp-quorum-001-02_r_task",
+        "grantId": "p40-cp-quorum-001-02_r_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate_r": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p40-cp-quorum-001-02_r_grant",
+        "taskId": "p40-cp-quorum-001-02_r_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate_r": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p40-cp-quorum-001-02_plan_r",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p40-cp-quorum-001-02_r_task",
+          "grantId": "p40-cp-quorum-001-02_r_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "71041b8004c390ae219a77ebf632d31579521a6fe7431ca08a837dc7e1a74b60",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approve_r": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p40-cp-quorum-001-02_approval_r",
+        "planId": "p40-cp-quorum-001-02_plan_r"
+      }
+    },
+    "permitIssue_r": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p40-cp-quorum-001-02_approval_r/permit",
+      "body": {}
+    },
+    "permitIssueDuringOrgSOffline": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p40-cp-quorum-001-02_approval_q/permit",
+      "body": {}
+    },
+    "approvalPermitDuringOrgSOffline": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p40-cp-quorum-001-02_approval_q/permit",
+      "body": null
+    },
+    "permitRevokeDuringOrgSOffline": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/permits/p_4f05a693489d22c08a61874ffa96c9bdb881ccae0b2f08ed113b1b8c5bd58721/revoke",
+      "body": {}
+    },
+    "permitDuringOrgSOffline": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/permits/p_4f05a693489d22c08a61874ffa96c9bdb881ccae0b2f08ed113b1b8c5bd58721",
+      "body": null
+    },
+    "permitAfterOrgSBack": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/permits/p_4f05a693489d22c08a61874ffa96c9bdb881ccae0b2f08ed113b1b8c5bd58721",
+      "body": null
+    },
+    "permitAfterOrgSBackApproval": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p40-cp-quorum-001-02_approval_q/permit",
+      "body": null
+    },
+    "permitRevokeAfterOrgSBack1": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/permits/p_4f05a693489d22c08a61874ffa96c9bdb881ccae0b2f08ed113b1b8c5bd58721/revoke",
+      "body": {}
+    },
+    "permitAfterRevoke": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/permits/p_4f05a693489d22c08a61874ffa96c9bdb881ccae0b2f08ed113b1b8c5bd58721",
+      "body": null
+    }
+  }
+}

@@ -98,7 +98,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "IssuePermit 未实现，发证路由503｜2026-12-16：chainpermit 已交付（3/4号真链记录、2号已部署）；1号A4接口已实现；待9号实跑复核"
     },
@@ -111,7 +111,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "链上身份校验在业务链码内，未交付｜2026-12-16：chainpermit 已交付（3/4号真链记录、2号已部署）；1号A4接口已实现；待9号实跑复核"
     },
@@ -124,7 +124,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "审批快照比对在链上；采购Plan阶段可mock预演但不构成验收｜2026-12-16：chainpermit 已交付（3/4号真链记录、2号已部署）；1号A4接口已实现；待9号实跑复核"
     },
@@ -138,7 +138,7 @@
       "rounds": 10,
       "requestsPerRound": 10,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "ConsumePermitAndCreateOrder 未交付｜2026-12-16：chainpermit 已交付（3/4号真链记录、2号已部署）；1号A4接口已实现；待9号实跑复核"
     },
@@ -151,7 +151,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "消费幂等键在业务链码内｜2026-12-16：chainpermit 已交付（3/4号真链记录、2号已部署）；1号A4接口已实现；待9号实跑复核"
     },
@@ -165,7 +165,7 @@
       "rounds": 10,
       "permitsPerRound": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "预算条件更新在业务链码内｜2026-12-16：chainpermit 已交付（3/4号真链记录、2号已部署）；1号A4接口已实现；待9号实跑复核"
     },
@@ -178,7 +178,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "RevokePermit/RevokeGrant 未交付｜2026-12-16：chainpermit 已交付（3/4号真链记录、2号已部署）；1号A4接口已实现；待9号实跑复核"
     },
@@ -191,7 +191,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "同上，且需已完成有效消费｜2026-12-16：chainpermit 已交付（3/4号真链记录、2号已部署）；1号A4接口已实现；待9号实跑复核"
     },
@@ -204,7 +204,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "先要能产生有效消费｜2026-12-16：chainpermit 已交付（3/4号真链记录、2号已部署）；1号A4接口已实现；待9号实跑复核"
     },
@@ -217,7 +217,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "5号订单核验/确认需 real OrgS 连接，当前仅 mock 报价｜2026-12-17：5号已完成 real OrgS 确认、接单中断恢复与证据回读预跑（services/supplier/test/verification.md）；待9号复跑"
     },
@@ -230,7 +230,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "5/7号 real 组织连接与订单数据未联调｜2026-12-16：5/7号 real 需 OrgS/OrgA 连接；待9号联调实跑"
     },
@@ -243,7 +243,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "RegisterEvidence/QueryEvidence 未交付；审计mock的参考摘要来自本地fixture，不能替代链上登记｜2026-12-16：chainpermit 已交付（3/4号真链记录、2号已部署）；1号A4接口已实现；待9号实跑复核"
     },
@@ -256,7 +256,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "2号已用cpnetcheck验证离线读写，但业务写仍无链码｜2026-12-16：chainpermit 已交付（3/4号真链记录、2号已部署）；1号A4接口已实现；待9号实跑复核"
     },
@@ -321,7 +321,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "ready-mock",
+      "readiness": "ready-real",
       "blockedBy": "",
       "notes": "采购 mock 已实现 Task/Plan 幂等，可先预跑"
     },
@@ -334,7 +334,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "审批HTTP仍503，仅有内部仓储预留｜2026-12-16：1号审批/发证/消费已实现（A4 20项均有处理器）；待9号实跑复核"
     },
@@ -347,7 +347,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "ready-mock",
+      "readiness": "ready-real",
       "blockedBy": "",
       "notes": "采购Plan校验+供应商版本查询已实现，可用mock读模型或3102联调预跑"
     },
@@ -386,7 +386,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "ready-mock",
+      "readiness": "ready-real",
       "blockedBy": "",
       "notes": "采购 GET /operations 已按归属过滤，可先预跑"
     },
@@ -399,7 +399,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
       "pendingReason": "证据登记接口需链上RegisterEvidence｜2026-12-16：chainpermit 已交付（3/4号真链记录、2号已部署）；1号A4接口已实现；待9号实跑复核"
     },
@@ -412,7 +412,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "ready-mock",
+      "readiness": "ready-real",
       "blockedBy": "",
       "notes": "7号 mock fixtures 已实现三态，可先预跑；正式轮次需真实登记"
     },
@@ -438,7 +438,7 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "ready-mock",
+      "readiness": "ready-real",
       "blockedBy": "",
       "notes": "四服务 /health 均已实现，可先预跑"
     }

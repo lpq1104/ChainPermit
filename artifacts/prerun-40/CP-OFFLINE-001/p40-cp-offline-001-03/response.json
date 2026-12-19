@@ -1,0 +1,33 @@
+{
+  "taskCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "taskId": "p40-cp-offline-001-03_task",
+        "grantId": "p40-cp-offline-001-03_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-19T12:25:56.043Z"
+      }
+    }
+  },
+  "grantCreate": {
+    "status": 503,
+    "json": {
+      "ok": false,
+      "operationId": "op_dbfa884b_e88c_4411_b2e0_836183d06c50",
+      "error": {
+        "code": "DEPENDENCY_UNAVAILABLE",
+        "message": "Fabric Gateway request failed.",
+        "retryable": true
+      }
+    }
+  }
+}

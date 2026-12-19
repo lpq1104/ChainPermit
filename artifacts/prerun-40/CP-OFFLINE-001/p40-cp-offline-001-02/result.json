@@ -1,0 +1,60 @@
+{
+  "caseId": "CP-OFFLINE-001",
+  "runId": "p40-cp-offline-001-02",
+  "batchId": "prerun-40",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "ec587e576c397b08ab237d640ebad93ab38a6e5e3a3837953ef6f0893b16f492",
+  "businessIds": {
+    "taskId": "p40-cp-offline-001-02_task",
+    "grantId": "p40-cp-offline-001-02_grant",
+    "permitId": "p_7cea71cf8de250b107854a61a87e802b888d1459d3f3cc8abf24a2d78c7aa8e4",
+    "requestId": "p40-cp-offline-001-02_request",
+    "executionId": "e_25f59eb6850bf73c7ac55508202db067fbb0f6d10ca30a5582a2f9bfcbd008dc",
+    "orderId": "o_1b104943d027000154151301e543f98db5592934345d56a47b3e536d5451272e"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "7b92e4160289d08cd6a63495d031742f38d43f850b4e5b2fc18f3903bd4c7c32"
+  },
+  "txIds": {},
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 14449
+  },
+  "startedAt": "2026-12-19T12:25:41.554Z",
+  "finishedAt": "2026-12-19T12:25:56.003Z",
+  "passed": false,
+  "reason": "失败：断言失败：OrgP 恢复后写操作 200/VALID（status=503 code=DEPENDENCY_UNAVAILABLE tx=null）",
+  "notes": "失败轮次保留产物；commit 只记录已实际观察到的交易，未观察到 VALID 时记 NOT_SUBMITTED。",
+  "evidenceDir": "artifacts\\prerun-40\\CP-OFFLINE-001\\p40-cp-offline-001-02",
+  "notApplicable": []
+}

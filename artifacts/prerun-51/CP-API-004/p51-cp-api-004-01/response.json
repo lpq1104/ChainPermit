@@ -1,0 +1,264 @@
+{
+  "taskCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "taskId": "p51-cp-api-004-01_task",
+        "grantId": "p51-cp-api-004-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-19T12:41:38.957Z"
+      }
+    }
+  },
+  "grantCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "schemaVersion": 1,
+        "grantId": "p51-cp-api-004-01_grant",
+        "taskId": "p51-cp-api-004-01_task",
+        "principalId": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "budgetUsed": 0,
+        "policyVersion": "v1",
+        "status": "Active",
+        "createTxId": "cf25d1a1d579cfa5bc5f4d972a598dd421a1764b327bdf1d27d23fe1bd257f76"
+      },
+      "operationId": "op_4c9f5fce_e69a_4802_bbfd_26ee3729fdaf",
+      "transaction": {
+        "txId": "cf25d1a1d579cfa5bc5f4d972a598dd421a1764b327bdf1d27d23fe1bd257f76",
+        "status": "VALID",
+        "validationCode": "VALID"
+      }
+    }
+  },
+  "planCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "planId": "p51-cp-api-004-01_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p51-cp-api-004-01_task",
+          "grantId": "p51-cp-api-004-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "41394e0a095708ae5eb4b5a4c24aa9ca36b7374eb8fbe35dfb1e895e43cec059",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ],
+        "schemaVersion": 1,
+        "status": "PendingApproval",
+        "createdAt": "2026-12-19T12:41:41.122Z"
+      }
+    }
+  },
+  "approveDuringOrdererOutage": {
+    "status": 202,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "COMMIT_TIMEOUT",
+        "message": "Original transaction is pending; do not create a new request.",
+        "retryable": true
+      },
+      "transaction": {
+        "status": "UNKNOWN",
+        "txId": "02df82c5ee0f2e44c00c65a71f46a9f86cd8ff9079501d8a76814ee32f43f77a"
+      },
+      "recovery": {
+        "operationId": "op_04b005b7_91e7_459f_8ec4_7612376f30cc"
+      }
+    }
+  },
+  "planDuringOrdererOutage": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "planId": "p51-cp-api-004-01_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p51-cp-api-004-01_task",
+          "grantId": "p51-cp-api-004-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "41394e0a095708ae5eb4b5a4c24aa9ca36b7374eb8fbe35dfb1e895e43cec059",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ],
+        "schemaVersion": 1,
+        "status": "PendingApproval",
+        "createdAt": "2026-12-19T12:41:41.122Z",
+        "operationId": "op_04b005b7_91e7_459f_8ec4_7612376f30cc"
+      }
+    }
+  },
+  "approvalReadDuringOrdererOutage": {
+    "status": 404,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Ledger rejected the request.",
+        "retryable": false
+      }
+    }
+  },
+  "operationPoll_1": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "operationId": "op_04b005b7_91e7_459f_8ec4_7612376f30cc",
+        "status": "UNKNOWN",
+        "createdAt": "2026-12-19T12:41:42.000Z",
+        "updatedAt": "2026-12-19T12:41:42.447Z",
+        "txId": "02df82c5ee0f2e44c00c65a71f46a9f86cd8ff9079501d8a76814ee32f43f77a",
+        "resourceType": "Approval",
+        "resourceId": "p51-cp-api-004-01_approval",
+        "error": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Original transaction remains pending; automatic resubmission is disabled.",
+          "retryable": true
+        }
+      }
+    }
+  },
+  "operationPoll_2": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "operationId": "op_04b005b7_91e7_459f_8ec4_7612376f30cc",
+        "status": "UNKNOWN",
+        "createdAt": "2026-12-19T12:41:42.000Z",
+        "updatedAt": "2026-12-19T12:41:42.447Z",
+        "txId": "02df82c5ee0f2e44c00c65a71f46a9f86cd8ff9079501d8a76814ee32f43f77a",
+        "resourceType": "Approval",
+        "resourceId": "p51-cp-api-004-01_approval",
+        "error": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Original transaction remains pending; automatic resubmission is disabled.",
+          "retryable": true
+        }
+      }
+    }
+  },
+  "operationPoll_3": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "operationId": "op_04b005b7_91e7_459f_8ec4_7612376f30cc",
+        "status": "UNKNOWN",
+        "createdAt": "2026-12-19T12:41:42.000Z",
+        "updatedAt": "2026-12-19T12:41:42.447Z",
+        "txId": "02df82c5ee0f2e44c00c65a71f46a9f86cd8ff9079501d8a76814ee32f43f77a",
+        "resourceType": "Approval",
+        "resourceId": "p51-cp-api-004-01_approval",
+        "error": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Original transaction remains pending; automatic resubmission is disabled.",
+          "retryable": true
+        }
+      }
+    }
+  },
+  "operationPoll_4": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "operationId": "op_04b005b7_91e7_459f_8ec4_7612376f30cc",
+        "status": "UNKNOWN",
+        "createdAt": "2026-12-19T12:41:42.000Z",
+        "updatedAt": "2026-12-19T12:41:42.447Z",
+        "txId": "02df82c5ee0f2e44c00c65a71f46a9f86cd8ff9079501d8a76814ee32f43f77a",
+        "resourceType": "Approval",
+        "resourceId": "p51-cp-api-004-01_approval",
+        "error": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Original transaction remains pending; automatic resubmission is disabled.",
+          "retryable": true
+        }
+      }
+    }
+  },
+  "planAfterOrdererRecovery": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "planId": "p51-cp-api-004-01_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p51-cp-api-004-01_task",
+          "grantId": "p51-cp-api-004-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "41394e0a095708ae5eb4b5a4c24aa9ca36b7374eb8fbe35dfb1e895e43cec059",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ],
+        "schemaVersion": 1,
+        "status": "PendingApproval",
+        "createdAt": "2026-12-19T12:41:41.122Z",
+        "operationId": "op_04b005b7_91e7_459f_8ec4_7612376f30cc"
+      }
+    }
+  }
+}

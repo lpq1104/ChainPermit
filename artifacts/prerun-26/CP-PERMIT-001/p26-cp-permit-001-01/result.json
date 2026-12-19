@@ -1,0 +1,61 @@
+{
+  "caseId": "CP-PERMIT-001",
+  "runId": "p26-cp-permit-001-01",
+  "batchId": "prerun-26",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "63fd515be6865b02b4d2fd96624853c00376414728858788dbbc7c15004f23b5",
+  "businessIds": {
+    "taskId": "p26-cp-permit-001-01_task",
+    "grantId": "p26-cp-permit-001-01_grant",
+    "planId": "p26-cp-permit-001-01_plan",
+    "approvalId": "p26-cp-permit-001-01_approval",
+    "permitId": "p_a5af84d6624171e8c21395f184619a64425b6aa1ef26f3f02fc71de1ee614468"
+  },
+  "commit": {
+    "status": "NOT_SUBMITTED"
+  },
+  "txIds": {
+    "createGrant": "7e902ed42d846e3993610e749786629b43e7bda784001c0aa102d304903da89e",
+    "approve": "9405bbacb02315f149f1d7f7be2fdb614efcbfe3ee299c60ab4d980481e4ecf7",
+    "issuePermit": "9fbb613e285f449e88d8ea3a2ef78c7703237fdc69c7c4703cf6bf2f2b64a7ba"
+  },
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 6609
+  },
+  "startedAt": "2026-12-19T11:04:16.847Z",
+  "finishedAt": "2026-12-19T11:04:23.456Z",
+  "passed": false,
+  "reason": "失败：断言失败：并发 5 次发证都返回 permitId（共 2 项未通过）（statuses=200,202,202,202,202 codes=,COMMIT_TIMEOUT,COMMIT_TIMEOUT,COMMIT_TIMEOUT,COMMIT_TIMEOUT permitIds=p_a5af84d6…,,,,）",
+  "notes": "失败轮次保留产物；commit 只记录已实际观察到的交易，未观察到 VALID 时记 NOT_SUBMITTED。",
+  "evidenceDir": "artifacts\\prerun-26\\CP-PERMIT-001\\p26-cp-permit-001-01",
+  "notApplicable": []
+}

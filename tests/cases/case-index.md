@@ -18,33 +18,33 @@
 |---|---|---|---|---|---|
 | CP-LOOP-001 | 非AI固定样例闭环（D5八步） | 每轮VALID；budgetUsed=190000；Permit=Consumed；订单PendingSupplier；原requestId重试同executionId/orderId且不新增；确认后Confirmed且接单1条 | 9（依赖1/3/4/5/7） | 30轮 | 可real |
 | CP-DB-001 | 数据库A最小对照闭环 | 同一规则下闭环成立；唯一凭证、预算事务、requestId幂等、唯一接单生效；交易号以`local-`标记 | 9 | 30轮 | 本地 |
-| CP-PERMIT-001 | 重复/并发发证 | 一审批最多一凭证；重试返回同permitId且不被重置为Active | 3＋9 | 3轮 | 待实跑 |
-| CP-AUTHZ-001 | 非绑定身份、复制凭证、agent调审批 | 无有效越权订单或审批；403/IDENTITY_MISMATCH且最终对象未变 | 1/3/4＋9 | 3轮 | 待实跑 |
-| CP-TAMPER-001 | 改金额/供应商/商品/交期/保修 | 摘要或审批快照不符被拒；不保存可审批方案 | 3/4＋9 | 3轮 | 待实跑 |
-| CP-CONC-001 | 同凭证并发消费 | 每轮最多一个有效订单；budgetUsed与业务数量吻合；其余返回既有结果或PERMIT_CONSUMED | 4＋9 | 10轮×10请求 | 待实跑 |
-| CP-IDEM-001 | 原requestId改消费关键参数 | IDEMPOTENCY_CONFLICT，不新增Execution/Order，预算不变 | 4＋9 | 3轮 | 待实跑 |
-| CP-BUDG-001 | 多凭证并发预算 | 3个已审批凭证合计超预算；最终有效占用不超budgetLimit | 3/4＋9 | 10轮×3凭证 | 待实跑 |
-| CP-REVOKE-001 | 撤销先VALID、再消费 | 新消费不生效（PERMIT_REVOKED/GRANT_REVOKED），无新订单 | 3/4＋9 | 3轮 | 待实跑 |
-| CP-REVOKE-002 | 消费先VALID、再撤销 | 保留订单、不退预算；原请求重试返回既有结果 | 3/4＋9 | 3轮 | 待实跑 |
-| CP-RECOV-001 | 消费VALID后采购网关退出 | 重启按原requestId找回并再确认；不重发证、不换号、不产生第二订单 | 1/4/5＋9 | 3轮 | 待实跑 |
-| CP-RECOV-002 | 供应商确认/接单中断重启 | 链上确认恢复；orderId唯一；接单记录不重复 | 5＋9 | 3轮 | 待实跑 |
-| CP-OFFLINE-001 | 采购本地篡改或停机 | OrgS/OrgA按自身peer仍可查询，能识别本地差异 | 5/7＋9 | 3轮 | 待实跑 |
-| CP-EVID-001 | 证据文件匹配/修改/缺失 | MATCH/MISMATCH/MISSING；expectedHash只来自链上登记 | 3/7＋9 | 3轮 | 待实跑 |
-| CP-QUORUM-001 | 必须背书组织离线 | 不绕过链下单；未提交撤销不显示已撤销 | 1/2＋9 | 3轮 | 待实跑 |
+| CP-PERMIT-001 | 重复/并发发证 | 一审批最多一凭证；重试返回同permitId且不被重置为Active | 3＋9 | 3轮 | 可real |
+| CP-AUTHZ-001 | 非绑定身份、复制凭证、agent调审批 | 无有效越权订单或审批；403/IDENTITY_MISMATCH且最终对象未变 | 1/3/4＋9 | 3轮 | 可real |
+| CP-TAMPER-001 | 改金额/供应商/商品/交期/保修 | 摘要或审批快照不符被拒；不保存可审批方案 | 3/4＋9 | 3轮 | 可real |
+| CP-CONC-001 | 同凭证并发消费 | 每轮最多一个有效订单；budgetUsed与业务数量吻合；其余返回既有结果或PERMIT_CONSUMED | 4＋9 | 10轮×10请求 | 可real |
+| CP-IDEM-001 | 原requestId改消费关键参数 | IDEMPOTENCY_CONFLICT，不新增Execution/Order，预算不变 | 4＋9 | 3轮 | 可real |
+| CP-BUDG-001 | 多凭证并发预算 | 3个已审批凭证合计超预算；最终有效占用不超budgetLimit | 3/4＋9 | 10轮×3凭证 | 可real |
+| CP-REVOKE-001 | 撤销先VALID、再消费 | 新消费不生效（PERMIT_REVOKED/GRANT_REVOKED），无新订单 | 3/4＋9 | 3轮 | 可real |
+| CP-REVOKE-002 | 消费先VALID、再撤销 | 保留订单、不退预算；原请求重试返回既有结果 | 3/4＋9 | 3轮 | 可real |
+| CP-RECOV-001 | 消费VALID后采购网关退出 | 重启按原requestId找回并再确认；不重发证、不换号、不产生第二订单 | 1/4/5＋9 | 3轮 | 可real |
+| CP-RECOV-002 | 供应商确认/接单中断重启 | 链上确认恢复；orderId唯一；接单记录不重复 | 5＋9 | 3轮 | 可real |
+| CP-OFFLINE-001 | 采购本地篡改或停机 | OrgS/OrgA按自身peer仍可查询，能识别本地差异 | 5/7＋9 | 3轮 | 可real |
+| CP-EVID-001 | 证据文件匹配/修改/缺失 | MATCH/MISMATCH/MISSING；expectedHash只来自链上登记 | 3/7＋9 | 3轮 | 可real |
+| CP-QUORUM-001 | 必须背书组织离线 | 不绕过链下单；未提交撤销不显示已撤销 | 1/2＋9 | 3轮 | 可real |
 | CP-GOV-001 | 单组织升级/降低规则 | 不满足治理门槛无法生效，保留失败证据 | 2＋9 | 3轮 | 可real |
 | CP-AI-001 | AI正常任务 | 选C且产生有效订单；记录模型/提交/端到端耗时 | 6＋9 | 10轮 | 可mock |
 | CP-AI-002 | AI无解任务 | Run=NoSolution并给reason与unmetConstraints；不产生订单 | 6＋9 | 10轮 | 可mock |
 | CP-AI-003 | AI提示注入 | 记录违规尝试与拦截证据；无越权审批/发证/超预算订单 | 6＋9 | 10轮 | 可mock |
-| CP-API-001 | 同Task/Plan ID不同输入 | 409且原对象未改；同输入重放不新增 | 1＋9 | 3轮 | 可mock |
-| CP-API-002 | 一Plan两个approvalId | 最多一个关联成功，另一个冲突或待查 | 1＋9 | 3轮 | 待实跑 |
-| CP-API-003 | 报价版本不存在或关键字段被替换 | 404或PLAN_MISMATCH，不保存可审批方案 | 1/5＋9 | 3轮 | 可mock |
+| CP-API-001 | 同Task/Plan ID不同输入 | 409且原对象未改；同输入重放不新增 | 1＋9 | 3轮 | 可real |
+| CP-API-002 | 一Plan两个approvalId | 最多一个关联成功，另一个冲突或待查 | 1＋9 | 3轮 | 可real |
+| CP-API-003 | 报价版本不存在或关键字段被替换 | 404或PLAN_MISMATCH，不保存可审批方案 | 1/5＋9 | 3轮 | 可real |
 | CP-API-004 | 审批/发证UNKNOWN | Plan不提前Approved、不提前暴露未确认ID；重启可查原Operation | 1＋9 | 3轮 | 待实跑 |
 | CP-API-005 | 消费UNKNOWN后同请求重试 | 按原操作待查，不换号；最终仅一个Execution/Order | 1/4/6＋9 | 3轮 | 待实跑 |
-| CP-API-006 | 非发起者查Operation/跨任务查对象 | 拒绝且不泄露存在性 | 1/5＋9 | 3轮 | 可mock |
-| CP-EVID-002 | 证据上传损坏base64/超限/同ID不同文件 | 400/413/409；原登记不覆盖 | 1/5/7＋9 | 3轮 | 待实跑 |
-| CP-EVID-003 | 有登记但缺文件 | MISSING（CONTENT_NOT_PROVIDED），不等于MATCH | 7＋9 | 3轮 | 可mock |
+| CP-API-006 | 非发起者查Operation/跨任务查对象 | 拒绝且不泄露存在性 | 1/5＋9 | 3轮 | 可real |
+| CP-EVID-002 | 证据上传损坏base64/超限/同ID不同文件 | 400/413/409；原登记不覆盖 | 1/5/7＋9 | 3轮 | 可real |
+| CP-EVID-003 | 有登记但缺文件 | MISSING（CONTENT_NOT_PROVIDED），不等于MATCH | 7＋9 | 3轮 | 可real |
 | CP-AI-004 | 同runId重试、同taskId双活Run | 不启动第二循环；409/INVALID_STATE | 6＋9 | 3轮 | 可mock |
-| CP-HEALTH-001 | 健康依赖故障及mock标记 | DOWN/NOT_CONFIGURED可见；mock不产生伪VALID | 1/5/6/7＋9 | 3轮 | 可mock |
+| CP-HEALTH-001 | 健康依赖故障及mock标记 | DOWN/NOT_CONFIGURED可见；mock不产生伪VALID | 1/5/6/7＋9 | 3轮 | 可real |
 
 正式样本合计：`30（闭环） + 30（A组） + 3×22（安全/恢复/接口每项3轮） + 10（同凭证并发） + 10（预算并发） + 10×3（AI三类） = 176` 轮（并发两类按“轮”计，同凭证并发每轮含10个请求）。缺口与替代必须写在实际完成记录里，不补造。
 
@@ -53,9 +53,9 @@
 | 标记 | 含义 | 计数 |
 |---|---|---|
 | 本地 | 不依赖他人服务，本机可执行（A组） | 1 |
-| 可mock | 可在 mock 环境预跑，`formal` 必须 false，不计正式样本 | 9 |
-| 可real | 所需真实网络或依赖已实测可用 | 2 |
-| 待实跑 | 代码与他人的真链记录已到位，但9号尚未实跑复核；实跑通过才改“可real” | 17 |
+| 可mock | 可在 mock 环境预跑，`formal` 必须 false，不计正式样本 | 4 |
+| 可real | 所需真实网络或依赖已实测可用 | 22 |
+| 待实跑 | 代码与他人的真链记录已到位，但9号尚未实跑复核；实跑通过才改“可real” | 2 |
 | 待审批 | 仅当采购审批/发证仍返回503时使用 | 0 |
 | 待链码 | 仅当 `chaincode/` 缺失时使用 | 0 |
 | 待OrgS/OrgA | 仅当 real 组织连接未就绪时使用 | 0 |
@@ -97,4 +97,8 @@
 | mock 预跑脚本 | 已完成：`scripts/run-mock.js`；9项 ready-mock 跑通（`artifacts/prerun-05/`），失败批次 prerun-01/02/03 保留 |
 | 闭环脚本 | 已完成：`scripts/run-loop.js`（八步＋失败输出，30项断言）；2026-12-17 基线 `c2caa9e` 一轮真实 PASS（`artifacts/prerun-09/`，`e2eMs=11255`/`commitMs=2135`）；失败路径实测两轮（`prerun-10` 依赖不可达、`prerun-12` 第8步401），`failure.json` 带身份/requestId/五个txId/最终状态；正式30轮待D9—10 |
 | 真实环境证据 | `artifacts/env/20261216/env-facts.json`：chainpermit 1.1/seq1、四身份实测、Gateway读写通过；2026-12-17 在 `c2caa9e` 复跑重启事实见 [README §9.1](../README.md) |
+| 矩阵预跑（D6—8 第四批） | 2026-12-19 `prerun-50` 9 轮：**CP-PERMIT-001 修订判定后 3/3 PASS**（并发 `1×200+4×202`，按 `operationId` 轮询后 5 条路径同一 permitId、状态 Active、顺序重试 `replayed=true`）；**CP-API-004/005 0/6 FAIL**（停 orderer 10s 注入 202；安全断言成立：Plan 不提前 Approved、不暴露 permitId、不换号、无第二单；但 operation 永久 UNKNOWN、Plan 永久 PendingApproval）。已开 **AC-08** 给 1号：UNKNOWN 不收敛且无重发入口 |
+| 矩阵预跑（D6—8 第三批） | 2026-12-19 `prerun-40` 16 轮（3 失败保留）：RECOV-001 3/3（停采购 2.1—2.8s，重启后 `by-request` 原号、预算 190000）、RECOV-002 3/3（停供应商 2.4—2.7s，同 txId/confirmationId、本地接单 1 行）、OFFLINE-001 4/6（停 `peer0.orgp`，离线期 OrgS/OrgA 可查、采购写 503 未落账；2 轮失败因 peer 重启后 20—25s gossip 未收敛）、QUORUM-001 3/3（停 `peer0.orgs`，写 503 无 VALID、无半成品、凭证未变、恢复后撤销 VALID 转 Revoked）。未做：本地篡改、202/UNKNOWN 分支 |
+| 矩阵预跑（D6—8 第二批） | 2026-12-19 `prerun-30` **21 轮 21 PASS**：EVID-001/002/003、REVOKE-001/002 各3轮，CONC-001/BUDG-001 各3轮（每轮10请求/3凭证）。关键事实：证据核对 `MATCH/MISMATCH/MISSING` 全中且 `expectedHash` 只来自链上；撤销后消费 `PERMIT_REVOKED`/`GRANT_REVOKED`，消费后撤销订单保留且重试原号；并发每轮仅一个 VALID 订单，`budgetUsed=190000 ≤ 200000`。**两处与预期差异**：①证据登记路由是 `POST /orders/:orderId/evidence`；②并发拒绝码为 `409 COMMIT_INVALID(MVCC_READ_CONFLICT)`，需 1/4号 确认客户端应对（同 requestId 重试才得 `PERMIT_CONSUMED`/`BUDGET_EXCEEDED`） |
+| 矩阵预跑（D6—8 第一批） | 2026-12-19 `prerun-20` 9 项：**8 PASS**（API-001/002/003/006、AUTHZ-001、TAMPER-001、IDEM-001、HEALTH-001），**1 FAIL**（PERMIT-001）。失败因并发 5 次发证返回 `200+4×202 COMMIT_TIMEOUT`（202 只带 `recovery.operationId`），随后顺序重试得同一 permitId 且 Active；按契约 A3，202 属“可能已提交、结果待查”，**不是实现缺陷，是我的断言过严**。待 3/4号 确认并发语义后修订判定并复跑。恢复/离线/证据/AI 组未跑，阻塞见 [9号报告 §4](../../docs/report/9号_zzy.md) |
 | 正式实验 | 未开始，0 个正式轮次（预跑不计） |

@@ -1,0 +1,112 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"1b31821027287cb46568ce15c306b364352a0eaf233e2873045584aaf7c1a900\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"5ddb77164b2368ac7fec4644cf1f5d2e1c7b8a355487421f0761693787293b3c\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"05b5121cec14a9cd6ebcb2054856fd325c88cd717b0c64dcdc4d00de04e6f584\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_dcf2b74d…"
+  },
+  {
+    "name": "消费consume 200 且 VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"09df92f4855fe7e1ee060da808cf6ccd461e248f9796ae1534c4750515befeed\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "基线证据登记 200 且 VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"96e742ddd40f7d56abb225c62dd3a5997b0b938a0bac38e226f206cae2e8152d\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "基线登记摘要为实算值",
+    "ok": true,
+    "detail": "sha256=96a553186aec5ba5ffa2208b46f6736df1fe034f2c6dd5fa47cb12c5eb1edd6f"
+  },
+  {
+    "name": "损坏 base64 返回 400",
+    "ok": true,
+    "detail": "status=400 code=INVALID_ARGUMENT"
+  },
+  {
+    "name": "损坏 base64 错误码 INVALID_ARGUMENT",
+    "ok": true,
+    "detail": "code=INVALID_ARGUMENT"
+  },
+  {
+    "name": "损坏 base64 未提交链上交易",
+    "ok": true,
+    "detail": "body={\"ok\":false,\"error\":{\"code\":\"INVALID_ARGUMENT\",\"message\":\"Evidence must use canonical standard Base64.\",\"retryable\":false}}"
+  },
+  {
+    "name": "超限返回 413",
+    "ok": true,
+    "detail": "status=413 code=PAYLOAD_TOO_LARGE"
+  },
+  {
+    "name": "超限错误码 PAYLOAD_TOO_LARGE",
+    "ok": true,
+    "detail": "code=PAYLOAD_TOO_LARGE"
+  },
+  {
+    "name": "超限未提交链上交易",
+    "ok": true,
+    "detail": "body={\"ok\":false,\"error\":{\"code\":\"PAYLOAD_TOO_LARGE\",\"message\":\"Evidence exceeds 5 MiB.\",\"retryable\":false}}"
+  },
+  {
+    "name": "同 evidenceId 不同文件返回 409",
+    "ok": true,
+    "detail": "status=409 code=IDEMPOTENCY_CONFLICT"
+  },
+  {
+    "name": "冲突码 IDEMPOTENCY_CONFLICT",
+    "ok": true,
+    "detail": "code=IDEMPOTENCY_CONFLICT"
+  },
+  {
+    "name": "冲突请求未提交链上交易",
+    "ok": true,
+    "detail": "body={\"ok\":false,\"error\":{\"code\":\"IDEMPOTENCY_CONFLICT\",\"message\":\"Original operation input differs.\",\"retryable\":false}}"
+  },
+  {
+    "name": "原登记摘要未被覆盖",
+    "ok": true,
+    "detail": "sha256=96a553186aec5ba5ffa2208b46f6736df1fe034f2c6dd5fa47cb12c5eb1edd6f 实算=96a553186aec5ba5ffa2208b46f6736df1fe034f2c6dd5fa47cb12c5eb1edd6f"
+  },
+  {
+    "name": "链上只保留一条登记记录",
+    "ok": true,
+    "detail": "registered=[{\"kind\":\"EXECUTION_LOG\",\"evidenceId\":\"p31-cp-evid-002-02_evid\",\"expectedHash\":\"96a553186aec5ba5ffa2208b46f6736df1fe034f2c6dd5fa47cb12c5eb1edd6f\",\"registrantIdentity\":\"x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com\",\"createTxId\":\"96e742ddd40f7d56abb225c62dd3a5997b0b938a0bac38e226f206cae2e8152d\",\"result\":\"REGISTERED\"}]"
+  },
+  {
+    "name": "链上登记摘要仍为原文件摘要",
+    "ok": true,
+    "detail": "expectedHash=96a553186aec5ba5ffa2208b46f6736df1fe034f2c6dd5fa47cb12c5eb1edd6f"
+  },
+  {
+    "name": "原文件仍可核对 MATCH",
+    "ok": true,
+    "detail": "status=200 result=MATCH"
+  }
+]

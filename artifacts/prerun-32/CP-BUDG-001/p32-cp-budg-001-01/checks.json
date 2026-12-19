@@ -1,0 +1,112 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"4abf171f20073582017cae489b08f7735f6c2559e5822f51f91ed2118af2e32c\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案_i1 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批_i1 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"25b0cdf2dcac1ded7f30a513e464ed6fe6f186e6893936adc45339ef8e3e2e16\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证_i1 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"06c4077930ccf920a97f556556e8e0bdb08fd4a153c9ab769facf291d6ad99f6\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证_i1 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_3d8e4ea0…"
+  },
+  {
+    "name": "提交方案_i2 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批_i2 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"de582aa1a5b4c202d7b9f199a0d4fb5de08958512994f8d87f20b8ac902246f7\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证_i2 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"5dd1b560ed669cb59f3f8113368de3e1932acd68dfd99e9a6be97fbb991cad14\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证_i2 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_9bc58b6b…"
+  },
+  {
+    "name": "提交方案_i3 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批_i3 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"523e87e57024f55726aa1cdb8e535fc05f392488cb7f057e6b2a521c19550d5e\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证_i3 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"516d5c066f9e04bd23f4fafce6a0a3171b8802ea93976ff3c150b4c8efcafa2e\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证_i3 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_ff9b7170…"
+  },
+  {
+    "name": "3 个凭证合计超预算，最多 1 个订单成功",
+    "ok": true,
+    "detail": "successes=1 pending=0 rejected=2 distribution=200(VALID),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT)"
+  },
+  {
+    "name": "其余请求都没有产生订单",
+    "ok": true,
+    "detail": "200(VALID),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT)"
+  },
+  {
+    "name": "有效占用不超 budgetLimit（budgetUsed ≤ 200000）",
+    "ok": true,
+    "detail": "budgetUsed=190000 budgetLimit=200000"
+  },
+  {
+    "name": "预算只记成功订单的金额",
+    "ok": true,
+    "detail": "budgetUsed=190000 successes=1"
+  },
+  {
+    "name": "超出预算的消费被拒（BUDGET_EXCEEDED 或提交期 INVALID 回滚）",
+    "ok": true,
+    "detail": "codes=COMMIT_INVALID,COMMIT_INVALID,BUDGET_EXCEEDED distribution=200(VALID),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT)"
+  },
+  {
+    "name": "取证到 BUDGET_EXCEEDED 拒绝码",
+    "ok": true,
+    "detail": "batchCodes=COMMIT_INVALID,COMMIT_INVALID retry=409/BUDGET_EXCEEDED"
+  },
+  {
+    "name": "MVCC 回滚后同 requestId 重试得 BUDGET_EXCEEDED",
+    "ok": true,
+    "detail": "status=409 code=BUDGET_EXCEEDED body={\"ok\":false,\"error\":{\"code\":\"BUDGET_EXCEEDED\",\"message\":\"Budget changed since invalid attempt.\",\"retryable\":false}}"
+  },
+  {
+    "name": "重试被拒后仍未产生订单",
+    "ok": true,
+    "detail": "body={\"ok\":false,\"error\":{\"code\":\"BUDGET_EXCEEDED\",\"message\":\"Budget changed since invalid attempt.\",\"retryable\":false}}"
+  }
+]
