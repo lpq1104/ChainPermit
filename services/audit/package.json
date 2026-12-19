@@ -17,6 +17,7 @@
     "check:grant": "node --env-file-if-exists=.env --import tsx src/check.ts grant",
     "check:order": "node --env-file-if-exists=.env --import tsx src/check.ts order",
     "check:archive": "node --import tsx test/check-archive.ts",
+    "check:web": "node --import tsx test/check-web.mjs",
     "check:commits": "node --env-file-if-exists=.env --import tsx test/check-commits.ts",
     "check:evidence": "node --env-file-if-exists=.env --import tsx src/check-evidence.ts",
     "check:authorization": "node --import tsx --test test/authorization.integration.ts test/fabric-log.integration.ts test/fabric-archive.integration.ts",

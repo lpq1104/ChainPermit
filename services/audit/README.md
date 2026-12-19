@@ -2,7 +2,7 @@
 
 审计服务提供只读订单追溯、五类历史、证据清单、原始字节核验和快照对比。默认使用 `mock`，通过 `SERVICE_MODE=real` 选择 OrgA Gateway。两种模式走同一套关联与核验逻辑。2026-12-17 已在单机隔离 Fabric 上完成三轮真实订单、文件核验和采购停服复查。[脱敏记录](results/fabric-2026-12-17.json)标记为 `formal=false`，团队正式实验单独归档。
 
-**首次验收从[严格验收与联调手册](ACCEPTANCE.md)开始。** 单模块 56 项，含链码、归档及停服预演的本地全套共 98 项。接口样例和双终端复核见下文，机制说明与证据索引见[7 号报告素材](../../docs/report/7号_wzm.md)。
+**首次验收从[严格验收与联调手册](ACCEPTANCE.md)开始。** 单模块 56 项，含链码、归档及停服预演的本地全套共 105 项。浏览器联调单独执行。接口样例和双终端复核见下文，机制说明与证据索引见[7 号报告素材](../../docs/report/7号_wzm.md)。
 
 | 命令 | 用途 |
 |---|---|
@@ -16,6 +16,7 @@
 | `npm run check:archive -- <轮次目录> [...]` | 离线复核 9 号 CP-LOOP-001 真实预跑归档，交叉核对响应、交易、重试和历史 |
 | `npm run check:commits -- <orderId> [...]` | 通过 OrgA 只读查询 QSCC，核对五笔业务写入和每笔材料登记的验证码、背书组织与关键输入 |
 | `npm run check:evidence -- <orderId> <evidenceId> <file>` | 通过本机审计 HTTP 服务核对原件与内存中改动的副本，检查缺件、未登记、错误输入和重试 |
+| `npm run check:web -- --sample` | 在临时浏览器里用团队页面直连本机 HTTP 服务，使用模拟账本。实链参数和严格判定见[手册第 9 节](ACCEPTANCE.md#9-审计页面联调) |
 | `npm run check:chaincode` | 编译并测试 3、4 号链码，运行内存账本联调及脱敏记录回放 |
 | `npm run check:offline` | 临时启停采购应用，复核停服期间的审计查询、原件比对与供应商核验 |
 | `npm run snapshot -- <orderId>` | 按当前模式独立查询并生成新快照，输出文件路径 |
@@ -254,9 +255,11 @@ npm.cmd test
 
 ## 7 号与 8 号页面对接
 
-[前端健康检查](../../web/src/api/health.ts)选择直连服务时，使用 `VITE_USE_MOCK=false` 和 `VITE_AUDIT_BASE_URL=http://127.0.0.1:3103`。审计端的 CORS 来源应与浏览器实际地址匹配。页面只用独立审计会话，不需要读取身份文件。服务返回的 `dependencies` 以依赖名为键，示例为 `dependencies.fabric.status`。8 号当前的 HealthResult 声明为数组，接线时建议按键名枚举，以便显示 fabric、mockLedger 和 503 详情。
+12 月 19 日在 `45fb1f5` 的[审计页面](../../web/src/views/AuditView.vue)上实测了三笔真实订单。浏览器使用独立审计令牌，经过本机 HTTP 服务由 OrgA 查询。采购应用停服时仍能复查，OrgA 停机时页面显示依赖故障。见[联调记录](results/web-2026-12-19.json)与[复验步骤](ACCEPTANCE.md#9-审计页面联调)。
 
-按订单号加载 A6 关联对象与证据清单，缺项按 missing 展示。上传时用文件原始字节生成标准 Base64，用户没选文件时省略 contentBase64。空文件对应空字符串。页面应区分 REGISTERED、MATCH、MISMATCH 和 MISSING，遇到 503 时保留服务故障提示。8 号页面目前提供健康检查，业务操作仍需联调。
+手动运行时，设置 `VITE_USE_MOCK=false`、`VITE_AUDIT_BASE_URL=http://127.0.0.1:3103` 和仅用于本地演示的 `VITE_AUDITOR_TOKEN`。审计服务的 CORS 来源要与页面地址完全相同。令牌会进入前端构建产物，勿将构建目录或 .env 分享给他人。浏览器无需证书或私钥。
+
+8 号待处理三处显示问题，涉及同类多登记的计数、[健康检查](../../web/src/api/health.ts)的依赖名称和输入变化后的旧结论。演示时每次编辑后都要重新点击“核验文件”，核对返回的 evidenceId 和 actualHash。勾选“不提供文件”才会省略内容，未勾选且文本为空会提交零字节文件。
 
 ## 后续联调
 
@@ -264,7 +267,7 @@ npm.cmd test
 
 | 需要对接 | 已确定的输入 | 实际联调时要验证的事 |
 |---|---|---|
-| 1、8 号 | 审计服务默认端口 3103，角色 auditor | 用约定的订单号读取审计结果，页面区分模拟来源和实际来源 |
+| 1、8 号 | 审计服务默认端口 3103，角色 auditor | 复查页面计数、依赖名称和结论刷新，使用 `--strict-ui` 验收 |
 | 2 号 | [配置模板](.env.example) 的 OrgAMSP、orga-auditor、通道和链码名与 [OrgA 连接文件](../../network/connections/orga.json) 一致 | 节点可访问且审计身份就绪后，按[网络说明](../../network/README.md)运行 `node gateway-smoke.mjs orga auditor` 核对身份。业务查询还需部署 chainpermit 链码 |
 | 3、4 号 | QueryOrder → QueryExecutionById → QueryPermit、QueryApproval、QueryGrant，历史用 QueryHistory | 核对真实关联和各对象历史。QueryExecutionById 返回 execution 和 order 两项 |
 | 3、5 号 | QUOTE_SNAPSHOT 由登记方保留原件，链上登记 sha256 | 用同一 orderId、evidenceId 和原始文件对照，区分已登记、实际匹配和缺件 |
