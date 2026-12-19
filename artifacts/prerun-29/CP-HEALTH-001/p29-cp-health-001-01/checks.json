@@ -1,0 +1,52 @@
+[
+  {
+    "name": "procurement /health 200",
+    "ok": true,
+    "detail": "status=200 code=null deps={\"database\":{\"status\":\"UP\"},\"fabric\":{\"status\":\"UP\"}}"
+  },
+  {
+    "name": "procurement mode=real",
+    "ok": true,
+    "detail": "mode=real"
+  },
+  {
+    "name": "supplier /health 200",
+    "ok": true,
+    "detail": "status=200 code=null deps={\"sqlite\":{\"status\":\"UP\"},\"orgS\":{\"status\":\"UP\"}}"
+  },
+  {
+    "name": "supplier mode=real",
+    "ok": true,
+    "detail": "mode=real"
+  },
+  {
+    "name": "audit /health 200",
+    "ok": true,
+    "detail": "status=200 code=null deps={\"fabric\":{\"status\":\"UP\"}}"
+  },
+  {
+    "name": "audit mode=real",
+    "ok": true,
+    "detail": "mode=real"
+  },
+  {
+    "name": "agent /health 带 meta.mode=mock",
+    "ok": true,
+    "detail": "meta={\"mode\":\"mock\"}"
+  },
+  {
+    "name": "agent 声明 mode=mock",
+    "ok": true,
+    "detail": "mode=mock"
+  },
+  {
+    "name": "agent 响应不含 VALID 交易号",
+    "ok": true,
+    "detail": "body={\"ok\":false,\"data\":{\"service\":\"agent\",\"mode\":\"mock\",\"dependencies\":{\"procurement\":{\"status\":\"DOWN\"},\"supplier\":{\"status\":\"DOWN\"},\"model\":{\"status\":\"UP\"},\"sqlite\":{\"status\":\"UP\"},\"supervisorSession\":{\"…"
+  },
+  {
+    "name": "503 响应记录了依赖项名称",
+    "ok": true,
+    "detail": "down=procurement=DOWN,supplier=DOWN"
+  }
+]

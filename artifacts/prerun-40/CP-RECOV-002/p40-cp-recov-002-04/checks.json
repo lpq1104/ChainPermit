@@ -1,0 +1,72 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"781a025878e2f6ba36b5aa415926ed932044ffbdab1454923c054fc768cf212f\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"89adb8471a1a5b30b972d67d7f849e4ed544c37e00c471aeca7ae39f24e2b86e\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"ff997926efbc184beac51b6f6fd4da281797b0716ede3b29a6deec3523232b64\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_a4f65ba2…"
+  },
+  {
+    "name": "消费consume 200 且 VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"c37b04938c448e772b35fbe093bdbe873d8ddaffae434c1e3e747151844688f1\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "停机期间审计仍可查该订单（200）",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "重启后供应商仍可读该订单（200）",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "同 orderId 重试确认 200（未被 202 卡死）",
+    "ok": true,
+    "detail": "status=200 code=null body={\"ok\":true,\"data\":{\"schemaVersion\":1,\"createTxId\":\"c37b04938c448e772b35fbe093bdbe873d8ddaffae434c1e3e747151844688f1\",\"lastTxId\":\"83d221a7600909ef1526d60b2e2502637c3de37c88c998ae179825ffe13b0244\",\"orderId\":\"o_2634b1d238387d6f9efb60f3fcd8b34eed24519c019a7b154bacc96fc8200a3b\",\"executionId\":\"e_7971e2d02…"
+  },
+  {
+    "name": "重试后订单为 Confirmed",
+    "ok": true,
+    "detail": "status=Confirmed"
+  },
+  {
+    "name": "重试命中的是同一 txId（未产生第二笔确认）",
+    "ok": true,
+    "detail": "firstTxId=83d221a7600909ef1526d60b2e2502637c3de37c88c998ae179825ffe13b0244 retriedTxId=83d221a7600909ef1526d60b2e2502637c3de37c88c998ae179825ffe13b0244"
+  },
+  {
+    "name": "confirmationId 与首次一致",
+    "ok": true,
+    "detail": "first=c_4c47f72be61f5f4b01d1e398a8b0a9a2147568da92cd931043adfe1303e37a39 retried=c_4c47f72be61f5f4b01d1e398a8b0a9a2147568da92cd931043adfe1303e37a39"
+  },
+  {
+    "name": "供应商本地接单行数为 1",
+    "ok": true,
+    "detail": "confirmations=1 business=1 operations=1"
+  }
+]

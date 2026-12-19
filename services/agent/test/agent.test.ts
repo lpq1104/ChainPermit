@@ -202,6 +202,16 @@ async function until<T>(read: () => T | Promise<T>, done: (value: T) => boolean)
   assert.fail('Timed out waiting for the expected run state.');
 }
 
+test('agent accepts a mock model only with mock services', () => {
+  for (const [service, model] of [['mock', 'mock'], ['mock', 'real'], ['real', 'real']] as const) {
+    const config = configuration({ SERVICE_MODE: service, MODEL_MODE: model });
+    assert.equal(config.mode, service);
+    assert.equal(config.model.mode, model);
+  }
+  assert.throws(() => configuration({ SERVICE_MODE: 'real', MODEL_MODE: 'mock' }),
+    /MODEL_MODE=mock requires SERVICE_MODE=mock/);
+});
+
 test('fixed fixture selects C and matches the shared SHA-256', () => {
   const result = selectQuote(task, fixture.quotes);
   assert.equal(result.selected?.quoteId, 'quote_C');
@@ -225,6 +235,8 @@ test('HTTP auth, input, health and ownership follow the common envelope', async 
     [{ token: procurementAgent, body: start }, 403, 'FORBIDDEN'],
     [{ body: start, headers: { 'X-Role': 'supervisor' } }, 403, 'FORBIDDEN'],
     [{ body: { ...start, extra: true } }, 400, 'INVALID_ARGUMENT'],
+    [{ body: { ...start, runId: 'r'.repeat(97) } }, 400, 'INVALID_ARGUMENT'],
+    [{ body: { ...start, taskId: 'task/1' } }, 400, 'INVALID_ARGUMENT'],
     [{ body: { ...start, runId: 'a'.repeat(1024 * 1024) } }, 413, 'PAYLOAD_TOO_LARGE'],
   ] as const) {
     const reply = await agent.call('/api/v1/runs', options);

@@ -1,0 +1,198 @@
+{
+  "caseId": "CP-OFFLINE-001",
+  "prefix": "p40-cp-offline-001-04",
+  "ids": {
+    "taskId": "p40-cp-offline-001-04_task",
+    "grantId": "p40-cp-offline-001-04_grant",
+    "permitId": "p_df08d8f26320f110ea09bf89914af376dba94a44e10c8e19d5e1c29432ca2285",
+    "requestId": "p40-cp-offline-001-04_request",
+    "executionId": "e_be01e3f9593a99419ae84046c8ebc9c416e4bf637453e6f03a689714383fb576",
+    "orderId": "o_264c1d5d48a72bfb09f5f236277485ca88f78922163a479d826a629a74368f2b"
+  },
+  "requests": {
+    "taskCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p40-cp-offline-001-04_task",
+        "grantId": "p40-cp-offline-001-04_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p40-cp-offline-001-04_grant",
+        "taskId": "p40-cp-offline-001-04_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p40-cp-offline-001-04_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p40-cp-offline-001-04_task",
+          "grantId": "p40-cp-offline-001-04_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "d3ae8475f0f44c8d8abc67ca6f3cd136db998ef5e09875f4221c552c044c473c",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approve": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p40-cp-offline-001-04_approval",
+        "planId": "p40-cp-offline-001-04_plan"
+      }
+    },
+    "permitIssue": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p40-cp-offline-001-04_approval/permit",
+      "body": {}
+    },
+    "consume": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p40-cp-offline-001-04_request",
+        "permitId": "p_df08d8f26320f110ea09bf89914af376dba94a44e10c8e19d5e1c29432ca2285",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p40-cp-offline-001-04_task",
+          "grantId": "p40-cp-offline-001-04_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "d3ae8475f0f44c8d8abc67ca6f3cd136db998ef5e09875f4221c552c044c473c",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "supplierConfirmBeforeOffline": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3102/api/v1/orders/o_264c1d5d48a72bfb09f5f236277485ca88f78922163a479d826a629a74368f2b/confirm",
+      "body": {}
+    },
+    "taskCreate_p40-cp-offline-001-04_gdown": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p40-cp-offline-001-04_tdown",
+        "grantId": "p40-cp-offline-001-04_gdown",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "taskCreate_p40-cp-offline-001-04_gup": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p40-cp-offline-001-04_tup",
+        "grantId": "p40-cp-offline-001-04_gup",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "supplierOrderDuringOrgPOffline": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3102/api/v1/orders/o_264c1d5d48a72bfb09f5f236277485ca88f78922163a479d826a629a74368f2b",
+      "body": null
+    },
+    "auditOrderDuringOrgPOffline": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/api/v1/audit/orders/o_264c1d5d48a72bfb09f5f236277485ca88f78922163a479d826a629a74368f2b",
+      "body": null
+    },
+    "grantCreateDuringOrgPOffline": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p40-cp-offline-001-04_gdown",
+        "taskId": "p40-cp-offline-001-04_tdown",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "grantAfterOrgPBack": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/grants/p40-cp-offline-001-04_gdown",
+      "body": null
+    },
+    "grantCreateAfterRecovery1": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p40-cp-offline-001-04_gup",
+        "taskId": "p40-cp-offline-001-04_tup",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    }
+  }
+}

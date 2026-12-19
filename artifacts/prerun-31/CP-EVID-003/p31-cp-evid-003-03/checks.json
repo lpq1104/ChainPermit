@@ -1,0 +1,67 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"8600df2b1f8aca0f4d936b7a8b709363b63ffea39820b37e8bf8df7162caf6de\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"539591103aa9de51722282450cac123f1d3342729f18d98cb5d72d6835bfbef7\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"ee8e34a564bb53341747d0b805c500635387f9b086e454ce0ed6fe0a472089a2\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_1eb6174c…"
+  },
+  {
+    "name": "消费consume 200 且 VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"6211925db9f19dabb0a41b64031cffc2d2a67410ccf7d8a08f0e0fb027eea943\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "证据登记 200 且 VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"6178d30e1a930d551d6412bf0cde3adbee439952e16eb8223e8ab84a333ad56a\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "审计清单显示该 evidenceId 已登记",
+    "ok": true,
+    "detail": "registered=[{\"kind\":\"EXECUTION_LOG\",\"evidenceId\":\"p31-cp-evid-003-03_evid\",\"expectedHash\":\"5b021bb7f7caa0b844e93699f1117a4bb7a81f1d52c5033c4cd5f86ba54a8371\",\"registrantIdentity\":\"x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com\",\"createTxId\":\"6178d30e1a930d551d6412bf0cde3adbee439952e16eb8223e8ab84a333ad56a\",\"result\":\"REGISTERED\"}]"
+  },
+  {
+    "name": "有登记但缺文件返回 MISSING",
+    "ok": true,
+    "detail": "status=200 code=null result=MISSING"
+  },
+  {
+    "name": "缺件 reason=CONTENT_NOT_PROVIDED",
+    "ok": true,
+    "detail": "reason=CONTENT_NOT_PROVIDED"
+  },
+  {
+    "name": "REGISTERED 不得当作 MATCH",
+    "ok": true,
+    "detail": "result=MISSING actualHash=undefined"
+  },
+  {
+    "name": "expectedHash 仍只来自链上登记",
+    "ok": true,
+    "detail": "expectedHash=5b021bb7f7caa0b844e93699f1117a4bb7a81f1d52c5033c4cd5f86ba54a8371"
+  }
+]

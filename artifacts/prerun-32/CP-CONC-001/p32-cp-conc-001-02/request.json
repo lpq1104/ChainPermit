@@ -1,0 +1,363 @@
+{
+  "caseId": "CP-CONC-001",
+  "prefix": "p32-cp-conc-001-02",
+  "ids": {
+    "taskId": "p32-cp-conc-001-02_task",
+    "grantId": "p32-cp-conc-001-02_grant",
+    "permitId": "p_959df3e8a914dba2acf5e612337d955bf9d642b652d5c59a378ff19c0a07f850",
+    "requestId": "p32-cp-conc-001-02_request_3",
+    "executionId": "e_b2930a9edcff85093ce35b2b1ade8b5660f968486ccdc6b522f8ebf5bc21d26a",
+    "orderId": "o_cc62db62f15f747c04d1c1ca83b802aaaeb55d1c3d531f82c1d07701aba46bd7"
+  },
+  "requests": {
+    "taskCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p32-cp-conc-001-02_task",
+        "grantId": "p32-cp-conc-001-02_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p32-cp-conc-001-02_grant",
+        "taskId": "p32-cp-conc-001-02_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p32-cp-conc-001-02_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p32-cp-conc-001-02_task",
+          "grantId": "p32-cp-conc-001-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "cb9bd7b7eb693c0be78e0af658f52d2f74c9f4da5ab78dfe587cfb8aaac50791",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approve": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p32-cp-conc-001-02_approval",
+        "planId": "p32-cp-conc-001-02_plan"
+      }
+    },
+    "permitIssue": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p32-cp-conc-001-02_approval/permit",
+      "body": {}
+    },
+    "consume_4": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p32-cp-conc-001-02_request_4",
+        "permitId": "p_959df3e8a914dba2acf5e612337d955bf9d642b652d5c59a378ff19c0a07f850",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p32-cp-conc-001-02_task",
+          "grantId": "p32-cp-conc-001-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "cb9bd7b7eb693c0be78e0af658f52d2f74c9f4da5ab78dfe587cfb8aaac50791",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "consume_8": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p32-cp-conc-001-02_request_8",
+        "permitId": "p_959df3e8a914dba2acf5e612337d955bf9d642b652d5c59a378ff19c0a07f850",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p32-cp-conc-001-02_task",
+          "grantId": "p32-cp-conc-001-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "cb9bd7b7eb693c0be78e0af658f52d2f74c9f4da5ab78dfe587cfb8aaac50791",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "consume_2": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p32-cp-conc-001-02_request_2",
+        "permitId": "p_959df3e8a914dba2acf5e612337d955bf9d642b652d5c59a378ff19c0a07f850",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p32-cp-conc-001-02_task",
+          "grantId": "p32-cp-conc-001-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "cb9bd7b7eb693c0be78e0af658f52d2f74c9f4da5ab78dfe587cfb8aaac50791",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "consume_7": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p32-cp-conc-001-02_request_7",
+        "permitId": "p_959df3e8a914dba2acf5e612337d955bf9d642b652d5c59a378ff19c0a07f850",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p32-cp-conc-001-02_task",
+          "grantId": "p32-cp-conc-001-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "cb9bd7b7eb693c0be78e0af658f52d2f74c9f4da5ab78dfe587cfb8aaac50791",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "consume_6": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p32-cp-conc-001-02_request_6",
+        "permitId": "p_959df3e8a914dba2acf5e612337d955bf9d642b652d5c59a378ff19c0a07f850",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p32-cp-conc-001-02_task",
+          "grantId": "p32-cp-conc-001-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "cb9bd7b7eb693c0be78e0af658f52d2f74c9f4da5ab78dfe587cfb8aaac50791",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "consume_1": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p32-cp-conc-001-02_request_1",
+        "permitId": "p_959df3e8a914dba2acf5e612337d955bf9d642b652d5c59a378ff19c0a07f850",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p32-cp-conc-001-02_task",
+          "grantId": "p32-cp-conc-001-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "cb9bd7b7eb693c0be78e0af658f52d2f74c9f4da5ab78dfe587cfb8aaac50791",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "consume_5": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p32-cp-conc-001-02_request_5",
+        "permitId": "p_959df3e8a914dba2acf5e612337d955bf9d642b652d5c59a378ff19c0a07f850",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p32-cp-conc-001-02_task",
+          "grantId": "p32-cp-conc-001-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "cb9bd7b7eb693c0be78e0af658f52d2f74c9f4da5ab78dfe587cfb8aaac50791",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "consume_10": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p32-cp-conc-001-02_request_10",
+        "permitId": "p_959df3e8a914dba2acf5e612337d955bf9d642b652d5c59a378ff19c0a07f850",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p32-cp-conc-001-02_task",
+          "grantId": "p32-cp-conc-001-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "cb9bd7b7eb693c0be78e0af658f52d2f74c9f4da5ab78dfe587cfb8aaac50791",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "consume_9": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p32-cp-conc-001-02_request_9",
+        "permitId": "p_959df3e8a914dba2acf5e612337d955bf9d642b652d5c59a378ff19c0a07f850",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p32-cp-conc-001-02_task",
+          "grantId": "p32-cp-conc-001-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "cb9bd7b7eb693c0be78e0af658f52d2f74c9f4da5ab78dfe587cfb8aaac50791",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "consume_3": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p32-cp-conc-001-02_request_3",
+        "permitId": "p_959df3e8a914dba2acf5e612337d955bf9d642b652d5c59a378ff19c0a07f850",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p32-cp-conc-001-02_task",
+          "grantId": "p32-cp-conc-001-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "cb9bd7b7eb693c0be78e0af658f52d2f74c9f4da5ab78dfe587cfb8aaac50791",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "byRequestSuccess": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/executions/by-request/p32-cp-conc-001-02_request_3",
+      "body": null
+    },
+    "byRequestRejected": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/executions/by-request/p32-cp-conc-001-02_request_1",
+      "body": null
+    },
+    "grantAfterConcurrent": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/grants/p32-cp-conc-001-02_grant",
+      "body": null
+    }
+  }
+}

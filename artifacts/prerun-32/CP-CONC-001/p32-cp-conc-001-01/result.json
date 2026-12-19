@@ -1,0 +1,66 @@
+{
+  "caseId": "CP-CONC-001",
+  "runId": "p32-cp-conc-001-01",
+  "batchId": "prerun-32",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "a3526d58db517018599a88966bf7d33edbab511e7d8b244c51a9365c8df221c9",
+  "businessIds": {
+    "taskId": "p32-cp-conc-001-01_task",
+    "grantId": "p32-cp-conc-001-01_grant",
+    "planId": "p32-cp-conc-001-01_plan",
+    "approvalId": "p32-cp-conc-001-01_approval",
+    "permitId": "p_c3db7c01b95afd1bc520d6e81875fcf377b46eda5eaba11b13827bf1551b04e8",
+    "requestId": "p32-cp-conc-001-01_request_7",
+    "executionId": "e_4e8487abbd9d3bdc9dac1f55d774ff71a28a68eb95fb85b65de99f0e1b54c887",
+    "orderId": "o_1c433224e3c5aaf5e0fa9af8fa29fc59ba3a9866678188695cadf19d88756e5c"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "652a8e9676dd8a17a8e75a428cd269c43d24ab62ddebd45ae2922a9caf5dc3ec"
+  },
+  "txIds": {
+    "approve": "f9d254613d7ff82b2346da35a2d1912a03cbd4d3035057ce3f02cb3087022c83",
+    "issuePermit": "e6a66818eeb6914b2bca6368ac4f280695c860bbf92cf899195008ab1b42adfd",
+    "consume": "652a8e9676dd8a17a8e75a428cd269c43d24ab62ddebd45ae2922a9caf5dc3ec"
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 8923
+  },
+  "startedAt": "2026-12-19T12:06:27.663Z",
+  "finishedAt": "2026-12-19T12:06:36.586Z",
+  "passed": true,
+  "reason": "同一 permitId 并发 10 个 requestId：1 个 VALID 订单（p32-cp-conc-001-01_request_7），其余 9 个拒绝、0 个待定；分布 409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),200(VALID),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT)；最终 budgetUsed=190000",
+  "notes": "409 COMMIT_INVALID 携带 MVCC_READ_CONFLICT 表示提交期同 key（凭证/授权）冲突回滚；被拒请求按 requestId 查无执行记录，预算只记一次。",
+  "evidenceDir": "artifacts\\prerun-32\\CP-CONC-001\\p32-cp-conc-001-01",
+  "notApplicable": []
+}

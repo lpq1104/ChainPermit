@@ -1,0 +1,67 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"65289d265cfb94d716ecaec519bffc2bddf8827edea35e191e0b03cc60e13c31\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"cce0b47f805439e3cae2a0fec1abf34f49e03dfedd39b4606ddcf37d881a64bd\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "审批 VALID 后 plan 为 Approved 且未暴露 permitId",
+    "ok": true,
+    "detail": "status=Approved permitId=null"
+  },
+  {
+    "name": "并发 5 次只出现 200（permitId+VALID）或 202（COMMIT_TIMEOUT+operationId）",
+    "ok": true,
+    "detail": "分布=200,202/COMMIT_TIMEOUT,202/COMMIT_TIMEOUT,202/COMMIT_TIMEOUT,202/COMMIT_TIMEOUT"
+  },
+  {
+    "name": "至少取得一个 permitId",
+    "ok": true,
+    "detail": "collected=5 分布=200,202/COMMIT_TIMEOUT,202/COMMIT_TIMEOUT,202/COMMIT_TIMEOUT,202/COMMIT_TIMEOUT"
+  },
+  {
+    "name": "所有可取得的 permitId 完全相同",
+    "ok": true,
+    "detail": "permitIds=reply_1=p_1f1c9b…,operation_2=p_1f1c9b…,operation_3=p_1f1c9b…,operation_4=p_1f1c9b…,operation_5=p_1f1c9b…"
+  },
+  {
+    "name": "顺序再发一次 200 replayed=true 且同 permitId",
+    "ok": true,
+    "detail": "attempts=200 replayed=true permitId=p_1f1c9b…"
+  },
+  {
+    "name": "凭证状态 Active（未被重试重置）",
+    "ok": true,
+    "detail": "status=Active"
+  },
+  {
+    "name": "permitId 等于由 approvalId 确定性派生的唯一ID",
+    "ok": true,
+    "detail": "permitId=p_1f1c9b8f… 期望=p_1f1c9b8f…"
+  },
+  {
+    "name": "审批只关联该 permitId 且 Active",
+    "ok": true,
+    "detail": "permitId=p_1f1c9b… status=Active"
+  },
+  {
+    "name": "审批对象回读同一个 permitId",
+    "ok": true,
+    "detail": "permitId=p_1f1c9b…"
+  }
+]

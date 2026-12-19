@@ -1,0 +1,42 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"325e321e8464b525bfff2b6339f6721214a21aef950541536cbe367b46a0d26c\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "改单价与金额(19001/190010) 被 409 PLAN_MISMATCH 拒绝",
+    "ok": true,
+    "detail": "status=409 code=PLAN_MISMATCH"
+  },
+  {
+    "name": "改单价与金额(19001/190010) 后该 planId GET 404",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  },
+  {
+    "name": "改供应商(supplier_02) 被 409 PLAN_MISMATCH 拒绝",
+    "ok": true,
+    "detail": "status=409 code=PLAN_MISMATCH"
+  },
+  {
+    "name": "改供应商(supplier_02) 后该 planId GET 404",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  },
+  {
+    "name": "改数量(12/228000) 被 409 PLAN_MISMATCH 拒绝",
+    "ok": true,
+    "detail": "status=409 code=PLAN_MISMATCH"
+  },
+  {
+    "name": "改数量(12/228000) 后该 planId GET 404",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  }
+]

@@ -1,0 +1,72 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"2d27aa4921b147cb856f23778283fdc3fd8ed882ca286f7c6c684071b134e218\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"f9d254613d7ff82b2346da35a2d1912a03cbd4d3035057ce3f02cb3087022c83\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"e6a66818eeb6914b2bca6368ac4f280695c860bbf92cf899195008ab1b42adfd\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_c3db7c01…"
+  },
+  {
+    "name": "10 个请求中只有 1 个成功创建订单",
+    "ok": true,
+    "detail": "successes=1 pending=0 rejected=9 distribution=409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),200(VALID),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT)"
+  },
+  {
+    "name": "成功订单唯一",
+    "ok": true,
+    "detail": "orderIds=o_1c433224e3c5aaf5e0fa9af8fa29fc59ba3a9866678188695cadf19d88756e5c"
+  },
+  {
+    "name": "其余请求都没有产生订单",
+    "ok": true,
+    "detail": "409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),200(VALID),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT)"
+  },
+  {
+    "name": "其余请求返回 PERMIT_CONSUMED / COMMIT_INVALID / 202",
+    "ok": true,
+    "detail": "rejected=409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT),409/COMMIT_INVALID(MVCC_READ_CONFLICT)"
+  },
+  {
+    "name": "成功订单号与该 requestId 的确定性ID一致",
+    "ok": true,
+    "detail": "orderId=o_1c433224e3c5aaf5e0fa9af8fa29fc59ba3a9866678188695cadf19d88756e5c 期望=o_1c433224e3c5aaf5e0fa9af8fa29fc59ba3a9866678188695cadf19d88756e5c"
+  },
+  {
+    "name": "成功 requestId 可查回同一 executionId",
+    "ok": true,
+    "detail": "status=200 executionId=e_4e8487abbd9d3bdc9dac1f55d774ff71a28a68eb95fb85b65de99f0e1b54c887"
+  },
+  {
+    "name": "被拒 requestId 没有执行记录（404）",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  },
+  {
+    "name": "最终预算与单一订单吻合（budgetUsed=190000）",
+    "ok": true,
+    "detail": "budgetUsed=190000"
+  }
+]

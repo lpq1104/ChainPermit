@@ -1,0 +1,68 @@
+{
+  "caseId": "CP-EVID-003",
+  "runId": "p31-cp-evid-003-03",
+  "batchId": "prerun-31",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "fa512f92ab5de0753d52bfd9c2fd7f71c69f0be0f5aa07e3cff62f604149dd1a",
+  "businessIds": {
+    "taskId": "p31-cp-evid-003-03_task",
+    "grantId": "p31-cp-evid-003-03_grant",
+    "planId": "p31-cp-evid-003-03_plan",
+    "approvalId": "p31-cp-evid-003-03_approval",
+    "permitId": "p_1eb6174c603f8ccb6dabca7527a3cdc50aa49dc5649922a408c9a8d8ee0cae62",
+    "requestId": "p31-cp-evid-003-03_request",
+    "executionId": "e_ad4079f55870bbdca8ff67f9319d3cbfe1d9b41f981ca9c089bf97bedc1b390d",
+    "orderId": "o_24f61cd2fac1bad03373b8c787565f5f788698f31d5ce358e2fd2bbb907c6631",
+    "evidenceId": "p31-cp-evid-003-03_evid"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "6211925db9f19dabb0a41b64031cffc2d2a67410ccf7d8a08f0e0fb027eea943"
+  },
+  "txIds": {
+    "approve": "539591103aa9de51722282450cac123f1d3342729f18d98cb5d72d6835bfbef7",
+    "issuePermit": "ee8e34a564bb53341747d0b805c500635387f9b086e454ce0ed6fe0a472089a2",
+    "consume": "6211925db9f19dabb0a41b64031cffc2d2a67410ccf7d8a08f0e0fb027eea943",
+    "registerEvidence": "6178d30e1a930d551d6412bf0cde3adbee439952e16eb8223e8ab84a333ad56a"
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 11052
+  },
+  "startedAt": "2026-12-19T12:04:36.619Z",
+  "finishedAt": "2026-12-19T12:04:47.671Z",
+  "passed": true,
+  "reason": "登记后删除本地证据文件，审计清单仍显示 REGISTERED，但核对结果为 MISSING（reason=CONTENT_NOT_PROVIDED、无 actualHash），未报 MATCH",
+  "notes": "采购服务按设计保留原始字节供恢复，本轮“删文件”指删除提交方持有的本地文件，并以省略 contentBase64 的核对请求取证。",
+  "evidenceDir": "artifacts\\prerun-31\\CP-EVID-003\\p31-cp-evid-003-03",
+  "notApplicable": []
+}

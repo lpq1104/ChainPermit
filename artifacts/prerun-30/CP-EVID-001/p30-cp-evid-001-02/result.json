@@ -1,0 +1,68 @@
+{
+  "caseId": "CP-EVID-001",
+  "runId": "p30-cp-evid-001-02",
+  "batchId": "prerun-30",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "cbf442feb15c7ea73b3628990c5229c5159596d1f1d485aec61268b5e9b7d276",
+  "businessIds": {
+    "taskId": "p30-cp-evid-001-02_task",
+    "grantId": "p30-cp-evid-001-02_grant",
+    "planId": "p30-cp-evid-001-02_plan",
+    "approvalId": "p30-cp-evid-001-02_approval",
+    "permitId": "p_3b0733e89a29cf1f2b38f4af198894dee366468664a600404e77faa8c02109dd",
+    "requestId": "p30-cp-evid-001-02_request",
+    "executionId": "e_f2517c4073e6bf22a99c19192bbd479838950e3b11d728135123766492351cc2",
+    "orderId": "o_e20e9a7b30264fcaedb859a54f332a3826db95999b5d22f6155147667788b359",
+    "evidenceId": "p30-cp-evid-001-02_evid"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "b65a44a07172a81f237018d77b01b666d834659bea85b507ddfe55575d4f86da"
+  },
+  "txIds": {
+    "approve": "f58ba898c40e9859d2395ebbf0c99c213c3134abebef0fffaa13529e99ae596d",
+    "issuePermit": "3218ee53b6bfacbe40d574010fc1d1f00f2ec7ded5ff4c3ca427705b6234ab78",
+    "consume": "b65a44a07172a81f237018d77b01b666d834659bea85b507ddfe55575d4f86da",
+    "registerEvidence": "f9c5da4170cb6f6b2dd2fcecf2fccc05c1f2efbf8c64eee307b557de65bf8cfd"
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 11199
+  },
+  "startedAt": "2026-12-19T12:08:16.449Z",
+  "finishedAt": "2026-12-19T12:08:27.648Z",
+  "passed": true,
+  "reason": "登记 EXECUTION_LOG 后审计核对 MATCH；改本地文件后 MISMATCH（expectedHash 仍为链上登记摘要）；删文件后 MISSING/CONTENT_NOT_PROVIDED，未报 MATCH",
+  "notes": "审计核验内容取自本轮产物目录下的证据文件；expectedHash 只来自链上登记（GET /evidence/:evidenceId/content 与审计 expectedHash 一致）。",
+  "evidenceDir": "artifacts\\prerun-30\\CP-EVID-001\\p30-cp-evid-001-02",
+  "notApplicable": []
+}

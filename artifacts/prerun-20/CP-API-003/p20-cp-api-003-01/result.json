@@ -1,0 +1,57 @@
+{
+  "caseId": "CP-API-003",
+  "runId": "p20-cp-api-003-01",
+  "batchId": "prerun-20",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "0fb72a69d568135e0c491957bd7cf2da64791b28e85b50924da765268e14f11f",
+  "businessIds": {
+    "taskId": "p20-cp-api-003-01_task",
+    "grantId": "p20-cp-api-003-01_grant",
+    "planId": "p20-cp-api-003-01_plan"
+  },
+  "commit": {
+    "status": "NOT_SUBMITTED"
+  },
+  "txIds": {
+    "createGrant": "067c9397d39b55837747024cf50458ab181e2eb117ff1efd51cfb95367a42e48"
+  },
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 2152
+  },
+  "startedAt": "2026-12-19T11:05:06.902Z",
+  "finishedAt": "2026-12-19T11:05:09.054Z",
+  "passed": true,
+  "reason": "引用不存在 quoteVersion=v9 的方案被 404 NOT_FOUND 拒绝；该 planId GET 404，未保存可审批方案",
+  "notes": "plan 拒单不产生链上提交，commit 如实记 NOT_SUBMITTED；createGrant 为前置条件交易。",
+  "evidenceDir": "artifacts\\prerun-20\\CP-API-003\\p20-cp-api-003-01",
+  "notApplicable": []
+}

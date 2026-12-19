@@ -1,11 +1,15 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const chaincode = require('../dist/generated/chainpermit');
-const reference = require('../../artifacts/crosscheck/20261216/values.json');
-const { ids } = require('../../artifacts/prerun-06/CP-LOOP-001/p6-loop-01/request.json');
-const response = require('../../artifacts/prerun-06/CP-LOOP-001/p6-loop-01/response.json');
 
-test('p6-loop-01: six digests and IDs agree with member 09 and the archived audit response', async () => {
+for (const [batch, prefix, file] of [
+  ['prerun-06', 'p6-loop-01', '20261216/values.json'],
+  ['prerun-09', 'p9-loop-01', '20261217/p9-loop-01.json'],
+]) test(prefix + ': six digests and IDs agree with member 09 and the archived audit response', async () => {
+  const reference = require('../../artifacts/crosscheck/' + file);
+  const dir = '../../artifacts/' + batch + '/CP-LOOP-001/' + prefix;
+  const { ids } = require(dir + '/request.json');
+  const response = require(dir + '/response.json');
   const independent = await import('../../tests/lib/hash.js');
   const snapshot = response.plan.json.data.planSnapshot;
   const { grant, approval, permit, execution, order } = response.audit.json.data;

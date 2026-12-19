@@ -1,0 +1,134 @@
+{
+  "caseId": "CP-RECOV-002",
+  "prefix": "p40-cp-recov-002-03",
+  "ids": {
+    "taskId": "p40-cp-recov-002-03_task",
+    "grantId": "p40-cp-recov-002-03_grant",
+    "permitId": "p_f32facc0c478a0efd201bb75e46f19c597eb9752afb211861ae9486040c5de21",
+    "requestId": "p40-cp-recov-002-03_request",
+    "executionId": "e_30b5c5d940586a4d0428f67efc5c41e804fba0f3dcbf3a7f990221c5758378da",
+    "orderId": "o_bbce85d6f418e25ea46e6277355774f9def106e8a619d5f7b31e7840ae009dd5"
+  },
+  "requests": {
+    "taskCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p40-cp-recov-002-03_task",
+        "grantId": "p40-cp-recov-002-03_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p40-cp-recov-002-03_grant",
+        "taskId": "p40-cp-recov-002-03_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p40-cp-recov-002-03_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p40-cp-recov-002-03_task",
+          "grantId": "p40-cp-recov-002-03_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "ace1cd0e61098b1d31a354ed2d17fbd319fc6bf439daa7a29a467a971764e8a4",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approve": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p40-cp-recov-002-03_approval",
+        "planId": "p40-cp-recov-002-03_plan"
+      }
+    },
+    "permitIssue": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p40-cp-recov-002-03_approval/permit",
+      "body": {}
+    },
+    "consume": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p40-cp-recov-002-03_request",
+        "permitId": "p_f32facc0c478a0efd201bb75e46f19c597eb9752afb211861ae9486040c5de21",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p40-cp-recov-002-03_task",
+          "grantId": "p40-cp-recov-002-03_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "ace1cd0e61098b1d31a354ed2d17fbd319fc6bf439daa7a29a467a971764e8a4",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "auditDuringSupplierOutage": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/api/v1/audit/orders/o_bbce85d6f418e25ea46e6277355774f9def106e8a619d5f7b31e7840ae009dd5",
+      "body": null
+    },
+    "confirmInterrupted": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3102/api/v1/orders/o_bbce85d6f418e25ea46e6277355774f9def106e8a619d5f7b31e7840ae009dd5/confirm",
+      "body": {}
+    },
+    "supplierOrderAfterRestart": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3102/api/v1/orders/o_bbce85d6f418e25ea46e6277355774f9def106e8a619d5f7b31e7840ae009dd5",
+      "body": null
+    },
+    "confirmRetry": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3102/api/v1/orders/o_bbce85d6f418e25ea46e6277355774f9def106e8a619d5f7b31e7840ae009dd5/confirm",
+      "body": {}
+    }
+  }
+}

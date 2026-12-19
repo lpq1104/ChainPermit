@@ -1,0 +1,62 @@
+{
+  "caseId": "CP-QUORUM-001",
+  "runId": "p40-cp-quorum-001-01",
+  "batchId": "prerun-40",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "4e455b1f8e38de984ded8596e251e6056b3f7394fa61aae5b472d170a22fd0f4",
+  "businessIds": {
+    "taskId": "p40-cp-quorum-001-01_task",
+    "grantId": "p40-cp-quorum-001-01_grant",
+    "planId": "p40-cp-quorum-001-01_plan_q",
+    "approvalId": "p40-cp-quorum-001-01_approval_q",
+    "permitId": "p_3a58c483baa991962dbbb5d60d7d4fd6ac21bd397626560b7ae5a70d4b065ed4"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "5bd871efd87b9b243777b127c443ca9e0d473d9ceac542a0f479228702a3b436"
+  },
+  "txIds": {
+    "issuePermit": "6a023f9e9e85313927f51c12f45180c71a87c52609a124385f18024886a43d56",
+    "revokePermit": "5bd871efd87b9b243777b127c443ca9e0d473d9ceac542a0f479228702a3b436"
+  },
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 40763
+  },
+  "startedAt": "2026-12-19T12:27:35.086Z",
+  "finishedAt": "2026-12-19T12:28:15.849Z",
+  "passed": true,
+  "reason": "停 peer0.orgs.example.com（链码要求 OrgP+OrgS 双背书）：发证 503/DEPENDENCY_UNAVAILABLE、撤销 503/DEPENDENCY_UNAVAILABLE 均未成功且无 VALID；离线期与恢复后均无半成品凭证（404），凭证仍 Active；恢复后撤销 200/VALID",
+  "notes": "停机只停 peer 容器（dev 容器与 orderer 未动）；恢复判定要求容器 Up 且供应商 /health 200（其依赖 OrgS evaluate）。",
+  "evidenceDir": "artifacts\\prerun-40\\CP-QUORUM-001\\p40-cp-quorum-001-01",
+  "notApplicable": []
+}

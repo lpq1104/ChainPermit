@@ -1,0 +1,42 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "首次创建非重放",
+    "ok": true,
+    "detail": "replayed=undefined"
+  },
+  {
+    "name": "同输入重放 replayed=true",
+    "ok": true,
+    "detail": "status=200 replayed=true"
+  },
+  {
+    "name": "重放对象与首次相等",
+    "ok": true,
+    "detail": "diff={\"taskId\":\"p20-cp-api-001-01_task\",\"grantId\":\"p20-cp-api-001-01_grant\",\"requirementText\":\"采购10把键盘，预算200000分，2天内到货，保修至少24个月\",\"productId\":\"keyboard\",\"quantity\":10,\"budgetLimit\":200000,\"maxDeliveryDays\":…"
+  },
+  {
+    "name": "改 quantity 提交 409",
+    "ok": true,
+    "detail": "status=409"
+  },
+  {
+    "name": "冲突码 IDEMPOTENCY_CONFLICT",
+    "ok": true,
+    "detail": "code=IDEMPOTENCY_CONFLICT"
+  },
+  {
+    "name": "GET 原任务 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "原对象未被改（quantity=10 且与首次完全一致）",
+    "ok": true,
+    "detail": "quantity=10"
+  }
+]

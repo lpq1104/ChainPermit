@@ -1,0 +1,155 @@
+{
+  "caseId": "CP-AUTHZ-001",
+  "prefix": "p20-cp-authz-001-01",
+  "ids": {
+    "taskId": "p20-cp-authz-001-01_task",
+    "grantId": "p20-cp-authz-001-01_grant",
+    "planId": "p20-cp-authz-001-01_plan",
+    "approvalId": "p20-cp-authz-001-01_approval",
+    "permitId": "p_5ba4039c5f3c50f1021fb461b73bbbe9c2df2c88939134ddb292d544022fc878",
+    "requestId": "p20-cp-authz-001-01_request",
+    "executionId": "e_bea2cc7514c32d7d346ff52690f1c5a2212dec92f5d224be839ebd55c1ca4834",
+    "orderId": "o_023ae6a28cbc641a59400775bee79e3aab3d937e3e5dd72fd599155c558f1a09"
+  },
+  "requests": {
+    "taskCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p20-cp-authz-001-01_task",
+        "grantId": "p20-cp-authz-001-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "taskNoToken": "<redacted>",
+    "grantCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p20-cp-authz-001-01_grant",
+        "taskId": "p20-cp-authz-001-01_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p20-cp-authz-001-01_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p20-cp-authz-001-01_task",
+          "grantId": "p20-cp-authz-001-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "9e9bd8d6148c06011a507c4b0254a2cbe100d4792be5666770dc14af8ac9c31b",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approve": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p20-cp-authz-001-01_approval",
+        "planId": "p20-cp-authz-001-01_plan"
+      }
+    },
+    "approvalAsAgent": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p20-cp-authz-001-01_approval_x",
+        "planId": "p20-cp-authz-001-01_plan"
+      }
+    },
+    "approvalXGet": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p20-cp-authz-001-01_approval_x",
+      "body": null
+    },
+    "permitBefore": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p20-cp-authz-001-01_approval/permit",
+      "body": null
+    },
+    "permitAsAgent": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p20-cp-authz-001-01_approval/permit",
+      "body": {}
+    },
+    "permitAfter": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p20-cp-authz-001-01_approval/permit",
+      "body": null
+    },
+    "permitIssue": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p20-cp-authz-001-01_approval/permit",
+      "body": {}
+    },
+    "consume": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p20-cp-authz-001-01_request",
+        "permitId": "p_5ba4039c5f3c50f1021fb461b73bbbe9c2df2c88939134ddb292d544022fc878",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p20-cp-authz-001-01_task",
+          "grantId": "p20-cp-authz-001-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "9e9bd8d6148c06011a507c4b0254a2cbe100d4792be5666770dc14af8ac9c31b",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "confirmAsAgent": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3102/api/v1/orders/o_023ae6a28cbc641a59400775bee79e3aab3d937e3e5dd72fd599155c558f1a09/confirm",
+      "body": {}
+    },
+    "orderAfter": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/orders/o_023ae6a28cbc641a59400775bee79e3aab3d937e3e5dd72fd599155c558f1a09",
+      "body": null
+    }
+  }
+}
