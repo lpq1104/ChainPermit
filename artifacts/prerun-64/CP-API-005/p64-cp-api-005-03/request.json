@@ -1,0 +1,144 @@
+{
+  "caseId": "CP-API-005",
+  "prefix": "p64-cp-api-005-03",
+  "ids": {
+    "taskId": "p64-cp-api-005-03_task",
+    "grantId": "p64-cp-api-005-03_grant",
+    "permitId": "p_771bb2cf230410c6e672a2fdb31b5d86a951b6eeebade551625fd1e17caefc17",
+    "requestId": "p64-cp-api-005-03_request",
+    "operationId": "op_3f3fd13c_e1b9_44a5_8434_5d491de4ef29"
+  },
+  "requests": {
+    "taskCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p64-cp-api-005-03_task",
+        "grantId": "p64-cp-api-005-03_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p64-cp-api-005-03_grant",
+        "taskId": "p64-cp-api-005-03_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p64-cp-api-005-03_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p64-cp-api-005-03_task",
+          "grantId": "p64-cp-api-005-03_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "55931c58e436f531ab7e3c72e76cbb7b6adf25454ee085e29d6d173f9ede272e",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approve": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p64-cp-api-005-03_approval",
+        "planId": "p64-cp-api-005-03_plan"
+      }
+    },
+    "permitIssue": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p64-cp-api-005-03_approval/permit",
+      "body": {}
+    },
+    "consumeDuringOrdererOutage": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p64-cp-api-005-03_request",
+        "permitId": "p_771bb2cf230410c6e672a2fdb31b5d86a951b6eeebade551625fd1e17caefc17",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p64-cp-api-005-03_task",
+          "grantId": "p64-cp-api-005-03_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "55931c58e436f531ab7e3c72e76cbb7b6adf25454ee085e29d6d173f9ede272e",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "byRequestDuringOrdererOutage": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/executions/by-request/p64-cp-api-005-03_request",
+      "body": null
+    },
+    "consumeRetrySameRequest1": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p64-cp-api-005-03_request",
+        "permitId": "p_771bb2cf230410c6e672a2fdb31b5d86a951b6eeebade551625fd1e17caefc17",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p64-cp-api-005-03_task",
+          "grantId": "p64-cp-api-005-03_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "55931c58e436f531ab7e3c72e76cbb7b6adf25454ee085e29d6d173f9ede272e",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    }
+  }
+}

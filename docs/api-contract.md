@@ -66,7 +66,7 @@ mock响应必须附meta:{mode:"mock"}，不得伪造VALID；real可附meta:{mode
 
 所有链上写在发送前持久化Operation，拿到txId立即保存，默认等待提交10秒（COMMIT_WAIT_MS可覆盖）。只有Gateway确认VALID才返回有效写入；确定INVALID返回409/COMMIT_INVALID；结果未知202；确定未发送的依赖故障503。Operation按真实发起身份隔离，令牌轮换不影响恢复。
 
-同身份、动作、业务幂等键先比较原始输入，不同报冲突；相同且仍待查返回同operationId的202。原操作已确定INVALID后，重读业务状态，才允许相同业务参数创建新操作尝试；保留旧Operation。UNKNOWN不得自动重新发送。幂等键：创建对象ID；发证approvalId；撤销目标ID+动作；消费真实agent+requestId；确认orderId。接口动作须作为命名空间，不能混用键。
+同身份、动作、业务幂等键先比较原始输入，不同报冲突；相同且仍待查返回同operationId的202。原操作已确定INVALID后，重读业务状态，才允许相同业务参数创建新操作尝试；保留旧Operation。UNKNOWN不得自动重新发送业务请求、重新背书或生成新txId。采购恢复的唯一例外：广播前已原子保存原txId及完整已签名交易原文时，先查询原交易状态；仅在原交易状态未定（NOT_VALIDATED、查询等待超时或NOT_FOUND）时，可重播完全相同的已签名原交易。状态查询服务不可用时继续等待，不以超时或404推断未提交。重播不得更换签名身份、通道、业务参数、requestId或txId；确认VALID/INVALID后停止重播，业务有效性仍以真实提交状态为准。旧记录缺少原交易原文时保留UNKNOWN并人工核对，不重建交易。幂等键：创建对象ID；发证approvalId；撤销目标ID+动作；消费真实agent+requestId；确认orderId。接口动作须作为命名空间，不能混用键。
 
 恢复先查Operation，再查原业务对象；消费优先GET /executions/by-request/:requestId。单次peer查询404不能证明提交失败，不得换requestId购买。链上已成功而本地关联更新失败必须由恢复任务补齐。原成功消费在后续撤销后仍可重放既有结果。
 

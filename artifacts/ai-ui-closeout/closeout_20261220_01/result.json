@@ -1,0 +1,104 @@
+{
+  "prefix": "closeout_20261220_01",
+  "formal": false,
+  "mode": "real",
+  "startedAt": "2026-12-20T14:52:06.521Z",
+  "checks": [
+    {
+      "name": "real health 3101",
+      "passed": true
+    },
+    {
+      "name": "real health 3102",
+      "passed": true
+    },
+    {
+      "name": "real health 3103",
+      "passed": true
+    },
+    {
+      "name": "real health 3104",
+      "passed": true
+    },
+    {
+      "name": "real browser mode",
+      "passed": true
+    },
+    {
+      "name": "click 创建 Task",
+      "passed": true
+    },
+    {
+      "name": "click 创建 Grant",
+      "passed": true
+    },
+    {
+      "name": "click 启动 Run",
+      "passed": true
+    }
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "port": 3101,
+      "path": "/api/v1/tasks"
+    },
+    {
+      "method": "OPTIONS",
+      "port": 3101,
+      "path": "/api/v1/tasks"
+    },
+    {
+      "method": "OPTIONS",
+      "port": 3101,
+      "path": "/api/v1/grants"
+    },
+    {
+      "method": "POST",
+      "port": 3101,
+      "path": "/api/v1/grants"
+    },
+    {
+      "method": "POST",
+      "port": 3104,
+      "path": "/api/v1/runs"
+    },
+    {
+      "method": "OPTIONS",
+      "port": 3104,
+      "path": "/api/v1/runs"
+    }
+  ],
+  "responses": [
+    {
+      "port": 3101,
+      "path": "/api/v1/tasks",
+      "status": 204
+    },
+    {
+      "port": 3101,
+      "path": "/api/v1/tasks",
+      "status": 200
+    },
+    {
+      "port": 3101,
+      "path": "/api/v1/grants",
+      "status": 204
+    },
+    {
+      "port": 3101,
+      "path": "/api/v1/grants",
+      "status": 200
+    },
+    {
+      "port": 3104,
+      "path": "/api/v1/runs",
+      "status": 204
+    }
+  ],
+  "exceptions": [],
+  "passed": false,
+  "failure": "等待超时：等待审批（最后结果：false）",
+  "pageText": "链证 ChainPermit 操作台\n采购主管\n供应商\n审计\nreal 模式\n浏览器会话：主管 / 供应商 / 审计令牌仅本地配置\n采购主管 · Task / Grant / AI Run / Plan / 审批发证 / 订单\n\n创建或查询 Task，绑定 Grant，启动或恢复 AI Run，查看方案，人工审批后显式发证，再查询执行与订单。刷新只按保存的原 ID 与待查 Operation 做 GET 恢复；审批与发证相互独立。\n\n1. 创建 / 查询 Task\n默认值来自共享 fixture\ntaskId（必填）\ngrantId（必填）\nproductId（必填）\nquantity（件，≥1）\nbudgetLimit（分，≥1）\nmaxDeliveryDays（天）\nminWarrantyMonths（月）\npreference（固定）\nrequirementText（1—4000 字符）\n创建 Task\n按 taskId 查询已有任务\n\n金额单位为分，当前预算上限 2000.00 元（200000 分）。创建或查询成功后，taskId 自动带入下方 Run 表单；同 taskId 不同输入会返回 IDEMPOTENCY_CONFLICT。\n\n任务信息\nschemaVersion 1\ntaskId\ncloseout_20261220_01_task\ngrantId\ncloseout_20261220_01_grant\nproductId\nkeyboard\nquantity\n10 件\nbudgetLimit\n2000.00 元（200000 分）\nmaxDeliveryDays\n3 天\nminWarrantyMonths\n24 个月\npreference\nFASTEST_DELIVERY\ncreatedAt\n2026-12-20T14:52:10.275Z\n\n需求：采购十个键盘，总价不超过两千元，三天内到货，至少两年保修；优先更快到货。\n\n2. 创建 / 查询 Grant\ntaskId（沿用当前 Task）\ngrantId（沿用当前 Task）\nbudgetLimit（沿用当前 Task，分）\nagentIdentity（canonicalIdentity 本地配置）\nallowedSuppliers（逗号分隔，1—20 个）\nallowedActions / policyVersion（固定）\n创建 Grant\n按 grantId 查询（只读 GET）\n查询 Grant\n\nGrant 的 grantId 与预算沿用当前 Task；agentIdentity 只取本地 canonicalIdentity 配置，不从 alias 推导，浏览器不持有 agent 令牌。待查写操作期间会拦截重复创建。\n\nGrant 信息\nActive\ngrantId\ncloseout_20261220_01_grant\ntaskId\ncloseout_20261220_01_task\nagentIdentity\nx509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com\nallowedSuppliers\nsupplier_01\nallowedActions\nCREATE_ORDER\nbudgetLimit\n2000.00 元（200000 分）\nbudgetUsed\n0.00 元（0 分）\npolicyVersion\nv1\nprincipalId\nx509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com\ncreateTxId\nc82dcbf7c243a7357fa0462c9af3afab939693e7a401721f3f7955b0e133876b\n业务状态 Active\n交易状态\nVALID\ntxId\nc82dcbf7c243a7357fa0462c9af3afab939693e7a401721f3f7955b0e133876b\nvalidationCode\nVALID\n撤销 Grant\n仅当前已加载的 Active Grant 可撤销；撤销不退预算、不取消订单\n撤销 Grant\n3. 启动 / 恢复 Run\ntaskId（必填）\nrunId（留空自动生成）\n按保存的 ID 恢复\n按原参数重试\n\n已保存（启动尝试，未确认）：runId=closeout_20261220_01_run，taskId=closeout_20261220_01_task。最近 Task：closeout_20261220_01_task。最近 Grant：closeout_20261220_01_grant。清除保存的 ID结果待查时保留原编号，确认后再清除\n\nNETWORK_ERROR（HTTP 0）：无法连接 AI 服务，请检查 BASE_URL 与服务状态\n可稍后按原 ID 重试，不产生新编号。\n\nGrant 结果已确认，可继续查询或进入审批流程。\n\n4. 查看 Plan（方案）\nplanId（必填）\n查询方案\n\nRun 进入 WaitingApproval 并返回 planId 后可点上方按钮查看；也支持手工输入已知 planId。\n\n尚未查询方案。方案状态、选中报价与金额会显示在这里。\n\n5. 人工审批与显式发证\n审批与发证是两个独立动作：审批成功不会自动发证\n\n请先在“查看 Plan”加载方案，再提交人工审批；审批只使用服务端存储的方案快照。\n\napprovalId（必填，可自动生成）\n提交审批\n查询审批\n\n尚未加载审批结果。提交或查询 Approval 后显示审批业务状态与交易状态。\n\n显式发证使用上方已加载的 approvalId：（请先加载审批）\n显式发证\n查询凭证（只读 GET）\n\n尚未发证。审批成功后仍需主管单独点击“显式发证”；GET 查询不会隐式发证。\n\n6. 查询执行与订单\n消费由 agent 服务完成；主管只做只读 GET\nexecutionId（Run 有 executionId 时自动带入）\n查询执行\n\n主管使用本人会话调用 GET /executions/:executionId 取得关联 orderId；再按 orderId 查询订单。\n\n尚未查询执行。发证后刷新 Run，若 Run 返回 executionId 会自动带入并查询执行。\n\norderId（由执行结果带入，也可手工输入）\n查询订单\n\n尚未查询订单。执行结果返回 orderId 后点击“查询订单”。\n\nChainPermit 课程项目 · 前端操作台 · 接口契约 docs/api-contract.md",
+  "finishedAt": "2026-12-20T14:53:42.978Z"
+}

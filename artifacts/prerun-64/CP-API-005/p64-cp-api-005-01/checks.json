@@ -1,0 +1,67 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"3b907da7b59be4f44ba8be2a8032d14ef750de0d9b89e2cdcf1daa9ee74f545d\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"68716b0358000d71a971e50b7aad8aa37fcbe08fe7162804f5d3fd42433479d8\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"5dcf078211ee39099014a869483d911222931a33ad6886ef742fc0f45234958f\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_b6811a5d…"
+  },
+  {
+    "name": "orderer 单次停机 ≤20 秒",
+    "ok": true,
+    "detail": "downMs=781 limitMs=20000"
+  },
+  {
+    "name": "停机期间 POST /executions 未返回 200",
+    "ok": true,
+    "detail": "status=202 code=COMMIT_TIMEOUT ms=224"
+  },
+  {
+    "name": "POST /executions 返回 202 COMMIT_TIMEOUT",
+    "ok": true,
+    "detail": "status=202 code=COMMIT_TIMEOUT ms=224"
+  },
+  {
+    "name": "消费响应未声明 VALID、未返回执行/订单",
+    "ok": true,
+    "detail": "transaction={\"status\":\"UNKNOWN\",\"txId\":\"8b73056533eb3d3610ebab3c07d3d6d7f6dfc515cdd8da5ff900c451a9e5f47e\"} data=null"
+  },
+  {
+    "name": "停机期间按 requestId 查不到订单",
+    "ok": true,
+    "detail": "http=404 code=NOT_FOUND orderId=null"
+  },
+  {
+    "name": "202 给出 recovery.operationId，且 requestId 与本次一致",
+    "ok": true,
+    "detail": "operationId=op_00d59a15_cde1_4be6_a0d3_b85844081f65 recoveryRequestId=p64-cp-api-005-01_request"
+  },
+  {
+    "name": "重试未新建 Operation（沿用原 operationId）",
+    "ok": false,
+    "detail": "attempts=[{\"attempt\":1,\"status\":200,\"code\":null}] retry=200 operationId=null 原=op_00d59a15_cde1_4be6_a0d3_b85844081f65"
+  }
+]

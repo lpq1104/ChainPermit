@@ -48,6 +48,7 @@ export interface RecoveryRecord {
   protocol: number;
   syncPending: boolean;
   notSubmitted: boolean;
+  preparedTransaction?: Uint8Array | undefined;
 }
 export const retryableValidationCodes = new Set([
   "MVCC_READ_CONFLICT",
@@ -255,16 +256,26 @@ export class OperationRepository {
     operationId: string,
     ownerIdentity: string,
     txId: string,
+    preparedTransaction?: Uint8Array,
   ): void {
     if (!txId.trim())
       throw new AppError("INVALID_ARGUMENT", "Missing transaction ID.");
     const result = this.db
       .prepare(
-        `UPDATE operations SET tx_id=?,updated_at=?
+        `UPDATE operations SET tx_id=?,prepared_transaction=COALESCE(prepared_transaction,?),updated_at=?
       WHERE operation_id=? AND owner_identity=? AND status IN ('PENDING','UNKNOWN')
-      AND (tx_id IS NULL OR tx_id=?)`,
+      AND (tx_id IS NULL OR tx_id=?)
+      AND (prepared_transaction IS NULL OR prepared_transaction IS ?)`,
       )
-      .run(txId, new Date().toISOString(), operationId, ownerIdentity, txId);
+      .run(
+        txId,
+        preparedTransaction ?? null,
+        new Date().toISOString(),
+        operationId,
+        ownerIdentity,
+        txId,
+        preparedTransaction ?? null,
+      );
     if (!result.changes)
       throw new AppError(
         "INVALID_STATE",
@@ -415,6 +426,10 @@ export class OperationRepository {
       protocol: Number(row.submission_protocol),
       syncPending: row.sync_pending === 1,
       notSubmitted: row.not_submitted === 1,
+      preparedTransaction:
+        row.prepared_transaction instanceof Uint8Array
+          ? row.prepared_transaction
+          : undefined,
     };
   }
   recoveryBatch(limit: number): RecoveryRecord[] {

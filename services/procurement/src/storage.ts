@@ -101,6 +101,13 @@ const migrations = [
     CREATE TRIGGER evidence_files_immutable BEFORE UPDATE ON evidence_files
       BEGIN SELECT RAISE(ABORT,'Evidence bytes and metadata are immutable'); END;`,
   },
+  {
+    version: 6,
+    sql: `ALTER TABLE operations ADD COLUMN prepared_transaction BLOB;
+      CREATE TRIGGER operations_prepared_immutable BEFORE UPDATE OF prepared_transaction ON operations
+        WHEN OLD.prepared_transaction IS NOT NULL AND NEW.prepared_transaction IS NOT OLD.prepared_transaction
+        BEGIN SELECT RAISE(ABORT,'Prepared transaction is immutable'); END;`,
+  },
 ];
 
 export function openStorage(path: string): DatabaseSync {

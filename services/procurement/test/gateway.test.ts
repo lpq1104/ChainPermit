@@ -1,3 +1,4 @@
+import { gateway as protocol } from "@hyperledger/fabric-protos";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createLedgerBoundary } from "../src/ledger.js";
@@ -161,4 +162,64 @@ test("HTTP health checks the configured Gateway and returns DOWN on subsequent p
   assert.equal(response.statusCode, 503);
   assert.equal(response.json().data.dependencies.fabric.status, "DOWN");
   assert.ok(!response.body.includes("private-query-failure"));
+});
+
+test("AC-08 rebroadcasts identical signed bytes and rejects wrong signer, ID and damaged envelope", async (t) => {
+  const f = await gatewayFixture(t);
+  let ledger = createLedgerBoundary(f.config);
+  t.after(() => {
+    ledger.close();
+    f.cleanup();
+  });
+  const principal = { ...f.sessions[0]!, role: "supervisor" as const };
+  const agent = { ...f.sessions[1]!, role: "agent" as const };
+  let bytes: Uint8Array | undefined;
+  f.state.requireAccepted = true;
+  f.state.fail = "before-submit";
+  const first = await ledger.supervisor.submit(
+    principal,
+    "CreateGrant",
+    { grantId: "ac08" },
+    {
+      beforeBroadcast(_txId, prepared) {
+        bytes = prepared;
+      },
+    },
+  );
+  assert.equal(first.status, "UNKNOWN");
+  assert.ok(bytes);
+  ledger.close();
+  ledger = createLedgerBoundary(f.config);
+  await assert.rejects(ledger.agent.resume!(agent, first.txId!, bytes), {
+    code: "IDENTITY_MISMATCH",
+  });
+  await assert.rejects(
+    ledger.supervisor.resume!(principal, "a".repeat(64), bytes),
+    { code: "IDENTITY_MISMATCH" },
+  );
+  const damaged = protocol.PreparedTransaction.deserializeBinary(bytes);
+  damaged.getEnvelope()!.setSignature(new Uint8Array(64));
+  await assert.rejects(
+    ledger.supervisor.resume!(
+      principal,
+      first.txId!,
+      damaged.serializeBinary(),
+    ),
+    { code: "INVALID_STATE" },
+  );
+  const calls = f.state.calls.length;
+  f.state.fail = "";
+  const restored = await ledger.supervisor.resume!(
+    principal,
+    first.txId!,
+    bytes,
+  );
+  assert.equal(restored.status, "VALID");
+  assert.deepEqual(f.state.submits, [first.txId, first.txId]);
+  assert.deepEqual(f.state.envelopes[0], f.state.envelopes[1]);
+  assert.equal(f.state.calls.length, calls); // No proposal or new endorsement.
+  assert.equal(
+    (await ledger.supervisor.checkCommit(principal, first.txId!)).status,
+    "VALID",
+  );
 });

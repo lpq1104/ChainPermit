@@ -7,7 +7,7 @@ import {
 } from "../operations.js";
 import { Transactions } from "./transactions.js";
 
-// A read-only coordinator: it never calls submit, allocates request IDs or retries writes.
+// Only the stored signed transaction may be rebroadcast; never re-endorse or allocate IDs.
 export class RecoveryCoordinator {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private stopped = false;
@@ -110,7 +110,7 @@ export class RecoveryCoordinator {
           ownerIdentity,
           false,
           current.txId
-            ? "Original transaction remains pending; automatic resubmission is disabled."
+            ? "Original transaction remains pending; only its stored signed envelope may be rebroadcast."
             : "No original transaction ID; retain the request for operator reconciliation.",
         );
         return;

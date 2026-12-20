@@ -100,7 +100,10 @@ const completionSchema = z.object({
   id: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
   model: z.string().regex(/^[A-Za-z0-9_.:/-]{1,128}$/),
   choices: z.tuple([z.object({
-    finish_reason: z.literal('tool_calls'),
+    // Some OpenAI-compatible gateways use stop for a complete tool call.
+    // The exact one-tool tuple and strict arguments below remain mandatory;
+    // length/content_filter and plain text responses are still rejected.
+    finish_reason: z.enum(['tool_calls', 'stop']),
     message: z.object({ tool_calls: z.tuple([z.object({ function: z.object({
       name: z.literal('SubmitPlan'), arguments: z.string(),
     }) })]) }),

@@ -22,10 +22,13 @@ export type AgentWrite = "ConsumePermitAndCreateOrder";
 export type CommitObservation =
   | { status: "VALID"; txId: string; validationCode: "VALID" }
   | { status: "INVALID"; txId: string; validationCode: string }
-  | { status: "UNKNOWN"; txId: string };
+  | { status: "UNKNOWN"; txId: string; rebroadcast?: boolean };
 export interface SubmitHooks {
   // Must durably bind this txId to the existing Operation before broadcast.
-  beforeBroadcast(txId: string): void | Promise<void>;
+  beforeBroadcast(
+    txId: string,
+    preparedTransaction?: Uint8Array,
+  ): void | Promise<void>;
 }
 
 export type CommitResult =
@@ -46,6 +49,11 @@ export interface LedgerPort<R extends Role> {
     payload: unknown,
     hooks: SubmitHooks,
   ): Promise<CommitResult>;
+  resume?(
+    identity: Principal & { role: R },
+    txId: string,
+    preparedTransaction: Uint8Array,
+  ): Promise<CommitObservation>;
   checkCommit(
     identity: Principal & { role: R },
     txId: string,
