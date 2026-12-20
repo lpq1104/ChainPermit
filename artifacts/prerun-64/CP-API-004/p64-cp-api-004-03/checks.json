@@ -1,0 +1,77 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"15abb6494d850e146e35fa0ccc935b4ce94413ea0a116f190caaaf6d8ad92d62\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "orderer 单次停机 ≤20 秒",
+    "ok": true,
+    "detail": "downMs=2384 limitMs=20000"
+  },
+  {
+    "name": "停机期间 POST /approvals 未返回 200",
+    "ok": true,
+    "detail": "status=202 code=COMMIT_TIMEOUT ms=74"
+  },
+  {
+    "name": "POST /approvals 返回 202 COMMIT_TIMEOUT",
+    "ok": true,
+    "detail": "status=202 code=COMMIT_TIMEOUT ms=74"
+  },
+  {
+    "name": "审批响应未声明 VALID、未返回审批报文",
+    "ok": true,
+    "detail": "transaction={\"status\":\"UNKNOWN\",\"txId\":\"02ebf0d0fa22808c1062d410cc050165bf4b8f915c3092481056650e50636826\"} data=null"
+  },
+  {
+    "name": "停机期间 plan 仍 PendingApproval（未提前 Approved）",
+    "ok": true,
+    "detail": "http=200 status=PendingApproval code=null"
+  },
+  {
+    "name": "停机期间 plan 未暴露未确认 permitId",
+    "ok": true,
+    "detail": "permitId=null"
+  },
+  {
+    "name": "停机期间审批回读未暴露未确认 permitId",
+    "ok": true,
+    "detail": "http=404 code=NOT_FOUND permitId=null"
+  },
+  {
+    "name": "202 给出 recovery.operationId",
+    "ok": true,
+    "detail": "operationId=op_15762a28_2ef7_4c50_b633_7dff7af40c75"
+  },
+  {
+    "name": "恢复后按原 operationId 可查（200 且 ID 相同）",
+    "ok": true,
+    "detail": "http=200 code=null operationId=op_15762a28_2ef7_4c50_b633_7dff7af40c75"
+  },
+  {
+    "name": "Operation 归属为审批动作与审批键",
+    "ok": true,
+    "detail": "resourceType=Approval resourceId=p64-cp-api-004-03_approval"
+  },
+  {
+    "name": "Operation VALID 后 plan 才变 Approved",
+    "ok": true,
+    "detail": "plan=Approved operation=VALID"
+  },
+  {
+    "name": "Operation 在 30s 内定案（VALID/INVALID）",
+    "ok": true,
+    "detail": "实际=VALID rows=[{\"afterMs\":2,\"http\":200,\"code\":null,\"status\":\"VALID\",\"resourceId\":\"p64-cp-api-004-03_approval\",\"txId\":\"02ebf0d0fa22808c1062d410cc050165bf4b8f915c3092481056650e50636826\"}]"
+  }
+]

@@ -2276,13 +2276,25 @@ async function caseApi005(r) {
     r.call(key, PROC, 'POST', '/api/v1/executions', r.actors.agent, body));
   const retry = retried.reply;
   const retryOperationId = retry.json?.operationId ?? retry.json?.recovery?.operationId ?? null;
-  r.check('重试未新建 Operation（沿用原 operationId）', retryOperationId === operationId,
+  // A3 permits a settled replay to omit operationId. Verify the original
+  // operation and originalTxId instead of requiring the pending envelope.
+  r.check('重试未返回不同 Operation', retryOperationId === operationId
+    || (retry.status === 200 && retry.json?.replayed === true && retryOperationId === null),
     `attempts=${brief(retried.rows, 300)} retry=${retry.status}${code(retry) ? `/${code(retry)}` : ''} operationId=${retryOperationId} 原=${operationId}`);
 
-  let finalTxId = retry.json?.transaction?.txId ?? null;
+  let finalTxId = retry.json?.transaction?.txId ?? retry.json?.originalTxId ?? null;
   let finalOperationStatus = null;
   if (retry.status === 200) {
     r.check('重试 200 且 replayed=true', retry.json?.replayed === true, `replayed=${retry.json?.replayed ?? null}`);
+    const original = await r.call('originalConsumeOperationAfterReplay', PROC, 'GET',
+      `/api/v1/operations/${operationId}`, r.actors.agent);
+    const op = original.json?.data;
+    r.check('原消费 Operation VALID，交易号与待查及重放完全一致',
+      original.status === 200 && op?.operationId === operationId && op?.status === 'VALID'
+        && op?.txId === during.consume.transaction?.txId && op?.txId === finalTxId
+        && op?.resourceType === 'Execution' && op?.resourceId === expectedExecutionId,
+      `operation=${brief(op, 500)} replayTxId=${finalTxId}`);
+    finalOperationStatus = op?.status ?? null;
     r.check('重试返回同一确定性 executionId/orderId',
       retry.json?.data?.execution?.executionId === expectedExecutionId
         && retry.json?.data?.order?.orderId === expectedOrderId

@@ -110,4 +110,4 @@ cd services/audit && npm run serve                           # 3103
 
 ### AC-08 本地修复进展（2026-12-20）
 
-采购现已保存已签名原交易并按原交易号恢复，完整本地测试59项通过；实现细节与历史记录兼容限制见 services/procurement/HANDOFF.md 的 AC-08 修复说明。当前状态为已修复、待真链复验，不能据此将上述失败批次改为通过。原 UNKNOWN 不得换号绕过；NOT_FOUND/超时不作为确定未提交的证据。
+采购现已保存已签名原交易并按原交易号恢复，完整本地测试59项通过；实现细节与历史记录兼容限制见 services/procurement/HANDOFF.md 的 AC-08 修复说明。2026-12-20 真链复验：prerun-64 审批3/3、prerun-65 消费3/3通过，原交易最终VALID；消费1单、预算190000分。本次新交易恢复场景 AC-08 已关闭，历史失败不改写，旧 UNKNOWN 缺原交易原文仍需人工核对。prerun-64 消费3轮为重放封套脚本误判，修正并加强原Operation/txId校验后以新批次复跑。详见[收尾核验](../../docs/closeout-20261220.md)。原 UNKNOWN 不得换号绕过；NOT_FOUND/超时不作为确定未提交的证据。

@@ -1,0 +1,67 @@
+{
+  "caseId": "CP-API-005",
+  "runId": "p65-cp-api-005-01",
+  "batchId": "prerun-65",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v22.13.1",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "42b9d947613310aeb5aae48705b2afb5d0c5fde14f9b9e73675b0827a6c1599b",
+  "businessIds": {
+    "taskId": "p65-cp-api-005-01_task",
+    "grantId": "p65-cp-api-005-01_grant",
+    "planId": "p65-cp-api-005-01_plan",
+    "approvalId": "p65-cp-api-005-01_approval",
+    "permitId": "p_f4d5746c371b1fecf98669d2bdbd203fce1afd033c97f4d2069754e4db0dfd9a",
+    "requestId": "p65-cp-api-005-01_request",
+    "executionId": "e_60e71ed55272d9b91d79f2c59bfb6e4e409c84a35d49ad295725ccffebf3ed77",
+    "orderId": "o_55bb7312e1dc604a8e20d3154d582c7adab7d4ca1f3fdbcb222a930f0b73bd8e",
+    "operationId": "op_0d108ccc_93cb_4a52_960a_25e29efb800a"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "a9bdc5e4fb42eb43c17ba71157ec88bf312bc1f04d87a68c82f68c11efc818c4"
+  },
+  "txIds": {
+    "approve": "bff448263d6b56d1c911cce5ca8a2da73e44eadbf35ad126916ae074aa7acbd0",
+    "issuePermit": "2edddee647c09e2d80149d317f9a385eab6c2c62b1d0d949c696807630141ffe",
+    "consume": "a9bdc5e4fb42eb43c17ba71157ec88bf312bc1f04d87a68c82f68c11efc818c4"
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 39518
+  },
+  "startedAt": "2026-12-20T14:39:20.990Z",
+  "finishedAt": "2026-12-20T14:40:00.508Z",
+  "passed": true,
+  "reason": "停 orderer.example.com（停机 524ms）后 POST /executions 得 202/COMMIT_TIMEOUT、by-request 404 无订单；恢复后原 requestId 重试 200 且 operationId 不变，最终 orderId=o_55bb73…、budgetUsed=190000",
+  "notes": "重试沿用原 requestId 与原参数，未新建操作；订单号/执行号与确定性派生一致，故不存在第二个有效订单。",
+  "evidenceDir": "artifacts\\prerun-65\\CP-API-005\\p65-cp-api-005-01",
+  "notApplicable": []
+}

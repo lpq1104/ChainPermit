@@ -1,0 +1,33 @@
+{
+  "at": "2026-12-20T15:07:29.042Z",
+  "formal": false,
+  "modelId": "DeepSeek-V4.1-Flash",
+  "httpStatus": 200,
+  "idType": "string",
+  "idMatchesSchema": true,
+  "modelType": "string",
+  "modelMatchesSchema": true,
+  "choiceCount": 1,
+  "usageTypes": {
+    "prompt": "number",
+    "completion": "number"
+  },
+  "choices": [
+    {
+      "finishReason": "stop",
+      "toolCount": 1,
+      "tools": [
+        {
+          "name": "SubmitPlan",
+          "argumentType": "string",
+          "argumentsJsonValid": true,
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "rationaleLength": 226
+        }
+      ]
+    }
+  ],
+  "accepted": false,
+  "error": "模型未返回受限的 SubmitPlan 调用"
+}
