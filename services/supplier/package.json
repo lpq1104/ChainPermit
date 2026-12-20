@@ -11,6 +11,7 @@
     "start": "node --env-file-if-exists=.env dist/src/main.js",
     "test": "npm run build && node --test dist/test/*.test.js",
     "test:procurement": "npm run build && node scripts/check-procurement.mjs",
+    "check:real": "node scripts/check-real.mjs",
     "check:profile": "npm run build && node scripts/check-profile.mjs"
   },
   "devDependencies": {
