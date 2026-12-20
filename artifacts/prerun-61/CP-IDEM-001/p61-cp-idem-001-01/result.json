@@ -1,0 +1,66 @@
+{
+  "caseId": "CP-IDEM-001",
+  "runId": "p61-cp-idem-001-01",
+  "batchId": "prerun-61",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "8b144776e38f8434d710c7903cff0a983817572804932f4d6cf1a964dde1b78b",
+  "businessIds": {
+    "taskId": "p61-cp-idem-001-01_task",
+    "grantId": "p61-cp-idem-001-01_grant",
+    "planId": "p61-cp-idem-001-01_plan",
+    "approvalId": "p61-cp-idem-001-01_approval",
+    "permitId": "p_ad73e2507d0fda6c33ba0af24c962e4e9030b98e568df8324045109c651b18ba",
+    "requestId": "p61-cp-idem-001-01_request",
+    "executionId": "e_877b3e6b8def282cf98a3e3112c9eb7bf60bb8eb0ea6bfc753767050b8f8cf3f",
+    "orderId": "o_8165cdc14b1ebe1aafe25f0e18edb4779c232ab4f160e54b9c8c10f34427b17b"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "669449771aa9e276d3f253ddda6ddbb3a07d27896825cb2d67a4bf9cf5eed028"
+  },
+  "txIds": {
+    "approve": "6418bd2461e68b56656167ec1fa0443c442350aee327742fa97b40dcc0725ea0",
+    "issuePermit": "d0682c4ba305fbc1b39bbc7f992cb359444d94c551bda8b8ca58d5e6578b3643",
+    "consume": "669449771aa9e276d3f253ddda6ddbb3a07d27896825cb2d67a4bf9cf5eed028"
+  },
+  "budgetUsed": 190000,
+  "orderCount": 1,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 8245
+  },
+  "startedAt": "2026-12-20T06:44:11.334Z",
+  "finishedAt": "2026-12-20T06:44:19.579Z",
+  "passed": true,
+  "reason": "合法消费 VALID；同 requestId 改 amount/supplierId 均 409 IDEMPOTENCY_CONFLICT；by-request 仅原 executionId，budgetUsed 仍 190000",
+  "notes": "本用例不确认供应商订单，supplierBusinessCount 记 0。",
+  "evidenceDir": "artifacts\\prerun-61\\CP-IDEM-001\\p61-cp-idem-001-01",
+  "notApplicable": []
+}

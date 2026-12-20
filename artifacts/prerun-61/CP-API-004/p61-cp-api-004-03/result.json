@@ -1,0 +1,62 @@
+{
+  "caseId": "CP-API-004",
+  "runId": "p61-cp-api-004-03",
+  "batchId": "prerun-61",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "8a3f4576b1497b4d49d8db91448cd3bb3a9d6d169073a2d899ed20e5713d3c7a",
+  "businessIds": {
+    "taskId": "p61-cp-api-004-03_task",
+    "grantId": "p61-cp-api-004-03_grant",
+    "approvalId": "p61-cp-api-004-03_approval",
+    "planId": "p61-cp-api-004-03_plan",
+    "operationId": "op_2387e5f0_adef_4154_865b_ff5929108e67"
+  },
+  "commit": {
+    "status": "UNKNOWN",
+    "local": false,
+    "txId": "68fdbf1322f934163c1bc794f26409ecb2ea317913d709a5b5caed081cab6893"
+  },
+  "txIds": {
+    "approve": "68fdbf1322f934163c1bc794f26409ecb2ea317913d709a5b5caed081cab6893"
+  },
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 102946
+  },
+  "startedAt": "2026-12-20T06:47:49.337Z",
+  "finishedAt": "2026-12-20T06:49:32.283Z",
+  "passed": false,
+  "undetermined": true,
+  "reason": "失败：审批结果未定案：op_2387e5f0_adef_4154_865b_ff5929108e67 在 30s 内仍为 UNKNOWN，plan 仍 PendingApproval",
+  "notes": "失败轮次保留产物；commit 只记录已实际观察到的交易，未观察到 VALID 且未定案时记 UNKNOWN 并标 undetermined。",
+  "evidenceDir": "artifacts\\prerun-61\\CP-API-004\\p61-cp-api-004-03",
+  "notApplicable": []
+}

@@ -1,0 +1,73 @@
+{
+  "taskCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "taskId": "p61-cp-api-003-01_task",
+        "grantId": "p61-cp-api-003-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-20T06:43:56.855Z"
+      }
+    }
+  },
+  "grantCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "schemaVersion": 1,
+        "grantId": "p61-cp-api-003-01_grant",
+        "taskId": "p61-cp-api-003-01_task",
+        "principalId": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "budgetUsed": 0,
+        "policyVersion": "v1",
+        "status": "Active",
+        "createTxId": "11af57c2454d789325951428b8f81ae7268e9c3f07797198ea9731f2f823101c"
+      },
+      "operationId": "op_ff5ea925_6fd8_4c53_a182_54afe4d15a26",
+      "transaction": {
+        "txId": "11af57c2454d789325951428b8f81ae7268e9c3f07797198ea9731f2f823101c",
+        "status": "VALID",
+        "validationCode": "VALID"
+      }
+    }
+  },
+  "planBadQuote": {
+    "status": 404,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Quote version not found.",
+        "retryable": false
+      }
+    }
+  },
+  "planGet": {
+    "status": 404,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Plan not found.",
+        "retryable": false
+      }
+    }
+  }
+}

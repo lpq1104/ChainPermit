@@ -1,0 +1,316 @@
+{
+  "taskCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "taskId": "p62-cp-api-005-03_task",
+        "grantId": "p62-cp-api-005-03_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-20T07:05:37.567Z"
+      }
+    }
+  },
+  "grantCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "schemaVersion": 1,
+        "grantId": "p62-cp-api-005-03_grant",
+        "taskId": "p62-cp-api-005-03_task",
+        "principalId": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "budgetUsed": 0,
+        "policyVersion": "v1",
+        "status": "Active",
+        "createTxId": "dfe3d70dc38f6175232964aefe2672a37465206689007bb91baf3b07fef0ebc0"
+      },
+      "operationId": "op_056292e7_911b_4e17_bbdb_78f8993cf0c9",
+      "transaction": {
+        "txId": "dfe3d70dc38f6175232964aefe2672a37465206689007bb91baf3b07fef0ebc0",
+        "status": "VALID",
+        "validationCode": "VALID"
+      }
+    }
+  },
+  "planCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "planId": "p62-cp-api-005-03_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p62-cp-api-005-03_task",
+          "grantId": "p62-cp-api-005-03_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "385a8440d1f2a552a1ec0dc59e108a4031d791da73795bbd324f720eaaa37e34",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ],
+        "schemaVersion": 1,
+        "status": "PendingApproval",
+        "createdAt": "2026-12-20T07:05:39.600Z"
+      }
+    }
+  },
+  "approve": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "schemaVersion": 1,
+        "createTxId": "3f07e914c0d439059bed230342446b97ae98677f6e666eb63df63ffdc4454884",
+        "approvalId": "p62-cp-api-005-03_approval",
+        "grantId": "p62-cp-api-005-03_grant",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p62-cp-api-005-03_task",
+          "grantId": "p62-cp-api-005-03_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "385a8440d1f2a552a1ec0dc59e108a4031d791da73795bbd324f720eaaa37e34",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "approverIdentity": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "permitId": "",
+        "status": "Approved"
+      },
+      "operationId": "op_81f03d14_35d1_4aee_ba38_9a3a097a2d1f",
+      "transaction": {
+        "txId": "3f07e914c0d439059bed230342446b97ae98677f6e666eb63df63ffdc4454884",
+        "status": "VALID",
+        "validationCode": "VALID"
+      }
+    }
+  },
+  "permitIssue": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "schemaVersion": 1,
+        "createTxId": "f9ca03a8e3e221270607399d88daf768b9ca39fe7293c10eadb998f40e6c0027",
+        "permitId": "p_77610447460e7bf53daaa471276308335b6f15b0b6665c99a8c1911b72682c93",
+        "approvalId": "p62-cp-api-005-03_approval",
+        "grantId": "p62-cp-api-005-03_grant",
+        "planHash": "385a8440d1f2a552a1ec0dc59e108a4031d791da73795bbd324f720eaaa37e34",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "executionId": "",
+        "status": "Active"
+      },
+      "operationId": "op_9e8ec519_7fcb_4f63_990a_eca0e9bba3fd",
+      "transaction": {
+        "txId": "f9ca03a8e3e221270607399d88daf768b9ca39fe7293c10eadb998f40e6c0027",
+        "status": "VALID",
+        "validationCode": "VALID"
+      }
+    }
+  },
+  "consumeDuringOrdererOutage": {
+    "status": 202,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "COMMIT_TIMEOUT",
+        "message": "Original transaction is pending; do not create a new request.",
+        "retryable": true
+      },
+      "transaction": {
+        "status": "UNKNOWN",
+        "txId": "d9b9c36bdf0f427ec4ea530bb90ce7ce2521868caa113671e81d944355aee7c0"
+      },
+      "recovery": {
+        "operationId": "op_5e15cd3c_3194_4938_939e_68f27f5731a6",
+        "requestId": "p62-cp-api-005-03_request"
+      }
+    }
+  },
+  "byRequestDuringOrdererOutage": {
+    "status": 404,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Ledger rejected the request.",
+        "retryable": false
+      }
+    }
+  },
+  "consumeRetrySameRequest1": {
+    "status": 202,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "COMMIT_TIMEOUT",
+        "message": "Original transaction is pending; do not create a new request.",
+        "retryable": true
+      },
+      "transaction": {
+        "status": "UNKNOWN",
+        "txId": "d9b9c36bdf0f427ec4ea530bb90ce7ce2521868caa113671e81d944355aee7c0"
+      },
+      "recovery": {
+        "operationId": "op_5e15cd3c_3194_4938_939e_68f27f5731a6",
+        "requestId": "p62-cp-api-005-03_request"
+      }
+    }
+  },
+  "consumeOperationPoll_1": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "operationId": "op_5e15cd3c_3194_4938_939e_68f27f5731a6",
+        "status": "UNKNOWN",
+        "createdAt": "2026-12-20T07:05:44.488Z",
+        "updatedAt": "2026-12-20T07:05:44.505Z",
+        "txId": "d9b9c36bdf0f427ec4ea530bb90ce7ce2521868caa113671e81d944355aee7c0",
+        "resourceType": "Execution",
+        "resourceId": "e_7beff5d630e9da9125324325661011549e54665dcffa92cc4eef1154e34e855e",
+        "requestId": "p62-cp-api-005-03_request",
+        "error": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Original transaction remains pending; automatic resubmission is disabled.",
+          "retryable": true
+        }
+      }
+    }
+  },
+  "consumeOperationPoll_2": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "operationId": "op_5e15cd3c_3194_4938_939e_68f27f5731a6",
+        "status": "UNKNOWN",
+        "createdAt": "2026-12-20T07:05:44.488Z",
+        "updatedAt": "2026-12-20T07:05:44.505Z",
+        "txId": "d9b9c36bdf0f427ec4ea530bb90ce7ce2521868caa113671e81d944355aee7c0",
+        "resourceType": "Execution",
+        "resourceId": "e_7beff5d630e9da9125324325661011549e54665dcffa92cc4eef1154e34e855e",
+        "requestId": "p62-cp-api-005-03_request",
+        "error": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Original transaction remains pending; automatic resubmission is disabled.",
+          "retryable": true
+        }
+      }
+    }
+  },
+  "consumeOperationPoll_3": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "operationId": "op_5e15cd3c_3194_4938_939e_68f27f5731a6",
+        "status": "UNKNOWN",
+        "createdAt": "2026-12-20T07:05:44.488Z",
+        "updatedAt": "2026-12-20T07:05:44.505Z",
+        "txId": "d9b9c36bdf0f427ec4ea530bb90ce7ce2521868caa113671e81d944355aee7c0",
+        "resourceType": "Execution",
+        "resourceId": "e_7beff5d630e9da9125324325661011549e54665dcffa92cc4eef1154e34e855e",
+        "requestId": "p62-cp-api-005-03_request",
+        "error": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Original transaction remains pending; automatic resubmission is disabled.",
+          "retryable": true
+        }
+      }
+    }
+  },
+  "byRequestAfterRecovery": {
+    "status": 404,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Ledger rejected the request.",
+        "retryable": false
+      }
+    }
+  },
+  "grantAfterConsumeUnknown": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "schemaVersion": 1,
+        "grantId": "p62-cp-api-005-03_grant",
+        "taskId": "p62-cp-api-005-03_task",
+        "principalId": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "budgetUsed": 0,
+        "policyVersion": "v1",
+        "status": "Active",
+        "createTxId": "dfe3d70dc38f6175232964aefe2672a37465206689007bb91baf3b07fef0ebc0"
+      }
+    }
+  },
+  "permitAfterConsumeUnknown": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "schemaVersion": 1,
+        "createTxId": "f9ca03a8e3e221270607399d88daf768b9ca39fe7293c10eadb998f40e6c0027",
+        "permitId": "p_77610447460e7bf53daaa471276308335b6f15b0b6665c99a8c1911b72682c93",
+        "approvalId": "p62-cp-api-005-03_approval",
+        "grantId": "p62-cp-api-005-03_grant",
+        "planHash": "385a8440d1f2a552a1ec0dc59e108a4031d791da73795bbd324f720eaaa37e34",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "executionId": "",
+        "status": "Active"
+      }
+    }
+  }
+}

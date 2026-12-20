@@ -84,7 +84,20 @@
 
 剩余：`CP-API-004/005`（待 AC-08 修复后复验）、AI 四组（等 6号 real 配置）。
 
-### 3.1 覆盖盘点（29 条用例，2026-12-19）
+### 3.1 新基线复跑（2026-12-20，`b642d55`）
+
+1号 重写采购基线后，在真实三服务 + 链码 1.1/seq1 上复跑 32 轮：
+
+| 批次 | 内容 | 结果 |
+|---|---|---|
+| `prerun-60` | 八步闭环 1 轮 | PASS（30 断言，consume `1a4c99f5`） |
+| `prerun-61` | api/authz/tamper/idem/permit/health | 8 项 PASS；API-004/005 各 3 轮 FAIL；HEALTH 因 AI 未启动 `fetch failed` |
+| `prerun-62` | permit/api 复跑 | PERMIT 3/3 PASS；API-004/005 各 3 轮 FAIL，文案与 `prerun-50` 逐字一致 |
+| `prerun-63` | health 补跑（启动 AI mock） | PASS |
+
+**结论**：无功能回归，闭环仍成立；**AC-08 未修复**——12/12 首答与重试均为 202 `COMMIT_TIMEOUT`，0 次 503；`not_submitted` 只覆盖 `tx_id IS NULL`，本场景 txId 在广播前已分配，故永不置位。
+
+### 3.2 覆盖盘点（29 条用例，2026-12-20）
 
 | 类别 | 数量 | 用例 |
 |---|---|---|
@@ -109,7 +122,7 @@
 | 5 | **供应商正式样本依赖 real OrgS** | mock 下 orders/confirm/evidence/operations 按设计 503（AC-04）；正式 32 轮供应商相关用例必须在 real 下跑 | 5号 | 提供 real 启动命令清单与健康判据（现有 `verification.md` 是记录，不是启动说明） |
 | 6 | **并发用例缺服务端口径确认** | `CP-CONC-001`（10 轮 × 10 请求）、`CP-BUDG-001`（10 轮 × 3 凭证）依赖“并发下预算事务与幂等”的确定行为 | 1号（采购）、4号（链码） | 书面确认并发下的预期返回（既有结果 / `PERMIT_CONSUMED` / `BUDGET_EXCEEDED`），我据此定判定 |
 | 7 | **正式期间不得重建网络** | 每轮新前缀、新业务ID，账本会持续积累；重建或清卷会切断证据链 | 2号 | 冰冻期声明：正式批次期间不重建网络、不清卷、不升级链码 |
-| 8 | **UNKNOWN 无法收敛（AC-08）** | 停 orderer 注入后 202 UNKNOWN 永久不回写：Plan 永久 `PendingApproval`、消费无 Execution/Order、`by-request` 永久 404（`prerun-50` 各 3 轮） | 1号 | 广播失败返回 503（确定未发送），或提供对账/重发入口；修后用 `prerun-5x` 复验 CP-API-004/005 |
+| 8 | **UNKNOWN 无法收敛（AC-08）** | 停 orderer 注入后 202 UNKNOWN 永久不回写：Plan 永久 `PendingApproval`、消费无 Execution/Order、`by-request` 永久 404（`prerun-50` 9 轮 + 新基线 `prerun-61/62` 12 轮，12/12 仍复现） | 1号 | 广播失败返回 503（确定未发送），或提供对账/重发入口；修后用 `prerun-6x` 复验 CP-API-004/005 |
 
 补充事实（环境侧，不属阻塞但影响复现）：
 

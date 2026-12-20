@@ -1,0 +1,423 @@
+{
+  "prefix": "p62-cp-api-004-03",
+  "caseId": "CP-API-004",
+  "at": "2026-12-20T07:02:14.722Z",
+  "failedAssertion": "审批结果未定案：op_cfe79886_b562_4468_b757_f0cff853bd7c 在 30s 内仍为 UNKNOWN，plan 仍 PendingApproval",
+  "detail": null,
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "requestId": null,
+  "ids": {
+    "taskId": "p62-cp-api-004-03_task",
+    "grantId": "p62-cp-api-004-03_grant",
+    "approvalId": "p62-cp-api-004-03_approval",
+    "planId": "p62-cp-api-004-03_plan",
+    "operationId": "op_cfe79886_b562_4468_b757_f0cff853bd7c"
+  },
+  "txIds": {
+    "approve": "4ae2359ea69c22ddb003ff2c8381266e2abfef8492d2d4000b60607c4e999046"
+  },
+  "operations": [
+    {
+      "at": "2026-12-20T07:00:33.814Z",
+      "action": "snapshot",
+      "label": "orderer-down-before-approve:before",
+      "containers": {
+        "dev-peer0.orgs.example.com-chainpermit_1.1-947535b96efff630342a7d1bcd1d1225612b7fd0fbdac07c0b96d3fabe70b014": "Up 21 minutes",
+        "dev-peer0.orgp.example.com-cpnetcheck_1.0-948ff6ca1531602316de60fbebb3d057befeab7fba95fde561fb224d330daadc": "Up 21 minutes",
+        "dev-peer0.orga.example.com-chainpermit_1.1-947535b96efff630342a7d1bcd1d1225612b7fd0fbdac07c0b96d3fabe70b014": "Up 21 minutes",
+        "dev-peer0.orgs.example.com-cpnetcheck_1.0-948ff6ca1531602316de60fbebb3d057befeab7fba95fde561fb224d330daadc": "Up 21 minutes",
+        "dev-peer0.orgp.example.com-chainpermit_1.1-947535b96efff630342a7d1bcd1d1225612b7fd0fbdac07c0b96d3fabe70b014": "Up 21 minutes",
+        "dev-peer0.orga.example.com-cpnetcheck_1.0-948ff6ca1531602316de60fbebb3d057befeab7fba95fde561fb224d330daadc": "Up 21 minutes",
+        "orderer.example.com": "Up About a minute",
+        "peer0.orga.example.com": "Up 21 minutes",
+        "peer0.orgs.example.com": "Up 21 minutes",
+        "peer0.orgp.example.com": "Up 21 minutes",
+        "docker-api-proxy": "Up 21 minutes",
+        "chainpermit-cli": "Up 21 minutes",
+        "ca.orgp.example.com": "Up 21 minutes",
+        "ca.orga.example.com": "Up 21 minutes",
+        "ca.orgs.example.com": "Up 21 minutes",
+        "ca.orderer.example.com": "Up 21 minutes"
+      },
+      "health": {
+        "procurement": {
+          "status": 200,
+          "code": null,
+          "mode": "real",
+          "dependencies": {
+            "database": {
+              "status": "UP"
+            },
+            "fabric": {
+              "status": "UP"
+            }
+          }
+        },
+        "supplier": {
+          "status": 200,
+          "code": null,
+          "mode": "real",
+          "dependencies": {
+            "sqlite": {
+              "status": "UP"
+            },
+            "orgS": {
+              "status": "UP"
+            }
+          }
+        },
+        "audit": {
+          "status": 200,
+          "code": null,
+          "mode": "real",
+          "dependencies": {
+            "fabric": {
+              "status": "UP"
+            }
+          }
+        },
+        "agent": {
+          "status": 0,
+          "code": "NETWORK_ERROR:TypeError",
+          "mode": null,
+          "dependencies": null
+        }
+      }
+    },
+    {
+      "at": "2026-12-20T07:00:33.906Z",
+      "action": "stop",
+      "target": "orderer.example.com",
+      "ms": 594,
+      "ok": true,
+      "detail": {
+        "container": "orderer.example.com"
+      }
+    },
+    {
+      "at": "2026-12-20T07:00:34.604Z",
+      "action": "snapshot",
+      "label": "orderer-down-before-approve:during",
+      "containers": {
+        "dev-peer0.orgs.example.com-chainpermit_1.1-947535b96efff630342a7d1bcd1d1225612b7fd0fbdac07c0b96d3fabe70b014": "Up 21 minutes",
+        "dev-peer0.orgp.example.com-cpnetcheck_1.0-948ff6ca1531602316de60fbebb3d057befeab7fba95fde561fb224d330daadc": "Up 21 minutes",
+        "dev-peer0.orga.example.com-chainpermit_1.1-947535b96efff630342a7d1bcd1d1225612b7fd0fbdac07c0b96d3fabe70b014": "Up 21 minutes",
+        "dev-peer0.orgs.example.com-cpnetcheck_1.0-948ff6ca1531602316de60fbebb3d057befeab7fba95fde561fb224d330daadc": "Up 21 minutes",
+        "dev-peer0.orgp.example.com-chainpermit_1.1-947535b96efff630342a7d1bcd1d1225612b7fd0fbdac07c0b96d3fabe70b014": "Up 21 minutes",
+        "dev-peer0.orga.example.com-cpnetcheck_1.0-948ff6ca1531602316de60fbebb3d057befeab7fba95fde561fb224d330daadc": "Up 21 minutes",
+        "peer0.orga.example.com": "Up 21 minutes",
+        "peer0.orgs.example.com": "Up 21 minutes",
+        "peer0.orgp.example.com": "Up 21 minutes",
+        "docker-api-proxy": "Up 21 minutes",
+        "chainpermit-cli": "Up 21 minutes",
+        "ca.orgp.example.com": "Up 21 minutes",
+        "ca.orga.example.com": "Up 21 minutes",
+        "ca.orgs.example.com": "Up 21 minutes",
+        "ca.orderer.example.com": "Up 21 minutes"
+      },
+      "health": {
+        "procurement": {
+          "status": 200,
+          "code": null,
+          "mode": "real",
+          "dependencies": {
+            "database": {
+              "status": "UP"
+            },
+            "fabric": {
+              "status": "UP"
+            }
+          }
+        },
+        "supplier": {
+          "status": 200,
+          "code": null,
+          "mode": "real",
+          "dependencies": {
+            "sqlite": {
+              "status": "UP"
+            },
+            "orgS": {
+              "status": "UP"
+            }
+          }
+        },
+        "audit": {
+          "status": 200,
+          "code": null,
+          "mode": "real",
+          "dependencies": {
+            "fabric": {
+              "status": "UP"
+            }
+          }
+        },
+        "agent": {
+          "status": 0,
+          "code": "NETWORK_ERROR:TypeError",
+          "mode": null,
+          "dependencies": null
+        }
+      }
+    },
+    {
+      "at": "2026-12-20T07:00:44.709Z",
+      "action": "start",
+      "target": "orderer.example.com",
+      "ms": 37133,
+      "ok": true,
+      "detail": {
+        "container": "orderer.example.com"
+      },
+      "gate": {
+        "container": {
+          "name": "orderer.example.com",
+          "status": "Up 36 seconds"
+        },
+        "settleMs": 36467,
+        "health": {
+          "status": 200,
+          "code": null,
+          "mode": "real",
+          "dependencies": {
+            "database": {
+              "status": "UP"
+            },
+            "fabric": {
+              "status": "UP"
+            }
+          }
+        },
+        "supplierHealth": {
+          "status": 200,
+          "code": null,
+          "mode": "real",
+          "dependencies": {
+            "sqlite": {
+              "status": "UP"
+            },
+            "orgS": {
+              "status": "UP"
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-20T07:01:21.945Z",
+      "action": "snapshot",
+      "label": "orderer-down-before-approve:after",
+      "containers": {
+        "dev-peer0.orgs.example.com-chainpermit_1.1-947535b96efff630342a7d1bcd1d1225612b7fd0fbdac07c0b96d3fabe70b014": "Up 22 minutes",
+        "dev-peer0.orgp.example.com-cpnetcheck_1.0-948ff6ca1531602316de60fbebb3d057befeab7fba95fde561fb224d330daadc": "Up 22 minutes",
+        "dev-peer0.orga.example.com-chainpermit_1.1-947535b96efff630342a7d1bcd1d1225612b7fd0fbdac07c0b96d3fabe70b014": "Up 22 minutes",
+        "dev-peer0.orgs.example.com-cpnetcheck_1.0-948ff6ca1531602316de60fbebb3d057befeab7fba95fde561fb224d330daadc": "Up 22 minutes",
+        "dev-peer0.orgp.example.com-chainpermit_1.1-947535b96efff630342a7d1bcd1d1225612b7fd0fbdac07c0b96d3fabe70b014": "Up 22 minutes",
+        "dev-peer0.orga.example.com-cpnetcheck_1.0-948ff6ca1531602316de60fbebb3d057befeab7fba95fde561fb224d330daadc": "Up 22 minutes",
+        "orderer.example.com": "Up 36 seconds",
+        "peer0.orga.example.com": "Up 22 minutes",
+        "peer0.orgs.example.com": "Up 22 minutes",
+        "peer0.orgp.example.com": "Up 22 minutes",
+        "docker-api-proxy": "Up 22 minutes",
+        "chainpermit-cli": "Up 22 minutes",
+        "ca.orgp.example.com": "Up 22 minutes",
+        "ca.orga.example.com": "Up 22 minutes",
+        "ca.orgs.example.com": "Up 22 minutes",
+        "ca.orderer.example.com": "Up 22 minutes"
+      },
+      "health": {
+        "procurement": {
+          "status": 200,
+          "code": null,
+          "mode": "real",
+          "dependencies": {
+            "database": {
+              "status": "UP"
+            },
+            "fabric": {
+              "status": "UP"
+            }
+          }
+        },
+        "supplier": {
+          "status": 200,
+          "code": null,
+          "mode": "real",
+          "dependencies": {
+            "sqlite": {
+              "status": "UP"
+            },
+            "orgS": {
+              "status": "UP"
+            }
+          }
+        },
+        "audit": {
+          "status": 200,
+          "code": null,
+          "mode": "real",
+          "dependencies": {
+            "fabric": {
+              "status": "UP"
+            }
+          }
+        },
+        "agent": {
+          "status": 0,
+          "code": "NETWORK_ERROR:TypeError",
+          "mode": null,
+          "dependencies": null
+        }
+      }
+    },
+    {
+      "at": "2026-12-20T07:01:21.945Z",
+      "action": "outage-summary",
+      "label": "orderer-down-before-approve",
+      "target": "orderer.example.com",
+      "recovered": true,
+      "outageMs": 48131,
+      "stop": {
+        "at": "2026-12-20T07:00:33.906Z",
+        "ms": 594,
+        "ok": true,
+        "detail": {
+          "container": "orderer.example.com"
+        }
+      },
+      "start": {
+        "at": "2026-12-20T07:00:44.709Z",
+        "ms": 37133,
+        "ok": true,
+        "detail": {
+          "container": "orderer.example.com"
+        },
+        "gate": {
+          "container": {
+            "name": "orderer.example.com",
+            "status": "Up 36 seconds"
+          },
+          "settleMs": 36467,
+          "health": {
+            "status": 200,
+            "code": null,
+            "mode": "real",
+            "dependencies": {
+              "database": {
+                "status": "UP"
+              },
+              "fabric": {
+                "status": "UP"
+              }
+            }
+          },
+          "supplierHealth": {
+            "status": 200,
+            "code": null,
+            "mode": "real",
+            "dependencies": {
+              "sqlite": {
+                "status": "UP"
+              },
+              "orgS": {
+                "status": "UP"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-20T07:01:21.945Z",
+      "action": "orderer-down-window",
+      "label": "orderer-down-before-approve",
+      "target": "orderer.example.com",
+      "stopAt": "2026-12-20T07:00:33.906Z",
+      "stopMs": 594,
+      "startAt": "2026-12-20T07:00:44.709Z",
+      "downMs": 10209,
+      "limitMs": 20000,
+      "ok": true
+    }
+  ],
+  "finalState": {
+    "http": {
+      "taskCreate": {
+        "httpStatus": 200,
+        "code": null,
+        "taskId": "p62-cp-api-004-03_task",
+        "quantity": 10
+      },
+      "grantCreate": {
+        "httpStatus": 200,
+        "code": null,
+        "transaction": {
+          "status": "VALID",
+          "txId": "d42d6aaa37f27b46f97515357a51ae4d41713540d412f4d04204dbf0063886d3",
+          "validationCode": "VALID"
+        },
+        "objectStatus": "Active",
+        "taskId": "p62-cp-api-004-03_task",
+        "budgetUsed": 0
+      },
+      "planCreate": {
+        "httpStatus": 200,
+        "code": null,
+        "objectStatus": "PendingApproval",
+        "planId": "p62-cp-api-004-03_plan"
+      },
+      "approveDuringOrdererOutage": {
+        "httpStatus": 202,
+        "code": "COMMIT_TIMEOUT",
+        "transaction": {
+          "status": "UNKNOWN",
+          "txId": "4ae2359ea69c22ddb003ff2c8381266e2abfef8492d2d4000b60607c4e999046",
+          "validationCode": null
+        }
+      },
+      "planDuringOrdererOutage": {
+        "httpStatus": 200,
+        "code": null,
+        "objectStatus": "PendingApproval",
+        "planId": "p62-cp-api-004-03_plan"
+      },
+      "approvalReadDuringOrdererOutage": {
+        "httpStatus": 404,
+        "code": "NOT_FOUND"
+      },
+      "operationPoll_1": {
+        "httpStatus": 200,
+        "code": null,
+        "objectStatus": "UNKNOWN"
+      },
+      "operationPoll_2": {
+        "httpStatus": 200,
+        "code": null,
+        "objectStatus": "UNKNOWN"
+      },
+      "operationPoll_3": {
+        "httpStatus": 200,
+        "code": null,
+        "objectStatus": "UNKNOWN"
+      },
+      "planAfterOrdererRecovery": {
+        "httpStatus": 200,
+        "code": null,
+        "objectStatus": "PendingApproval",
+        "planId": "p62-cp-api-004-03_plan"
+      }
+    },
+    "commit": {
+      "status": "UNKNOWN",
+      "local": false,
+      "txId": "4ae2359ea69c22ddb003ff2c8381266e2abfef8492d2d4000b60607c4e999046"
+    }
+  },
+  "reproduce": "cd tests && node scripts/run-matrix.js --batch prerun-62 --group api（前缀 p62-cp-api-004-03 已占用，重跑须换新批次号 prerun-21、prerun-22…）",
+  "next": "按上面 requestId/txId/operationId 查最终状态，不换号重发；确认未生效后再用新批次前缀重跑"
+}

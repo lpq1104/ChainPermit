@@ -1,0 +1,55 @@
+{
+  "caseId": "CP-HEALTH-001",
+  "runId": "p63-cp-health-001-01",
+  "batchId": "prerun-63",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      },
+      "agent": {
+        "mode": "mock",
+        "baseUrl": "http://127.0.0.1:3104"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "5aab6f99b2b0c2ed5b7c4e822072f23196504a13cbf533c49c0035ec59ccda0c",
+  "businessIds": {},
+  "commit": {
+    "status": "NOT_SUBMITTED"
+  },
+  "txIds": {},
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 54
+  },
+  "startedAt": "2026-12-20T07:11:40.780Z",
+  "finishedAt": "2026-12-20T07:11:40.834Z",
+  "passed": true,
+  "reason": "采购/供应商/审计 /health 均 200 且 mode=real；agent 为 mock（meta.mode=mock，无 VALID/txId），其 503 的 DOWN 依赖为 procurement=DOWN, supplier=DOWN",
+  "notes": "agent（AI）为 mock 模式，与上游 real 服务模式不一致，故其 /health 返回 503 并在 dependencies 标出 DOWN 项；健康检查不产生链上提交。",
+  "evidenceDir": "artifacts\\prerun-63\\CP-HEALTH-001\\p63-cp-health-001-01",
+  "notApplicable": []
+}

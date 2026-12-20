@@ -1,0 +1,107 @@
+{
+  "caseId": "CP-API-004",
+  "prefix": "p62-cp-api-004-02",
+  "ids": {
+    "taskId": "p62-cp-api-004-02_task",
+    "grantId": "p62-cp-api-004-02_grant",
+    "approvalId": "p62-cp-api-004-02_approval",
+    "planId": "p62-cp-api-004-02_plan",
+    "operationId": "op_06505bab_0b9a_4593_ba69_ed5cf0f5f654"
+  },
+  "requests": {
+    "taskCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p62-cp-api-004-02_task",
+        "grantId": "p62-cp-api-004-02_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p62-cp-api-004-02_grant",
+        "taskId": "p62-cp-api-004-02_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p62-cp-api-004-02_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p62-cp-api-004-02_task",
+          "grantId": "p62-cp-api-004-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "28b83498250f7d51d802acdcdffec98b7265382eb5478670bc753c840a9e2ea5",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approveDuringOrdererOutage": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p62-cp-api-004-02_approval",
+        "planId": "p62-cp-api-004-02_plan"
+      }
+    },
+    "planDuringOrdererOutage": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/plans/p62-cp-api-004-02_plan",
+      "body": null
+    },
+    "approvalReadDuringOrdererOutage": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p62-cp-api-004-02_approval",
+      "body": null
+    },
+    "operationPoll_1": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/operations/op_06505bab_0b9a_4593_ba69_ed5cf0f5f654",
+      "body": null
+    },
+    "operationPoll_2": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/operations/op_06505bab_0b9a_4593_ba69_ed5cf0f5f654",
+      "body": null
+    },
+    "planAfterOrdererRecovery": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/plans/p62-cp-api-004-02_plan",
+      "body": null
+    }
+  }
+}

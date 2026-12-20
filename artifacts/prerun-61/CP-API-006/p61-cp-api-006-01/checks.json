@@ -1,0 +1,37 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"e4dba2b2bd8391ecaea602c43661b87a344d5351be54c2d402b26e35c848481b\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "取得 supervisor 产生的 operationId",
+    "ok": true,
+    "detail": "operationId=op_f87e7c5d_92…"
+  },
+  {
+    "name": "agent 查 supervisor 的 operationId 被拒（403/404）",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  },
+  {
+    "name": "越权响应不泄露该 operation 的业务字段",
+    "ok": true,
+    "detail": "body={\"ok\":false,\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Operation not found.\",\"retryable\":false}}"
+  },
+  {
+    "name": "agent 查非绑定任务的 taskId 被拒（403/404）",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  },
+  {
+    "name": "任务越权响应不含业务字段",
+    "ok": true,
+    "detail": "body={\"ok\":false,\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Task not found.\",\"retryable\":false}}"
+  }
+]

@@ -1,0 +1,183 @@
+{
+  "caseId": "CP-IDEM-001",
+  "prefix": "p61-cp-idem-001-01",
+  "ids": {
+    "taskId": "p61-cp-idem-001-01_task",
+    "grantId": "p61-cp-idem-001-01_grant",
+    "planId": "p61-cp-idem-001-01_plan",
+    "approvalId": "p61-cp-idem-001-01_approval",
+    "permitId": "p_ad73e2507d0fda6c33ba0af24c962e4e9030b98e568df8324045109c651b18ba",
+    "requestId": "p61-cp-idem-001-01_request",
+    "executionId": "e_877b3e6b8def282cf98a3e3112c9eb7bf60bb8eb0ea6bfc753767050b8f8cf3f",
+    "orderId": "o_8165cdc14b1ebe1aafe25f0e18edb4779c232ab4f160e54b9c8c10f34427b17b"
+  },
+  "requests": {
+    "taskCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p61-cp-idem-001-01_task",
+        "grantId": "p61-cp-idem-001-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p61-cp-idem-001-01_grant",
+        "taskId": "p61-cp-idem-001-01_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p61-cp-idem-001-01_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p61-cp-idem-001-01_task",
+          "grantId": "p61-cp-idem-001-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "b1840262aaa57b76ca9352eddfc5e0fe442cab607776a2b378fc6c5feb19d989",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approve": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p61-cp-idem-001-01_approval",
+        "planId": "p61-cp-idem-001-01_plan"
+      }
+    },
+    "permitIssue": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p61-cp-idem-001-01_approval/permit",
+      "body": {}
+    },
+    "consume": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p61-cp-idem-001-01_request",
+        "permitId": "p_ad73e2507d0fda6c33ba0af24c962e4e9030b98e568df8324045109c651b18ba",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p61-cp-idem-001-01_task",
+          "grantId": "p61-cp-idem-001-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "b1840262aaa57b76ca9352eddfc5e0fe442cab607776a2b378fc6c5feb19d989",
+        "supplierId": "supplier_01",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "grantBefore": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/grants/p61-cp-idem-001-01_grant",
+      "body": null
+    },
+    "idemAmount": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p61-cp-idem-001-01_request",
+        "permitId": "p_ad73e2507d0fda6c33ba0af24c962e4e9030b98e568df8324045109c651b18ba",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p61-cp-idem-001-01_task",
+          "grantId": "p61-cp-idem-001-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "b1840262aaa57b76ca9352eddfc5e0fe442cab607776a2b378fc6c5feb19d989",
+        "supplierId": "supplier_01",
+        "amount": 190001,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "idemSupplier": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/executions",
+      "body": {
+        "requestId": "p61-cp-idem-001-01_request",
+        "permitId": "p_ad73e2507d0fda6c33ba0af24c962e4e9030b98e568df8324045109c651b18ba",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p61-cp-idem-001-01_task",
+          "grantId": "p61-cp-idem-001-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "b1840262aaa57b76ca9352eddfc5e0fe442cab607776a2b378fc6c5feb19d989",
+        "supplierId": "supplier_02",
+        "amount": 190000,
+        "action": "CREATE_ORDER"
+      }
+    },
+    "executionByRequest": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/executions/by-request/p61-cp-idem-001-01_request",
+      "body": null
+    },
+    "grantAfter": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/grants/p61-cp-idem-001-01_grant",
+      "body": null
+    }
+  }
+}

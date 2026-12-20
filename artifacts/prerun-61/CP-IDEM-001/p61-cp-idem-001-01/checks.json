@@ -1,0 +1,57 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"88c8d77e8e082c9f6e6178aa67279e9d4f871fd5ac73456d88543b44225517bc\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"6418bd2461e68b56656167ec1fa0443c442350aee327742fa97b40dcc0725ea0\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"d0682c4ba305fbc1b39bbc7f992cb359444d94c551bda8b8ca58d5e6578b3643\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "消费 200 且交易 VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"669449771aa9e276d3f253ddda6ddbb3a07d27896825cb2d67a4bf9cf5eed028\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "首次消费后 budgetUsed=190000",
+    "ok": true,
+    "detail": "budgetUsed=190000"
+  },
+  {
+    "name": "同 requestId 改 amount 409 IDEMPOTENCY_CONFLICT",
+    "ok": true,
+    "detail": "status=409 code=IDEMPOTENCY_CONFLICT"
+  },
+  {
+    "name": "同 requestId 改 supplierId 409 IDEMPOTENCY_CONFLICT",
+    "ok": true,
+    "detail": "status=409 code=IDEMPOTENCY_CONFLICT"
+  },
+  {
+    "name": "按 requestId 查询只有原 executionId",
+    "ok": true,
+    "detail": "status=200 executionId=e_877b3e6b8def282cf98a3e3112c9eb7bf60bb8eb0ea6bfc753767050b8f8cf3f"
+  },
+  {
+    "name": "预算未增加（budgetUsed 仍 190000）",
+    "ok": true,
+    "detail": "budgetUsed=190000"
+  }
+]
