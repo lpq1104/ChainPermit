@@ -1,0 +1,94 @@
+{
+  "health_procurement": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "service": "procurement",
+        "mode": "real",
+        "dependencies": {
+          "database": {
+            "status": "UP"
+          },
+          "fabric": {
+            "status": "UP"
+          }
+        }
+      }
+    }
+  },
+  "health_supplier": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "service": "supplier",
+        "mode": "real",
+        "dependencies": {
+          "sqlite": {
+            "status": "UP"
+          },
+          "orgS": {
+            "status": "UP"
+          }
+        }
+      },
+      "meta": {
+        "mode": "real"
+      }
+    }
+  },
+  "health_audit": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "service": "audit",
+        "mode": "real",
+        "dependencies": {
+          "fabric": {
+            "status": "UP"
+          }
+        }
+      },
+      "meta": {
+        "mode": "real"
+      }
+    }
+  },
+  "health_agent": {
+    "status": 503,
+    "json": {
+      "ok": false,
+      "data": {
+        "service": "agent",
+        "mode": "mock",
+        "dependencies": {
+          "procurement": {
+            "status": "DOWN"
+          },
+          "supplier": {
+            "status": "DOWN"
+          },
+          "model": {
+            "status": "UP"
+          },
+          "sqlite": {
+            "status": "UP"
+          },
+          "supervisorSession": {
+            "status": "UP"
+          }
+        }
+      },
+      "error": {
+        "code": "DEPENDENCY_UNAVAILABLE",
+        "message": "依赖服务暂不可用",
+        "retryable": true
+      },
+      "meta": {
+        "mode": "mock"
+      }
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "caseId": "CP-API-001",
+  "prefix": "p61-cp-api-001-01",
+  "ids": {
+    "taskId": "p61-cp-api-001-01_task",
+    "grantId": "p61-cp-api-001-01_grant"
+  },
+  "requests": {
+    "taskCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p61-cp-api-001-01_task",
+        "grantId": "p61-cp-api-001-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "taskReplay": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p61-cp-api-001-01_task",
+        "grantId": "p61-cp-api-001-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "taskConflict": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p61-cp-api-001-01_task",
+        "grantId": "p61-cp-api-001-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 11,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "taskGet": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/tasks/p61-cp-api-001-01_task",
+      "body": null
+    }
+  }
+}

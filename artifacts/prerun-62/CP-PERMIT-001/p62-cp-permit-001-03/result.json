@@ -1,0 +1,63 @@
+{
+  "caseId": "CP-PERMIT-001",
+  "runId": "p62-cp-permit-001-03",
+  "batchId": "prerun-62",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "ca7fa25e01539df1be605bd71b2e9e2f88e1d1de8e9f785882dd2dfed163890b",
+  "businessIds": {
+    "taskId": "p62-cp-permit-001-03_task",
+    "grantId": "p62-cp-permit-001-03_grant",
+    "planId": "p62-cp-permit-001-03_plan",
+    "approvalId": "p62-cp-permit-001-03_approval",
+    "permitId": "p_a865e1317247c07e9ae60fbd6d9ddda3699b22e86c26ccda8a1eb9df60b2457a"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "d1a642a84243965221e5a05b31ca63086b9d3ed99cac524ac6218df02c8a2847"
+  },
+  "txIds": {
+    "createGrant": "b949e2b4596067d8a795b3613eb832f1ae87262c2e5179725431e6aa5045a208",
+    "approve": "76d42dcc3dde366d27ecf1e0ab5b3faf809d71b27bf97c45d94ad8406cc68551",
+    "issuePermit": "d1a642a84243965221e5a05b31ca63086b9d3ed99cac524ac6218df02c8a2847"
+  },
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 6261
+  },
+  "startedAt": "2026-12-20T06:57:32.491Z",
+  "finishedAt": "2026-12-20T06:57:38.752Z",
+  "passed": true,
+  "reason": "同一审批并发 5 次发证分布 200,202/COMMIT_TIMEOUT,202/COMMIT_TIMEOUT,202/COMMIT_TIMEOUT,202/COMMIT_TIMEOUT；按 200 的 permitId 与各 202 的 operationId 追到的 permitId 全部相同（p_a865e1…），凭证 Active，顺序重试 200 replayed=true 且同 permitId",
+  "notes": "凭证唯一性用 permitId 由 approvalId 确定性派生、审批回读与 GET /permits/:id 三方一致证明（未直接调 ListRecords）；202 的 permitId 优先取 operation.resourceId，取不到时用审批回读。",
+  "evidenceDir": "artifacts\\prerun-62\\CP-PERMIT-001\\p62-cp-permit-001-03",
+  "notApplicable": []
+}
