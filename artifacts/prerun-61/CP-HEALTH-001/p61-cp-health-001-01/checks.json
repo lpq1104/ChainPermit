@@ -1,0 +1,32 @@
+[
+  {
+    "name": "procurement /health 200",
+    "ok": true,
+    "detail": "status=200 code=null deps={\"database\":{\"status\":\"UP\"},\"fabric\":{\"status\":\"UP\"}}"
+  },
+  {
+    "name": "procurement mode=real",
+    "ok": true,
+    "detail": "mode=real"
+  },
+  {
+    "name": "supplier /health 200",
+    "ok": true,
+    "detail": "status=200 code=null deps={\"sqlite\":{\"status\":\"UP\"},\"orgS\":{\"status\":\"UP\"}}"
+  },
+  {
+    "name": "supplier mode=real",
+    "ok": true,
+    "detail": "mode=real"
+  },
+  {
+    "name": "audit /health 200",
+    "ok": true,
+    "detail": "status=200 code=null deps={\"fabric\":{\"status\":\"UP\"}}"
+  },
+  {
+    "name": "audit mode=real",
+    "ok": true,
+    "detail": "mode=real"
+  }
+]

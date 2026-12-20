@@ -1,0 +1,244 @@
+{
+  "taskCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "taskId": "p61-cp-api-004-01_task",
+        "grantId": "p61-cp-api-004-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-20T06:44:38.603Z"
+      }
+    }
+  },
+  "grantCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "schemaVersion": 1,
+        "grantId": "p61-cp-api-004-01_grant",
+        "taskId": "p61-cp-api-004-01_task",
+        "principalId": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "budgetUsed": 0,
+        "policyVersion": "v1",
+        "status": "Active",
+        "createTxId": "0d1792019b3db9fb73262cccca28b0624bbbf711812f4d817a9209a59600cbf2"
+      },
+      "operationId": "op_8a43cadd_ff83_4b7f_b817_ae720610523d",
+      "transaction": {
+        "txId": "0d1792019b3db9fb73262cccca28b0624bbbf711812f4d817a9209a59600cbf2",
+        "status": "VALID",
+        "validationCode": "VALID"
+      }
+    }
+  },
+  "planCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "planId": "p61-cp-api-004-01_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p61-cp-api-004-01_task",
+          "grantId": "p61-cp-api-004-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "e0a9446f54e502dbad1a96b820dd7b1a8d8ee7ac23e17c2700cf594398925fcb",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ],
+        "schemaVersion": 1,
+        "status": "PendingApproval",
+        "createdAt": "2026-12-20T06:44:40.635Z"
+      }
+    }
+  },
+  "approveDuringOrdererOutage": {
+    "status": 202,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "COMMIT_TIMEOUT",
+        "message": "Original transaction is pending; do not create a new request.",
+        "retryable": true
+      },
+      "transaction": {
+        "status": "UNKNOWN",
+        "txId": "4b20812bb10e759003342fd225272f86e7708202cceb5ba091dc25fcc48fdb8c"
+      },
+      "recovery": {
+        "operationId": "op_b35727bd_285f_4758_99ad_51ee60c47f50"
+      }
+    }
+  },
+  "planDuringOrdererOutage": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "planId": "p61-cp-api-004-01_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p61-cp-api-004-01_task",
+          "grantId": "p61-cp-api-004-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "e0a9446f54e502dbad1a96b820dd7b1a8d8ee7ac23e17c2700cf594398925fcb",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ],
+        "schemaVersion": 1,
+        "status": "PendingApproval",
+        "createdAt": "2026-12-20T06:44:40.635Z",
+        "operationId": "op_b35727bd_285f_4758_99ad_51ee60c47f50"
+      }
+    }
+  },
+  "approvalReadDuringOrdererOutage": {
+    "status": 404,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Ledger rejected the request.",
+        "retryable": false
+      }
+    }
+  },
+  "operationPoll_1": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "operationId": "op_b35727bd_285f_4758_99ad_51ee60c47f50",
+        "status": "UNKNOWN",
+        "createdAt": "2026-12-20T06:44:41.477Z",
+        "updatedAt": "2026-12-20T06:44:42.568Z",
+        "txId": "4b20812bb10e759003342fd225272f86e7708202cceb5ba091dc25fcc48fdb8c",
+        "resourceType": "Approval",
+        "resourceId": "p61-cp-api-004-01_approval",
+        "error": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Original transaction remains pending; automatic resubmission is disabled.",
+          "retryable": true
+        }
+      }
+    }
+  },
+  "operationPoll_2": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "operationId": "op_b35727bd_285f_4758_99ad_51ee60c47f50",
+        "status": "UNKNOWN",
+        "createdAt": "2026-12-20T06:44:41.477Z",
+        "updatedAt": "2026-12-20T06:44:42.568Z",
+        "txId": "4b20812bb10e759003342fd225272f86e7708202cceb5ba091dc25fcc48fdb8c",
+        "resourceType": "Approval",
+        "resourceId": "p61-cp-api-004-01_approval",
+        "error": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Original transaction remains pending; automatic resubmission is disabled.",
+          "retryable": true
+        }
+      }
+    }
+  },
+  "operationPoll_3": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "operationId": "op_b35727bd_285f_4758_99ad_51ee60c47f50",
+        "status": "UNKNOWN",
+        "createdAt": "2026-12-20T06:44:41.477Z",
+        "updatedAt": "2026-12-20T06:44:42.568Z",
+        "txId": "4b20812bb10e759003342fd225272f86e7708202cceb5ba091dc25fcc48fdb8c",
+        "resourceType": "Approval",
+        "resourceId": "p61-cp-api-004-01_approval",
+        "error": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Original transaction remains pending; automatic resubmission is disabled.",
+          "retryable": true
+        }
+      }
+    }
+  },
+  "planAfterOrdererRecovery": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "planId": "p61-cp-api-004-01_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p61-cp-api-004-01_task",
+          "grantId": "p61-cp-api-004-01_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "e0a9446f54e502dbad1a96b820dd7b1a8d8ee7ac23e17c2700cf594398925fcb",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ],
+        "schemaVersion": 1,
+        "status": "PendingApproval",
+        "createdAt": "2026-12-20T06:44:40.635Z",
+        "operationId": "op_b35727bd_285f_4758_99ad_51ee60c47f50"
+      }
+    }
+  }
+}

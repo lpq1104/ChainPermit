@@ -1,0 +1,30 @@
+{
+  "caseId": "CP-HEALTH-001",
+  "prefix": "p63-cp-health-001-01",
+  "ids": {
+    "taskId": "p63-cp-health-001-01_task",
+    "grantId": "p63-cp-health-001-01_grant"
+  },
+  "requests": {
+    "health_procurement": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/health",
+      "body": null
+    },
+    "health_supplier": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3102/health",
+      "body": null
+    },
+    "health_audit": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3103/health",
+      "body": null
+    },
+    "health_agent": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3104/health",
+      "body": null
+    }
+  }
+}

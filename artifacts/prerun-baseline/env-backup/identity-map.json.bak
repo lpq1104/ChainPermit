@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-17T15:07:57.336Z",
+  "channel": "chainpermit",
+  "source": "chaincode cpnetcheck WhoAmI (ClientIdentity.getID)",
+  "note": "canonicalIdentity 由证书 DN 决定，重新生成证书后仍保持一致；私钥不入库。",
+  "identities": [
+    {
+      "alias": "orgp-supervisor",
+      "org": "orgp",
+      "mspId": "OrgPMSP",
+      "role": "supervisor",
+      "supplierId": "",
+      "canonicalIdentity": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+      "certificateAttributes": {
+        "cp.role": "supervisor",
+        "cp.supplierId": ""
+      },
+      "certificatePath": "organizations/peerOrganizations/orgp.example.com/users/orgp-supervisor@orgp.example.com/msp/signcerts/cert.pem",
+      "privateKeyDir": "organizations/peerOrganizations/orgp.example.com/users/orgp-supervisor@orgp.example.com/msp/keystore",
+      "certificateSha256": "873ad06aeb73ed5440d01fb0c80df0eab435923adcab855cc06cbe17e28819b4"
+    },
+    {
+      "alias": "orgp-agent-01",
+      "org": "orgp",
+      "mspId": "OrgPMSP",
+      "role": "agent",
+      "supplierId": "",
+      "canonicalIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+      "certificateAttributes": {
+        "cp.role": "agent",
+        "cp.supplierId": ""
+      },
+      "certificatePath": "organizations/peerOrganizations/orgp.example.com/users/orgp-agent-01@orgp.example.com/msp/signcerts/cert.pem",
+      "privateKeyDir": "organizations/peerOrganizations/orgp.example.com/users/orgp-agent-01@orgp.example.com/msp/keystore",
+      "certificateSha256": "a4079a38a987f045ec11e3891618f8ff8e886c33d5d118d0bb9ff1c29a82241f"
+    },
+    {
+      "alias": "orgs-supplier-01",
+      "org": "orgs",
+      "mspId": "OrgSMSP",
+      "role": "supplier",
+      "supplierId": "supplier_01",
+      "canonicalIdentity": "x509::/O=OrgS/OU=client/CN=orgs-supplier-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgs.example.com",
+      "certificateAttributes": {
+        "cp.role": "supplier",
+        "cp.supplierId": "supplier_01"
+      },
+      "certificatePath": "organizations/peerOrganizations/orgs.example.com/users/orgs-supplier-01@orgs.example.com/msp/signcerts/cert.pem",
+      "privateKeyDir": "organizations/peerOrganizations/orgs.example.com/users/orgs-supplier-01@orgs.example.com/msp/keystore",
+      "certificateSha256": "71e6906a3f5a47c7ad8fd5189b65af95c4f5a7d1fdd979695a1c4dbd725db68d"
+    },
+    {
+      "alias": "orga-auditor",
+      "org": "orga",
+      "mspId": "OrgAMSP",
+      "role": "auditor",
+      "supplierId": "",
+      "canonicalIdentity": "x509::/O=OrgA/OU=client/CN=orga-auditor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orga.example.com",
+      "certificateAttributes": {
+        "cp.role": "auditor",
+        "cp.supplierId": ""
+      },
+      "certificatePath": "organizations/peerOrganizations/orga.example.com/users/orga-auditor@orga.example.com/msp/signcerts/cert.pem",
+      "privateKeyDir": "organizations/peerOrganizations/orga.example.com/users/orga-auditor@orga.example.com/msp/keystore",
+      "certificateSha256": "c93835b9e7e412d975e198cafec68b439ddf7f84d424130f2bc081f766d79610"
+    }
+  ]
+}

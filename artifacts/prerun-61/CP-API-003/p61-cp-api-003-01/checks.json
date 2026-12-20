@@ -1,0 +1,22 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 tx={\"txId\":\"11af57c2454d789325951428b8f81ae7268e9c3f07797198ea9731f2f823101c\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "引用不存在 quoteVersion 被拒（404/409）",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  },
+  {
+    "name": "该 planId GET 404（未保存可审批方案）",
+    "ok": true,
+    "detail": "status=404 code=NOT_FOUND"
+  }
+]

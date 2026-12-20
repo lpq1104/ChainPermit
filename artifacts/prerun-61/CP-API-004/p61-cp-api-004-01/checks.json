@@ -1,0 +1,77 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"0d1792019b3db9fb73262cccca28b0624bbbf711812f4d817a9209a59600cbf2\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "orderer 单次停机 ≤20 秒",
+    "ok": true,
+    "detail": "downMs=11238 limitMs=20000"
+  },
+  {
+    "name": "停机期间 POST /approvals 未返回 200",
+    "ok": true,
+    "detail": "status=202 code=COMMIT_TIMEOUT ms=1094"
+  },
+  {
+    "name": "POST /approvals 返回 202 COMMIT_TIMEOUT",
+    "ok": true,
+    "detail": "status=202 code=COMMIT_TIMEOUT ms=1094"
+  },
+  {
+    "name": "审批响应未声明 VALID、未返回审批报文",
+    "ok": true,
+    "detail": "transaction={\"status\":\"UNKNOWN\",\"txId\":\"4b20812bb10e759003342fd225272f86e7708202cceb5ba091dc25fcc48fdb8c\"} data=null"
+  },
+  {
+    "name": "停机期间 plan 仍 PendingApproval（未提前 Approved）",
+    "ok": true,
+    "detail": "http=200 status=PendingApproval code=null"
+  },
+  {
+    "name": "停机期间 plan 未暴露未确认 permitId",
+    "ok": true,
+    "detail": "permitId=null"
+  },
+  {
+    "name": "停机期间审批回读未暴露未确认 permitId",
+    "ok": true,
+    "detail": "http=404 code=NOT_FOUND permitId=null"
+  },
+  {
+    "name": "202 给出 recovery.operationId",
+    "ok": true,
+    "detail": "operationId=op_b35727bd_285f_4758_99ad_51ee60c47f50"
+  },
+  {
+    "name": "恢复后按原 operationId 可查（200 且 ID 相同）",
+    "ok": true,
+    "detail": "http=200 code=null operationId=op_b35727bd_285f_4758_99ad_51ee60c47f50"
+  },
+  {
+    "name": "Operation 归属为审批动作与审批键",
+    "ok": true,
+    "detail": "resourceType=Approval resourceId=p61-cp-api-004-01_approval"
+  },
+  {
+    "name": "Operation 未定案时 plan 未变 Approved",
+    "ok": true,
+    "detail": "plan=PendingApproval operation=UNKNOWN"
+  },
+  {
+    "name": "Operation 在 30s 内定案（VALID/INVALID）",
+    "ok": false,
+    "detail": "实际=UNKNOWN rows=[{\"afterMs\":10006,\"http\":200,\"code\":null,\"status\":\"UNKNOWN\",\"resourceId\":\"p61-cp-api-004-01_approval\",\"txId\":\"4b20812bb10e759003342fd225272f86e7708202cceb5ba091dc25fcc48fdb8c\"},{\"afterMs\":22246,\"http\":200,\"code\":null,\"status\":\"UNKNOWN\",\"resourceId\":\"p61-cp-api-004-01_approval\",\"txId\":\"4b20812bb10e759003342fd225272f86e7708202cceb5ba091dc25fcc48fdb8c\"},{\"afterMs\":36488,\"http\":200,\"code\":null,\"status\":\"UNKNOWN\",\"resourceId\":\"p61-cp-api-004-01_approval\",\"txId\":\"4b20812bb10e759003342fd225272f86e77082…"
+  }
+]

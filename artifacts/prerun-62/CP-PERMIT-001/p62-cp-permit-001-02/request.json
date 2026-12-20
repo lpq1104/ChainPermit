@@ -1,0 +1,172 @@
+{
+  "caseId": "CP-PERMIT-001",
+  "prefix": "p62-cp-permit-001-02",
+  "ids": {
+    "taskId": "p62-cp-permit-001-02_task",
+    "grantId": "p62-cp-permit-001-02_grant",
+    "planId": "p62-cp-permit-001-02_plan",
+    "approvalId": "p62-cp-permit-001-02_approval",
+    "permitId": "p_17e98c7451afc5a817ef850de08e3a7c72c4a7654547578020a22ce39acf45fa"
+  },
+  "requests": {
+    "taskCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/tasks",
+      "body": {
+        "taskId": "p62-cp-permit-001-02_task",
+        "grantId": "p62-cp-permit-001-02_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY"
+      }
+    },
+    "grantCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/grants",
+      "body": {
+        "grantId": "p62-cp-permit-001-02_grant",
+        "taskId": "p62-cp-permit-001-02_task",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "policyVersion": "v1"
+      }
+    },
+    "planCreate": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/plans",
+      "body": {
+        "planId": "p62-cp-permit-001-02_plan",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "p62-cp-permit-001-02_task",
+          "grantId": "p62-cp-permit-001-02_grant",
+          "quoteId": "quote_C",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 2,
+          "warrantyMonths": 24
+        },
+        "planHash": "6cb1a88f0150f59dbaf4b236584cd9f49fb718055f6ab107e0443162b5ce2f7e",
+        "rationale": "C 满足全部硬约束，到货最快",
+        "quoteRefs": [
+          {
+            "quoteId": "quote_C",
+            "quoteVersion": "v1"
+          }
+        ]
+      }
+    },
+    "approve": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals",
+      "body": {
+        "approvalId": "p62-cp-permit-001-02_approval",
+        "planId": "p62-cp-permit-001-02_plan"
+      }
+    },
+    "planBeforeIssue": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/plans/p62-cp-permit-001-02_plan",
+      "body": null
+    },
+    "permitIssue_2": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p62-cp-permit-001-02_approval/permit",
+      "body": {}
+    },
+    "permitIssue_5": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p62-cp-permit-001-02_approval/permit",
+      "body": {}
+    },
+    "permitIssue_3": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p62-cp-permit-001-02_approval/permit",
+      "body": {}
+    },
+    "permitIssue_4": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p62-cp-permit-001-02_approval/permit",
+      "body": {}
+    },
+    "permitIssue_1": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p62-cp-permit-001-02_approval/permit",
+      "body": {}
+    },
+    "operationPoll_2_1": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/operations/op_5cba5b7d_5d81_44a3_a59a_173a2a93d6b1",
+      "body": null
+    },
+    "approvalPermitFallback_2": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p62-cp-permit-001-02_approval/permit",
+      "body": null
+    },
+    "operationPoll_3_1": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/operations/op_5cba5b7d_5d81_44a3_a59a_173a2a93d6b1",
+      "body": null
+    },
+    "approvalPermitFallback_3": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p62-cp-permit-001-02_approval/permit",
+      "body": null
+    },
+    "operationPoll_4_1": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/operations/op_5cba5b7d_5d81_44a3_a59a_173a2a93d6b1",
+      "body": null
+    },
+    "approvalPermitFallback_4": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p62-cp-permit-001-02_approval/permit",
+      "body": null
+    },
+    "operationPoll_5_1": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/operations/op_5cba5b7d_5d81_44a3_a59a_173a2a93d6b1",
+      "body": null
+    },
+    "approvalPermitFallback_5": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p62-cp-permit-001-02_approval/permit",
+      "body": null
+    },
+    "permitReissue_1": {
+      "method": "POST",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p62-cp-permit-001-02_approval/permit",
+      "body": {}
+    },
+    "permitGet": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/permits/p_17e98c7451afc5a817ef850de08e3a7c72c4a7654547578020a22ce39acf45fa",
+      "body": null
+    },
+    "approvalPermitGet": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p62-cp-permit-001-02_approval/permit",
+      "body": null
+    },
+    "approvalReadBack": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3101/api/v1/approvals/p62-cp-permit-001-02_approval",
+      "body": null
+    }
+  }
+}
