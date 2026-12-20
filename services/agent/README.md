@@ -24,6 +24,36 @@ npm.cmd start
 Invoke-RestMethod http://127.0.0.1:3104/health
 ```
 
+### 9 号同机验收（CP-AI-001 至 004）
+
+先停掉占用 3104 的旧实例。按 [采购交接说明](../procurement/HANDOFF.md) 和 [供应商说明](../supplier/README.md) 启动两个真实服务。两个服务的本地 `.env` 均需设置 `SERVICE_MODE=real`，与运行中的配置一致。以下命令在 `services/agent` 执行。
+
+```sh
+npm ci
+npm run build
+npm run check:real
+```
+
+预检只读本机文件，并向采购和供应商各发一次不带令牌的 `GET /health`。它不访问模型、不打开运行库、不发起任务。没有模型密钥也可以先检查服务。
+
+| 检查项 | 通过条件 |
+|---|---|
+| 采购会话 | 从 `AUTH_SESSIONS_JSON` 取首个主管和 `DEFAULT_AGENT_ALIAS` 指定的 agent，均使用真实 OrgP 身份。9 号脚本取首个 agent，多会话时请确保它就是默认 agent。 |
+| 供应商会话 | 采购的 `SUPPLIER_AGENT_TOKEN` 与供应商的 `AGENT_TOKEN` 一致。`SUPPLIER_BASE_URL` 指向本机供应商，例如 `http://127.0.0.1:3102`。 |
+| 服务健康 | 两端均报告 `mode=real`，采购 `fabric`、供应商 `orgS` 均为 `UP`。预检不验证业务令牌的实际权限。 |
+
+获准调用模型后，在智能体本机 `.env` 配置自己的 `DEEPSEEK_API_KEY`。不共享个人密钥，不将令牌粘贴进报告。沿用上方模型和采样参数，正式轮次与额度须先由实验双方确认。
+
+```sh
+npm run start:real
+# 另一终端
+curl http://127.0.0.1:3104/health
+```
+
+此入口会重做预检，固定服务和模型均为 `real`，仅监听 `127.0.0.1:3104`。会话只在内存中组装，使用本机两服务的 `PORT`（默认 3101、3102），覆盖智能体原来的模式、服务地址、会话与数据库配置。启动时会恢复 `data/agent-real.sqlite` 中未结束的 Run，可能继续调用模型或消费已批准的凭证。仅检查环境时请用 `check:real`。
+
+3104 的健康检查会查询模型列表。确认 HTTP 200、`data.mode=real` 且五项依赖均为 `UP` 后再用新编号跑验收。健康通过不证明已生成方案或订单。CP-AI-001 还须由主管审批并发证，再查原 Execution 和 Order。跨机部署使用上面的手动配置和 `npm start`。
+
 ### 与 8 号前端联调
 
 前端设置 `VITE_USE_MOCK=false` 后通过 HTTP 访问服务。按[前端操作单](../../web/README.md)选择测试范围。

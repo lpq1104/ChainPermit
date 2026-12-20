@@ -7,6 +7,8 @@
   "scripts": {
     "build": "node scripts/prepare-shared.mjs && tsc -p tsconfig.json",
     "start": "node --env-file-if-exists=.env dist/src/main.js",
+    "check:real": "node --env-file-if-exists=.env dist/src/main.js --check-real",
+    "start:real": "node --env-file-if-exists=.env dist/src/main.js --local-real",
     "test": "npm run build && node --test dist/test/*.test.js",
     "test:quotes": "npm run build && npm --prefix ../supplier run build && node --test test/quotes.integration.mjs",
     "smoke:mock": "node --env-file-if-exists=.env scripts/smoke-mock.mjs"
