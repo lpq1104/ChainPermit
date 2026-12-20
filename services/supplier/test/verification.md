@@ -96,3 +96,21 @@ node --test --test-name-pattern=AC-01 dist/test/ledger.test.js
 ### 自动化回归
 
 在 `services/supplier` 执行 `npm ci --ignore-scripts`、`npm test`。旧逻辑复现超时刷新漏单、缺失证明时错误放行及竞争确认未恢复，三项新增测试失败。初步修正后补测竞争交易的证明暂不可用，发现提前结束原操作会导致下次查询无法恢复。当前逻辑先核验实际确认并完成幂等接单，再分别处理原交易。最终 23 项通过，0 失败，0 跳过。测试节点覆盖竞争与依赖故障，未在本轮浏览器中注入并发故障。
+
+## 12 月 20 日同机真实模式启动复核
+
+[给 9 号的启动清单](../REAL.md)使用默认端口 3102。基线 `967f2ac`，macOS arm64、Node 22.24.0、Fabric 2.5.14。隔离网络按 12 月 16 日记录的 CCaaS 路径运行，业务链码 1.3 / sequence 1，cpnetcheck 1.0 / sequence 1。网络、链码及供应商程序源自 `b642d55`，这些目录到 `967f2ac` 无变动。使用本机签发的临时身份和独立 SQLite 库。没有使用团队共享网络、模型密钥或正式实验额度。
+
+从 services/supplier 执行 `npm ci --ignore-scripts`、`npm test` 和 `npm run check:profile`。24 项测试通过，0 失败、0 跳过。新增回环测试覆盖模式不一致、服务名不符、缺少依赖、错误状态、重定向、错误正文和非法端口。公开配置检查返回 5号 public mapping OK。
+
+在独立副本中分别启动下列配置，各次切换均停止前一次进程。有服务的场景先执行 `npm start`，再在另一终端运行 `npm run check:real`。以下退出码属于检查命令。
+
+| 条件 | GET /health | 退出码和观察 |
+|---|---|---|
+| 服务尚未启动 | 无连接 | 1，提示核对本机端口 |
+| mock | 200，orgS 为 NOT_CONFIGURED | 1，拒绝模拟模式 |
+| real，留空 ORGS_KEY_PATH | 503，orgS 为 NOT_CONFIGURED | 1，提示配置缺失 |
+| real，OrgS 指向无监听端口 | 503，orgS 为 DOWN | 1，提示节点不可用 |
+| real，连接本地 OrgS | 200，sqlite 与 orgS 均 UP | 0，输出 SUPPLIER_READ_READY，启动恢复 deferred 为 0 |
+
+另外以临时 agent 会话查询 quote_C/v1，金额为 190000 分。使用 `967f2ac` 的采购和 Agent 代码重建后，同时启动 3101 和 3102，两个健康端点均返回 200、real。供应商和 Agent 各自的 `npm run check:real` 均退出 0。Agent 预检未发起模型调用。本次只核对启动与读取，未发起业务写交易。正式实验需在实际网络确认背书、交易结果及接单唯一性。
