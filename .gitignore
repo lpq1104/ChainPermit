@@ -14,6 +14,11 @@ wallets/
 crypto-config/
 organizations/
 artifacts/private/
+# Experiment raw data stays in local archives; publish only compact batch reports.
+/artifacts/formal-*/**
+!/artifacts/formal-*/summary.json
+!/artifacts/formal-*/batch-manifest.json
+/artifacts/prerun-*/**
 **/data/
 *.sqlite
 *.sqlite3

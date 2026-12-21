@@ -16,6 +16,7 @@ import {
 import { assertPrefix, assertPrefixUnused, makeConcurrentRequestIds } from '../lib/ids.js';
 import { assertFormalAllowed, freezeFingerprint } from '../lib/freeze.js';
 import { buildResult, resultRelPath } from '../lib/record.js';
+import { validateBatch } from '../lib/formal.js';
 
 // 正式批次的冻结指纹；预跑为 null。写进 env.json 与 result.formal。
 let ACTIVE_FREEZE = null;
@@ -2423,6 +2424,7 @@ function parseArgs(argv) {
   if (!/^(prerun|formal)-\d{2}$/.test(args.batch)) {
     throw new Error(`--batch 形如 prerun-30 或 formal-01（收到 ${args.batch}）`);
   }
+  validateBatch(args.batch);
   args.freeze = assertFormalAllowed(args.batch);
   if (args.groups.length === 0) throw new Error(`缺少 --group，可选：${GROUPS.join(',')}`);
   for (const group of args.groups) {
@@ -2574,6 +2576,7 @@ async function main() {
         const finishedAt = new Date().toISOString();
         const record = buildRecord(r, outcome, args, finishedAt);
         writeCommon(dir, r);
+        writeFileSync(join(dir,'commit.json'),JSON.stringify({commit:record.commit,txIds:record.txIds},null,2));
         writeFileSync(join(REPO_ROOT, resultRelPath(args.batch, entry.caseId, prefix)), JSON.stringify(record, null, 2));
         console.log(`  ${record.passed === true ? 'PASS' : 'FAIL'}  ${entry.caseId} ${roundTag}  ${prefix}  e2eMs=${record.timing.e2eMs}  ${outcome.commit.status}`);
         caseSummary.details.push(`${roundTag} ${record.passed === true ? 'PASS' : 'FAIL'} ${outcome.reason}`);

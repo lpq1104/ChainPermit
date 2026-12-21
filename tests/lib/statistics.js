@@ -1,0 +1,1 @@
+export function distribution(values){const a=values.filter(Number.isFinite).sort((a,b)=>a-b),n=a.length;if(!n)return{n:0,mean:null,median:null,p95:null};return{n,mean:a.reduce((x,y)=>x+y,0)/n,median:n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2,p95:a[Math.ceil(.95*n)-1]};}

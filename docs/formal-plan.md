@@ -1,5 +1,9 @@
 # 正式实验执行计划（D9—10）
 
+> 2026-12-21 合并更新：下文分批表及“未跑过”等状态为 main 原计划。当前已通过 `tests/scripts/formal-plan.mjs` 调度全部29条用例，在 formal-01 执行176轮：173条通过，3条HEALTH断言失败，不能宣称全部通过。这3条同时缺少失败路径的commit.json，汇总归为invalid，并非另外3个样本。AI及治理使用 `run-ai-formal.mjs`、`run-governance-formal.mjs` 专用执行器；后者使用AC-06隔离网络。无需按旧表重新执行或消耗模型额度。
+>
+> 合并后的闭环、矩阵及数据库执行器同时保留本地 `formal.js` 的冻结输入校验与 main `freeze.js` 的冻结清单/指纹功能。`npm run stats` 扫描本地散落原始记录；已归档的 formal-01 不能据此判为零轮。正式结果见 `artifacts/formal-01/summary.json`、`batch-manifest.json`，恢复原始记录及复算方法见 [artifacts/README.md](../artifacts/README.md)。人工操作见 [manual-check.md](manual-check.md)。
+
 冻结版本：`freeze-20261221-r1`，业务源码 `933dc9e`，清单 `artifacts/freeze-20261221/freeze-manifest.json`。
 正式样本合计 **176 轮**，口径以 [用例索引](../tests/cases/case-index.md) 的"正式样本"列为准；本文件只做批次编排，不新增样本。
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A组（数据库基线）闭环执行器：每轮 T1—T7 全流程 + 负向探针，产出 artifacts 与 result.json。
 // 用法：node scripts/run-db-baseline.js --rounds 3 --batch prerun-01
-// 只跑本地 SQLite，不连 Fabric、不调用任何 HTTP 服务，故所有轮次 formal=false。
+// 独立SQLite；prerun-*不计正式样本，formal-*必须通过冻结检查。
 import { mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +10,7 @@ import { buildRound, assertPrefixUnused } from '../lib/ids.js';
 import { sha256Hex } from '../lib/hash.js';
 import { assertFormalAllowed, freezeFingerprint } from '../lib/freeze.js';
 import { buildResult, resultRelPath } from '../lib/record.js';
+import { validateBatch } from '../lib/formal.js';
 
 // 正式批次的冻结指纹；预跑为 null。
 let ACTIVE_FREEZE = null;
@@ -50,6 +51,7 @@ function parseArgs(argv) {
     throw new Error('--rounds 必须是1—100的整数');
   }
   if (!/^(prerun|formal)-\d{2}$/.test(args.batch)) throw new Error('--batch 形如 prerun-01 或 formal-01');
+  validateBatch(args.batch);
   args.freeze = assertFormalAllowed(args.batch);
   if (args.caseId !== 'CP-DB-001') throw new Error('当前执行器只覆盖 CP-DB-001');
   return args;
