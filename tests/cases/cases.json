@@ -282,7 +282,7 @@
       "mode": "real",
       "rounds": 10,
       "requiresPrerun": true,
-      "readiness": "ready-real",
+      "readiness": "ready-mock",
       "blockedBy": "",
       "notes": "真实AI和三角色页面闭环已通过closeout_20261220_03；仅预跑，正式10轮仍待执行"
     },

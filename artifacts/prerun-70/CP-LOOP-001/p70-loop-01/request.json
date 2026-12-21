@@ -1,0 +1,14 @@
+{
+  "prefix": "p70-loop-01",
+  "ids": {
+    "taskId": "p70-loop-01_task",
+    "grantId": "p70-loop-01_grant",
+    "planId": "p70-loop-01_plan",
+    "approvalId": "p70-loop-01_approval",
+    "requestId": "p70-loop-01_request",
+    "permitId": "p_c2c21f6843208f2c0484e4941c21fff8268fd5a655ad6a08f40e5fbd02a4b1ea",
+    "executionId": "e_fd4cdb03c92f2fb3127da83398ce8d97f769aad309b6c9697046e2ae73744743",
+    "orderId": "o_b8d8d93d6cffbd32f9dec6cce7156a0633acd3b54d14e7f308f305098747ee3d",
+    "confirmationId": "c_c7ba1a009ecfb845b984848a3b8f2ecf917ba177defaa5f3b8d43e98ec58e097"
+  }
+}

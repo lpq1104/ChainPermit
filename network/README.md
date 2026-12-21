@@ -119,7 +119,7 @@ cd ChainPermit/network && bash scripts/00-setup.sh
 ```bash
 bash scripts/00-setup.sh             # 一键部署（上面）
 bash scripts/00-doctor.sh            # 仅环境检查
-bash scripts/05-bootstrap.sh         # 干净重建：CA → 身份 → 创世块 → 节点 → 通道 → 业务身份 → cpnetcheck → 身份验证 → 身份映射 → 连接配置
+bash scripts/05-bootstrap.sh         # 首次部署（已有网络会拒绝；仅 --reset 才清空重建）：CA → 身份 → 创世块 → 节点 → 通道 → 业务身份 → cpnetcheck → 身份验证 → 身份映射 → 连接配置
 bash scripts/10-up-ca.sh             # 4 个 CA + cli（+ docker-api-proxy）
 bash scripts/20-enroll.sh            # 管理员/节点/排序身份与 TLS，组装 MSP
 bash scripts/30-artifacts.sh         # configtxgen 生成通道创世块
@@ -136,11 +136,14 @@ bash scripts/83-verify-offline.sh    # 排序/peer 停机时写入不可用，�
 bash scripts/84-verify-read-independence.sh  # 采购停机/排序停机时审计仍可读；重启后高度收敛
 bash scripts/86-verify-upgrade.sh    # 单组织升级不生效、双组织升级生效
 bash scripts/87-observe-sync.sh      # peer 同步观察（高度与区块哈希，可加 --watch 秒数）
+bash scripts/88-verify-business-offline.sh # 业务链码缺 OrgP 背书时写入失败，恢复后 VALID
+bash scripts/89-governance-window.sh # 治理窗口：82+86 并记录前后 version/sequence 与是否回滚
 bash scripts/85-identity-map.mjs     # 生成 identities/identity-map.json 与 .md（05-bootstrap 在 nodeenv 容器里运行它）
 bash scripts/90-gen-connections.sh   # 生成 connections/*.json
 bash scripts/91-record-env.sh        # 写 evidence/deploy-info.json（Git/镜像/链码版本/sequence/端点）
 bash scripts/95-export-credentials.sh # 导出各组织凭据包（含私钥，仅线下交付）
 bash scripts/96-check-endpoints.sh   # 宿主端口 + 四身份 WhoAmI 检查
+bash scripts/98-repair.sh            # Docker Desktop 重启后确保容器运行、预热链码，必要时重启代理/peer
 bash scripts/99-down.sh              # 停止容器（保留证书与账本卷）
 bash scripts/00-reset.sh             # 彻底重置（容器卷 + 证书 + 通道产物）
 ```
@@ -156,6 +159,15 @@ node gateway-smoke.mjs orga auditor
 ```
 
 `connections/*.json` 中的 `certPath`/`keyDir`/`tlsCACertPath` 均以**仓库根目录**为基准（字段 `pathBase: "repo-root"`）；服务读取后按自己的进程目录拼接即可，不要按 JSON 文件所在目录拼接。
+
+### 6.3 治理窗口（CP-GOV-001）
+
+运行 `bash scripts/89-governance-window.sh`：内部依次执行 `82-verify-governance.sh`（单组织批准/背书不生效、单组织降级规则被拒）与 `86-verify-upgrade.sh`（双组织批准后升级生效），并记录起止时间、`cpnetcheck` 与 `chainpermit` 的前后 version/sequence、脚本退出码与是否回滚（`evidence/governance-window-*.json`）。
+
+- **只递增自检链码 `cpnetcheck` 的 sequence**（Fabric 生命周期只能递增，不能回滚）；业务链码 `chainpermit` 保持 1.1/sequence 1，脚本会断言其未变化。
+- 正式用例不依赖 `cpnetcheck` 的 sequence；升级后 86 会为 OrgA 补批准，审计与身份查询继续可用。
+- 2026-12-21 至 2026-12-25 23:59（Asia/Shanghai）为治理窗口：授权 9 号在窗口内执行上述脚本（含对 `cpnetcheck` 的 approve/commit 与一次通道配置降级尝试）；执行人为 9 号，2 号为责任人，异常时联系。正式故障注入（停 peer/orderer 的矩阵轮次）仍按 1 号故障窗口执行。
+- 执行前确认 `.env` 的 `DOCKER_ENDPOINT=tcp://docker-api-proxy:2375`（旧值 `host.docker.internal:2376` 在代理改为仅 Compose 内部网络后不可用）；如仍为旧值，改后执行 `docker compose -f compose/docker-compose.yaml up -d --force-recreate peer0.orgp.example.com peer0.orgs.example.com peer0.orga.example.com`。脚本开头的预检（98 修复 + 80 身份检查）会拦截这一情况。
 
 ## 7. 环境前提（Docker Desktop 开发机）
 

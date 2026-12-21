@@ -111,3 +111,5 @@ cd services/audit && npm run serve                           # 3103
 ### AC-08 本地修复进展（2026-12-20）
 
 采购现已保存已签名原交易并按原交易号恢复，完整本地测试59项通过；实现细节与历史记录兼容限制见 services/procurement/HANDOFF.md 的 AC-08 修复说明。2026-12-20 真链复验：prerun-64 审批3/3、prerun-65 消费3/3通过，原交易最终VALID；消费1单、预算190000分。本次新交易恢复场景 AC-08 已关闭，历史失败不改写，旧 UNKNOWN 缺原交易原文仍需人工核对。prerun-64 消费3轮为重放封套脚本误判，修正并加强原Operation/txId校验后以新批次复跑。详见[收尾核验](../../docs/closeout-20261220.md)。原 UNKNOWN 不得换号绕过；NOT_FOUND/超时不作为确定未提交的证据。
+
+**9号 独立复验（2026-12-21，`e58761e`）**：`prerun-71` 中 `CP-API-004/005` 各 3 轮全 PASS——首答均 202 `COMMIT_TIMEOUT` + UNKNOWN；orderer 恢复后同一 operationId 在 **18.4—28.5 秒**内自动转 VALID（客户端零重发）；Plan 变 Approved（上述行内写 "permitId=null" 属正常，发证是独立动作）；消费原 requestId 重试得 `200 replayed=true`、同 executionId/orderId、订单恰好 1、`budgetUsed=190000` 一次、凭证 Consumed。同批 `prerun-70` 八步闭环 30 项断言 PASS，无回归。证据：`artifacts/prerun-71/`、`artifacts/prerun-70/`。

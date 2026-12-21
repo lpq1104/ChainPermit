@@ -64,6 +64,16 @@ if ! peer_as orga lifecycle chaincode approveformyorg \
   --package-id "$PKG_ID" --sequence "$NEXT_SEQ" --signature-policy "$POLICY"; then
   warn "OrgA 补批准返回非 0（可能已生效），继续"
 fi
-peer_as_user orga orga-auditor chaincode query -C "$CHANNEL_NAME" -n "$NAME" \
-  -c '{"Args":["WhoAmI"]}' 2>&1 | tail -1
+# 审计 peer 首次拉起新版本链码容器可能较慢，有限重试
+AUDITOR_OK=""
+for i in $(seq 1 20); do
+  if AUDITOR_OK=$(peer_as_user orga orga-auditor chaincode query -C "$CHANNEL_NAME" -n "$NAME" \
+    -c '{"Args":["WhoAmI"]}' 2>/dev/null | tail -1) && [ -n "$AUDITOR_OK" ]; then
+    break
+  fi
+  AUDITOR_OK=""
+  sleep 3
+done
+[ -n "$AUDITOR_OK" ] || die "OrgA 审计身份查询新版本失败"
+echo "$AUDITOR_OK"
 log "升级治理验证通过：单组织不生效、双组织生效（证据：$OUT）"

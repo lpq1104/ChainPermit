@@ -24,10 +24,12 @@ CA 为每个组织签发独立身份，NodeOUs 区分 admin / client / peer / or
 
 2026-12-18 在 main `3c8cde3` 上收口回归：`00-setup.sh` 从零重建通过（`cpnetcheck` 1.0/seq1、`chainpermit` 1.1/seq1），`80/81/82/86/83/84/88/87` 全部通过，3/4 号授权与消费 smoke 通过，1/5/7 号连接检查通过；三 peer 高度与区块哈希一致。9 号记录的两个环境问题（ENV-CRLF-001、ENV-VERIFY-TIMEOUT-001）已修复并包含在一键部署中。
 
+治理窗口（CP-GOV-001）：`scripts/89-governance-window.sh` 依次执行单组织不生效（82）与双组织生效（86），记录起止时间、前后 version/sequence 与是否回滚。该测试只递增自检链码 `cpnetcheck` 的 sequence，业务链码 `chainpermit` 保持 1.1/seq1（脚本断言）；正式用例不依赖 `cpnetcheck` 的 sequence。窗口与授权见 `network/README.md` §6.3。2026-12-21 本地预跑：19:07:30–19:07:52（Asia/Shanghai），`cpnetcheck` 1.2/seq2 → 1.3/seq3，`chainpermit` 1.1/seq1 未变，82/86 均返回 0，无回滚；记录在 `network/evidence/governance-window-20261221T190727.json`。89 已加预检：旧 `.env` 仍用 `host.docker.internal:2376` 时审计查询会失败，需改为 `tcp://docker-api-proxy:2375` 并重建 peer。
+
 ## 证据
 
 - [网络说明与可复现命令](../../network/README.md)：拓扑、端口、身份映射、策略、排错、结果。
-- 脚本：`network/setup.ps1`、`scripts/00-setup.sh`/`00-doctor.sh`、`05-bootstrap.sh`、`70/71/72` 部署、`80–88` 身份/背书/治理/离线/读独立/升级/同步验证、`90` 连接配置、`91` 部署记录、`95` 凭据导出、`96` 端点检查、`98` 重启修复。
+- 脚本：`network/setup.ps1`、`scripts/00-setup.sh`/`00-doctor.sh`、`05-bootstrap.sh`、`70/71/72` 部署、`80–89` 身份/背书/治理/离线/读独立/升级/同步/治理窗口验证、`90` 连接配置、`91` 部署记录、`95` 凭据导出、`96` 端点检查、`98` 重启修复。
 - [身份映射](../../network/identities/identity-map.md) 与 [连接配置](../../network/connections)。
 - 本机原始日志在 `network/evidence/`（含登记过程输出，不入库）。
 
