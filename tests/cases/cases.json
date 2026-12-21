@@ -282,9 +282,9 @@
       "mode": "real",
       "rounds": 10,
       "requiresPrerun": true,
-      "readiness": "ready-mock",
+      "readiness": "ready-real",
       "blockedBy": "",
-      "notes": "mock 只能走到 WaitingApproval；有效订单需链码与审批，故正式轮次仍阻塞"
+      "notes": "真实AI和三角色页面闭环已通过closeout_20261220_03；仅预跑，正式10轮仍待执行"
     },
     {
       "caseId": "CP-AI-002",
@@ -360,9 +360,9 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
-      "pendingReason": "审批/发证路由未实现｜2026-12-16：1号审批/发证/消费已实现（A4 20项均有处理器）；待9号实跑复核"
+      "pendingReason": "历史阻塞已解除；组长prerun-64/65真链复验各3轮通过，见docs/closeout-20261220.md"
     },
     {
       "caseId": "CP-API-005",
@@ -373,9 +373,9 @@
       "mode": "real",
       "rounds": 3,
       "requiresPrerun": true,
-      "readiness": "pending-real-run",
+      "readiness": "ready-real",
       "blockedBy": "",
-      "pendingReason": "消费路由未实现｜2026-12-16：chainpermit 已交付（3/4号真链记录、2号已部署）；1号A4接口已实现；待9号实跑复核"
+      "pendingReason": "历史阻塞已解除；组长prerun-64/65真链复验各3轮通过，见docs/closeout-20261220.md"
     },
     {
       "caseId": "CP-API-006",

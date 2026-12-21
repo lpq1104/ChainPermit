@@ -1,0 +1,175 @@
+{
+  "at": "2026-12-21T04:53:45.317Z",
+  "scope": "current build versus running chaincode",
+  "matches": true,
+  "comparisons": [
+    {
+      "org": "orgp",
+      "container": "dev-ac06-peer0.orgp.example.com-chainpermit_freeze-20261221-802ddbb254ed0937b9f28d80b7f41842c4fa470f25ffc3f338c2b7dc58d60c10",
+      "image": "sha256:86e2276d1b76f4e265ff4f75ce1401cd2510fcb18a7ca2103722667660d12cc4",
+      "files": [
+        {
+          "path": "authorization.js",
+          "expected": "90d2d5a82c8b1ec13ed3e3e872cd1736729e5b4edb59f217ffe34aa7a94aab49",
+          "actual": "90d2d5a82c8b1ec13ed3e3e872cd1736729e5b4edb59f217ffe34aa7a94aab49",
+          "matches": true
+        },
+        {
+          "path": "consumption.js",
+          "expected": "b84ea2ca19c465fe4a76a96c9303cb71525d0a1ac9f04f73fc37e229c6760309",
+          "actual": "b84ea2ca19c465fe4a76a96c9303cb71525d0a1ac9f04f73fc37e229c6760309",
+          "matches": true
+        },
+        {
+          "path": "context.js",
+          "expected": "ecb60ca8cbe2b1ee9ae152e87c7c058837c152ad9668251b395e75e49e0180f1",
+          "actual": "ecb60ca8cbe2b1ee9ae152e87c7c058837c152ad9668251b395e75e49e0180f1",
+          "matches": true
+        },
+        {
+          "path": "evidence.js",
+          "expected": "d4292234885c3acf6c5d7a8f11481a9db867c05e8d3048f24bb9d56c2cf47e0e",
+          "actual": "d4292234885c3acf6c5d7a8f11481a9db867c05e8d3048f24bb9d56c2cf47e0e",
+          "matches": true
+        },
+        {
+          "path": "generated/chainpermit.js",
+          "expected": "5bab78d1d4c82dcdec8244cb4cacb4997c9697a7f699fb8de14fe1a6bdb43371",
+          "actual": "5bab78d1d4c82dcdec8244cb4cacb4997c9697a7f699fb8de14fe1a6bdb43371",
+          "matches": true
+        },
+        {
+          "path": "generated/registry.json",
+          "expected": "5b7965a6bc40693178672808a75f3c2b3aea75833cc4592833a94eb77d681718",
+          "actual": "5b7965a6bc40693178672808a75f3c2b3aea75833cc4592833a94eb77d681718",
+          "matches": true
+        },
+        {
+          "path": "index.js",
+          "expected": "44362b82cb72d4dee7b3aa98d111274e09214197aa901364e8308bf0e7e937c4",
+          "actual": "44362b82cb72d4dee7b3aa98d111274e09214197aa901364e8308bf0e7e937c4",
+          "matches": true
+        },
+        {
+          "path": "queries.js",
+          "expected": "4e26c53ddbe952d14aff0eefacbefd202995544f4cd9f54ad39e66b5566d2b00",
+          "actual": "4e26c53ddbe952d14aff0eefacbefd202995544f4cd9f54ad39e66b5566d2b00",
+          "matches": true
+        }
+      ],
+      "matches": true
+    },
+    {
+      "org": "orgs",
+      "container": "dev-ac06-peer0.orgs.example.com-chainpermit_freeze-20261221-802ddbb254ed0937b9f28d80b7f41842c4fa470f25ffc3f338c2b7dc58d60c10",
+      "image": "sha256:ec25c40a73987d88d0fa7608b434779e4864280274bc57fc9392ad8cf5e46771",
+      "files": [
+        {
+          "path": "authorization.js",
+          "expected": "90d2d5a82c8b1ec13ed3e3e872cd1736729e5b4edb59f217ffe34aa7a94aab49",
+          "actual": "90d2d5a82c8b1ec13ed3e3e872cd1736729e5b4edb59f217ffe34aa7a94aab49",
+          "matches": true
+        },
+        {
+          "path": "consumption.js",
+          "expected": "b84ea2ca19c465fe4a76a96c9303cb71525d0a1ac9f04f73fc37e229c6760309",
+          "actual": "b84ea2ca19c465fe4a76a96c9303cb71525d0a1ac9f04f73fc37e229c6760309",
+          "matches": true
+        },
+        {
+          "path": "context.js",
+          "expected": "ecb60ca8cbe2b1ee9ae152e87c7c058837c152ad9668251b395e75e49e0180f1",
+          "actual": "ecb60ca8cbe2b1ee9ae152e87c7c058837c152ad9668251b395e75e49e0180f1",
+          "matches": true
+        },
+        {
+          "path": "evidence.js",
+          "expected": "d4292234885c3acf6c5d7a8f11481a9db867c05e8d3048f24bb9d56c2cf47e0e",
+          "actual": "d4292234885c3acf6c5d7a8f11481a9db867c05e8d3048f24bb9d56c2cf47e0e",
+          "matches": true
+        },
+        {
+          "path": "generated/chainpermit.js",
+          "expected": "5bab78d1d4c82dcdec8244cb4cacb4997c9697a7f699fb8de14fe1a6bdb43371",
+          "actual": "5bab78d1d4c82dcdec8244cb4cacb4997c9697a7f699fb8de14fe1a6bdb43371",
+          "matches": true
+        },
+        {
+          "path": "generated/registry.json",
+          "expected": "5b7965a6bc40693178672808a75f3c2b3aea75833cc4592833a94eb77d681718",
+          "actual": "5b7965a6bc40693178672808a75f3c2b3aea75833cc4592833a94eb77d681718",
+          "matches": true
+        },
+        {
+          "path": "index.js",
+          "expected": "44362b82cb72d4dee7b3aa98d111274e09214197aa901364e8308bf0e7e937c4",
+          "actual": "44362b82cb72d4dee7b3aa98d111274e09214197aa901364e8308bf0e7e937c4",
+          "matches": true
+        },
+        {
+          "path": "queries.js",
+          "expected": "4e26c53ddbe952d14aff0eefacbefd202995544f4cd9f54ad39e66b5566d2b00",
+          "actual": "4e26c53ddbe952d14aff0eefacbefd202995544f4cd9f54ad39e66b5566d2b00",
+          "matches": true
+        }
+      ],
+      "matches": true
+    },
+    {
+      "org": "orga",
+      "container": "dev-ac06-peer0.orga.example.com-chainpermit_freeze-20261221-802ddbb254ed0937b9f28d80b7f41842c4fa470f25ffc3f338c2b7dc58d60c10",
+      "image": "sha256:b67ed7b6cfca7dbd14ac8b5e12d06ca7565dae74967c00ac95b73ee8e10d355b",
+      "files": [
+        {
+          "path": "authorization.js",
+          "expected": "90d2d5a82c8b1ec13ed3e3e872cd1736729e5b4edb59f217ffe34aa7a94aab49",
+          "actual": "90d2d5a82c8b1ec13ed3e3e872cd1736729e5b4edb59f217ffe34aa7a94aab49",
+          "matches": true
+        },
+        {
+          "path": "consumption.js",
+          "expected": "b84ea2ca19c465fe4a76a96c9303cb71525d0a1ac9f04f73fc37e229c6760309",
+          "actual": "b84ea2ca19c465fe4a76a96c9303cb71525d0a1ac9f04f73fc37e229c6760309",
+          "matches": true
+        },
+        {
+          "path": "context.js",
+          "expected": "ecb60ca8cbe2b1ee9ae152e87c7c058837c152ad9668251b395e75e49e0180f1",
+          "actual": "ecb60ca8cbe2b1ee9ae152e87c7c058837c152ad9668251b395e75e49e0180f1",
+          "matches": true
+        },
+        {
+          "path": "evidence.js",
+          "expected": "d4292234885c3acf6c5d7a8f11481a9db867c05e8d3048f24bb9d56c2cf47e0e",
+          "actual": "d4292234885c3acf6c5d7a8f11481a9db867c05e8d3048f24bb9d56c2cf47e0e",
+          "matches": true
+        },
+        {
+          "path": "generated/chainpermit.js",
+          "expected": "5bab78d1d4c82dcdec8244cb4cacb4997c9697a7f699fb8de14fe1a6bdb43371",
+          "actual": "5bab78d1d4c82dcdec8244cb4cacb4997c9697a7f699fb8de14fe1a6bdb43371",
+          "matches": true
+        },
+        {
+          "path": "generated/registry.json",
+          "expected": "5b7965a6bc40693178672808a75f3c2b3aea75833cc4592833a94eb77d681718",
+          "actual": "5b7965a6bc40693178672808a75f3c2b3aea75833cc4592833a94eb77d681718",
+          "matches": true
+        },
+        {
+          "path": "index.js",
+          "expected": "44362b82cb72d4dee7b3aa98d111274e09214197aa901364e8308bf0e7e937c4",
+          "actual": "44362b82cb72d4dee7b3aa98d111274e09214197aa901364e8308bf0e7e937c4",
+          "matches": true
+        },
+        {
+          "path": "queries.js",
+          "expected": "4e26c53ddbe952d14aff0eefacbefd202995544f4cd9f54ad39e66b5566d2b00",
+          "actual": "4e26c53ddbe952d14aff0eefacbefd202995544f4cd9f54ad39e66b5566d2b00",
+          "matches": true
+        }
+      ],
+      "matches": true
+    }
+  ]
+}

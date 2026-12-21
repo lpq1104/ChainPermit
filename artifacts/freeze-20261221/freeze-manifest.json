@@ -1,0 +1,107 @@
+{
+  "release": "freeze-20261221-r1",
+  "at": "2026-12-21T05:05:17.871Z",
+  "status": "pre-freeze-verification-passed",
+  "formalExperimentComplete": false,
+  "businessSourceGitHead": "933dc9e0bdc58e201c88cbce329cb614ac3a1074",
+  "sourceDigest": "dd0652e048f1baac1c2ca3ed07adb298ebb3568cafffa77f62d30b621a0f49c3",
+  "auditChanges": "Verification tools, issue metadata and documentation are pending a separate Git commit; this manifest does not invent its SHA.",
+  "mainDeployment": {
+    "sequence": 1,
+    "version": "1.1",
+    "endorsement_plugin": "escc",
+    "validation_plugin": "vscc",
+    "validation_parameter": "CiwSDBIKCAISAggAEgIIARoNEgsKB09yZ1BNU1AQAxoNEgsKB09yZ1NNU1AQAw==",
+    "collections": {},
+    "approvals": {
+      "OrgAMSP": true,
+      "OrgPMSP": true,
+      "OrgSMSP": true
+    }
+  },
+  "model": {
+    "baseUrl": "https://agi.tongji.edu.cn/v1",
+    "id": "DeepSeek-V4.1-Flash",
+    "temperature": "0",
+    "maxTokens": "4096",
+    "timeoutMs": "60000"
+  },
+  "isolatedDeployment": {
+    "version": "freeze-20261221",
+    "sequence": 1,
+    "packageId": "chainpermit_freeze-20261221:802ddbb254ed0937b9f28d80b7f41842c4fa470f25ffc3f338c2b7dc58d60c10"
+  },
+  "checks": {
+    "mainRuntimeMatches": true,
+    "isolatedRuntimeMatches": true,
+    "ac06Checks": 18,
+    "chaincode": {
+      "module": "chaincode",
+      "exitCode": 0,
+      "runtime": "22.13.1"
+    },
+    "local": [
+      {
+        "module": "services/procurement",
+        "action": "test",
+        "exitCode": 0
+      },
+      {
+        "module": "services/supplier",
+        "action": "test",
+        "exitCode": 0
+      },
+      {
+        "module": "services/agent",
+        "action": "test",
+        "exitCode": 0
+      },
+      {
+        "module": "services/audit",
+        "action": "test",
+        "exitCode": 0
+      },
+      {
+        "module": "web",
+        "action": "build",
+        "exitCode": 0
+      },
+      {
+        "module": "network/selfcheck",
+        "action": "build",
+        "exitCode": 1,
+        "recheck": {
+          "action": "npm ci then npm run build",
+          "exitCode": 0
+        }
+      }
+    ],
+    "index": {
+      "command": "node tests/scripts/selfcheck.js",
+      "exitCode": 0
+    }
+  },
+  "evidence": [
+    {
+      "path": "source-inventory.json",
+      "sha256": "4ba3247fa4f710805432b9b175d859a054a101022965fdbc7af2c7409370bd70"
+    },
+    {
+      "path": "runtime-comparison.json",
+      "sha256": "07f9b622d3e2be3a93665911524050b7f0ab0ea1d029a92a60297a9bb2a74686"
+    },
+    {
+      "path": "isolated-runtime-comparison.json",
+      "sha256": "909cbcf24eca30f8835816b2f85a9a4e0eed6dd496d1db3a4cbe9568bbc4c102"
+    },
+    {
+      "path": "ac06-isolated-result.json",
+      "sha256": "0127cd71aadbbb07b7368101f64266e1cdac971b6cdb0678c98866db3cc5443c"
+    },
+    {
+      "path": "deployment.json",
+      "sha256": "d3128c84714fa7409e2e1b7301f24222de72bd86424dddd5b1af9ad9af9b3a80"
+    }
+  ],
+  "policy": "Recheck after business code, dependency locks, identity mapping or model parameter changes. Do not reset, rebuild or upgrade the formal experiment network during sampling."
+}

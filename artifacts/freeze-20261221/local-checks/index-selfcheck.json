@@ -1,0 +1,4 @@
+﻿{
+    "command":  "node tests/scripts/selfcheck.js",
+    "exitCode":  0
+}

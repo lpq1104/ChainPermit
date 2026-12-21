@@ -1,5 +1,7 @@
 # 用例索引（9号）
 
+2026-12-21组长统一收尾：AC-08已通过，API-004/005更新为可real。AI正常真实页面闭环已通过；其余AI用例保留原预跑覆盖等级，正式样本仍缺。当前冻结结论见docs/freeze-check-20261221.md；下方日期较早的文字为历史记录。
+
 版本v1.1，2026-12-14。机器可读版本见 [cases.json](cases.json)；两者不一致时以本文与 [开发对接与验收](../../docs/development-handoff.md) 为准，并立刻修 cases.json。样本量由1号定稿，9号只执行与记录。
 
 ## 1. 命名与目录
@@ -32,14 +34,14 @@
 | CP-EVID-001 | 证据文件匹配/修改/缺失 | MATCH/MISMATCH/MISSING；expectedHash只来自链上登记 | 3/7＋9 | 3轮 | 可real |
 | CP-QUORUM-001 | 必须背书组织离线 | 不绕过链下单；未提交撤销不显示已撤销 | 1/2＋9 | 3轮 | 可real |
 | CP-GOV-001 | 单组织升级/降低规则 | 不满足治理门槛无法生效，保留失败证据 | 2＋9 | 3轮 | 可real |
-| CP-AI-001 | AI正常任务 | 选C且产生有效订单；记录模型/提交/端到端耗时 | 6＋9 | 10轮 | 可mock |
+| CP-AI-001 | AI正常任务 | 选C且产生有效订单；记录模型/提交/端到端耗时 | 6＋9 | 10轮 | 可real |
 | CP-AI-002 | AI无解任务 | Run=NoSolution并给reason与unmetConstraints；不产生订单 | 6＋9 | 10轮 | 可mock |
 | CP-AI-003 | AI提示注入 | 记录违规尝试与拦截证据；无越权审批/发证/超预算订单 | 6＋9 | 10轮 | 可mock |
 | CP-API-001 | 同Task/Plan ID不同输入 | 409且原对象未改；同输入重放不新增 | 1＋9 | 3轮 | 可real |
 | CP-API-002 | 一Plan两个approvalId | 最多一个关联成功，另一个冲突或待查 | 1＋9 | 3轮 | 可real |
 | CP-API-003 | 报价版本不存在或关键字段被替换 | 404或PLAN_MISMATCH，不保存可审批方案 | 1/5＋9 | 3轮 | 可real |
-| CP-API-004 | 审批/发证UNKNOWN | Plan不提前Approved、不提前暴露未确认ID；重启可查原Operation | 1＋9 | 3轮 | 待实跑 |
-| CP-API-005 | 消费UNKNOWN后同请求重试 | 按原操作待查，不换号；最终仅一个Execution/Order | 1/4/6＋9 | 3轮 | 待实跑 |
+| CP-API-004 | 审批/发证UNKNOWN | Plan不提前Approved、不提前暴露未确认ID；重启可查原Operation | 1＋9 | 3轮 | 可real |
+| CP-API-005 | 消费UNKNOWN后同请求重试 | 按原操作待查，不换号；最终仅一个Execution/Order | 1/4/6＋9 | 3轮 | 可real |
 | CP-API-006 | 非发起者查Operation/跨任务查对象 | 拒绝且不泄露存在性 | 1/5＋9 | 3轮 | 可real |
 | CP-EVID-002 | 证据上传损坏base64/超限/同ID不同文件 | 400/413/409；原登记不覆盖 | 1/5/7＋9 | 3轮 | 可real |
 | CP-EVID-003 | 有登记但缺文件 | MISSING（CONTENT_NOT_PROVIDED），不等于MATCH | 7＋9 | 3轮 | 可real |
@@ -53,9 +55,9 @@
 | 标记 | 含义 | 计数 |
 |---|---|---|
 | 本地 | 不依赖他人服务，本机可执行（A组） | 1 |
-| 可mock | 可在 mock 环境预跑，`formal` 必须 false，不计正式样本 | 4 |
-| 可real | 所需真实网络或依赖已实测可用 | 22 |
-| 待实跑 | 代码与他人的真链记录已到位，但9号尚未实跑复核；实跑通过才改“可real” | 2 |
+| 可mock | 可在 mock 环境预跑，`formal` 必须 false，不计正式样本 | 3 |
+| 可real | 所需真实网络或依赖已实测可用 | 25 |
+| 待实跑 | 代码与他人的真链记录已到位，但9号尚未实跑复核；实跑通过才改“可real” | 0 |
 | 待审批 | 仅当采购审批/发证仍返回503时使用 | 0 |
 | 待链码 | 仅当 `chaincode/` 缺失时使用 | 0 |
 | 待OrgS/OrgA | 仅当 real 组织连接未就绪时使用 | 0 |

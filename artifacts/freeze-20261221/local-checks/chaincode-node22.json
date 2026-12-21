@@ -1,0 +1,5 @@
+﻿{
+    "module":  "chaincode",
+    "exitCode":  0,
+    "runtime":  "22.13.1"
+}
