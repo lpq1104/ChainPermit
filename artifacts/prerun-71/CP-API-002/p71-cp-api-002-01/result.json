@@ -1,0 +1,62 @@
+{
+  "caseId": "CP-API-002",
+  "runId": "p71-cp-api-002-01",
+  "batchId": "prerun-71",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "57d004aea48174368d43b106033ab47c5452d2cc94d07a44a9af9ea936f5712d",
+  "businessIds": {
+    "taskId": "p71-cp-api-002-01_task",
+    "grantId": "p71-cp-api-002-01_grant",
+    "planId": "p71-cp-api-002-01_plan",
+    "approvalId": "p71-cp-api-002-01_approval_a",
+    "permitId": "p_a159e2ed5f3c48e0602728d2e912d2d0b9d45a13fb0a9e1c5cd2db62091156eb"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "bfc3991ed92f57109bf08b70af2062bf06f6a07503faacf2cf3cb1b712c6b02b"
+  },
+  "txIds": {
+    "approveA": "bfc3991ed92f57109bf08b70af2062bf06f6a07503faacf2cf3cb1b712c6b02b",
+    "issuePermit": "84984349b0275676b965f07891339618363d3b1c0b156b91b568008be83afc37"
+  },
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 6398
+  },
+  "startedAt": "2026-12-21T06:08:07.725Z",
+  "finishedAt": "2026-12-21T06:08:14.123Z",
+  "passed": true,
+  "reason": "第一个 approvalId 审批 VALID；第二个 approvalId 被 409 IDEMPOTENCY_CONFLICT 拒绝且未生成审批对象；发证只有一个确定性 permitId 且 Active",
+  "notes": "本用例只审批+发证，不消费，预算占用 0。",
+  "evidenceDir": "artifacts\\prerun-71\\CP-API-002\\p71-cp-api-002-01",
+  "notApplicable": []
+}

@@ -1,0 +1,61 @@
+{
+  "caseId": "CP-API-004",
+  "runId": "p71-cp-api-004-02",
+  "batchId": "prerun-71",
+  "mode": "real",
+  "formal": false,
+  "environment": {
+    "fabricVersion": "2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5",
+    "chaincodeVersion": "chainpermit 1.1 / sequence 1",
+    "nodeVersion": "v26.7.0",
+    "services": {
+      "procurement": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3101"
+      },
+      "supplier": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3102"
+      },
+      "audit": {
+        "mode": "real",
+        "baseUrl": "http://127.0.0.1:3103"
+      }
+    }
+  },
+  "identities": {
+    "supervisor": "orgp-supervisor",
+    "agent": "orgp-agent-01",
+    "supplier": "orgs-supplier-01",
+    "auditor": "orga-auditor"
+  },
+  "inputDigest": "8e24491d2b539b952a50ef72cbcb681fcd24b5cea48a3b138d05d726560001e0",
+  "businessIds": {
+    "taskId": "p71-cp-api-004-02_task",
+    "grantId": "p71-cp-api-004-02_grant",
+    "planId": "p71-cp-api-004-02_plan",
+    "approvalId": "p71-cp-api-004-02_approval",
+    "operationId": "op_ab362f60_29c5_4e64_a74a_de78ed6535f3"
+  },
+  "commit": {
+    "status": "VALID",
+    "local": false,
+    "txId": "07d2481834ac39212fcd412c85786ca8fc998da139b70ce1b4d11260b8eadeb2"
+  },
+  "txIds": {
+    "approve": "07d2481834ac39212fcd412c85786ca8fc998da139b70ce1b4d11260b8eadeb2"
+  },
+  "budgetUsed": 0,
+  "orderCount": 0,
+  "supplierBusinessCount": 0,
+  "timing": {
+    "e2eMs": 41431
+  },
+  "startedAt": "2026-12-21T06:09:07.910Z",
+  "finishedAt": "2026-12-21T06:09:49.341Z",
+  "passed": true,
+  "reason": "停 orderer.example.com（停机 2155ms）后 POST /approvals 得 202/COMMIT_TIMEOUT，plan 仍 PendingApproval 且无 permitId；恢复后原 op_ab362f60_29c5_4e64_a74a_de78ed6535f3 可查，最终 VALID，plan=Approved",
+  "notes": "停机只停 orderer 容器，peer 与 dev 容器未动；恢复闸门要求容器 Up、等待 25s 收敛且采购/供应商 /health 200 才继续。",
+  "evidenceDir": "artifacts\\prerun-71\\CP-API-004\\p71-cp-api-004-02",
+  "notApplicable": []
+}

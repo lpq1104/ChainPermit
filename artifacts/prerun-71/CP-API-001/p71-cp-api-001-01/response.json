@@ -1,0 +1,71 @@
+{
+  "taskCreate": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "taskId": "p71-cp-api-001-01_task",
+        "grantId": "p71-cp-api-001-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-21T06:08:07.690Z"
+      }
+    }
+  },
+  "taskReplay": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "taskId": "p71-cp-api-001-01_task",
+        "grantId": "p71-cp-api-001-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-21T06:08:07.690Z"
+      },
+      "replayed": true
+    }
+  },
+  "taskConflict": {
+    "status": 409,
+    "json": {
+      "ok": false,
+      "error": {
+        "code": "IDEMPOTENCY_CONFLICT",
+        "message": "Task input differs from the original.",
+        "retryable": false
+      }
+    }
+  },
+  "taskGet": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "taskId": "p71-cp-api-001-01_task",
+        "grantId": "p71-cp-api-001-01_grant",
+        "requirementText": "采购10把键盘，预算200000分，2天内到货，保修至少24个月",
+        "productId": "keyboard",
+        "quantity": 10,
+        "budgetLimit": 200000,
+        "maxDeliveryDays": 3,
+        "minWarrantyMonths": 24,
+        "preference": "FASTEST_DELIVERY",
+        "schemaVersion": 1,
+        "createdAt": "2026-12-21T06:08:07.690Z"
+      }
+    }
+  }
+}

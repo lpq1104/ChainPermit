@@ -97,16 +97,25 @@
 | `prerun-62` | permit/api 复跑 | PERMIT 3/3 PASS；API-004/005 各 3 轮 FAIL，文案与 `prerun-50` 逐字一致 |
 | `prerun-63` | health 补跑（启动 AI mock） | PASS |
 
-**结论**：无功能回归，闭环仍成立；**AC-08 未修复**——12/12 首答与重试均为 202 `COMMIT_TIMEOUT`，0 次 503；`not_submitted` 只覆盖 `tx_id IS NULL`，本场景 txId 在广播前已分配，故永不置位。
+**结论（当时）**：无功能回归，闭环仍成立；AC-08 未修复——12/12 首答与重试均为 202 `COMMIT_TIMEOUT`，0 次 503；`not_submitted` 只覆盖 `tx_id IS NULL`，本场景 txId 在广播前已分配，故永不置位。
+
+**AC-08 修复复验（2026-12-21，`e58761e`，冻结 `freeze-20261221-r1`）**：`prerun-70` 八步闭环 PASS（30 断言，consume `86e1bfd4`）；`prerun-71` 中 `CP-API-004/005` 各 3 轮全 PASS、API-001/002/003/006 回归通过。
+
+- 首答仍为 202 `COMMIT_TIMEOUT` + `transaction.status=UNKNOWN`，但 orderer 恢复后**同一 operationId 在 18.4—28.5 秒内自动转 VALID**，客户端零重发
+- 审批侧 Plan 变 `Approved`；消费侧原 requestId 重试 `200 replayed=true`、同 executionId/orderId、订单恰好 1、预算一次 190000、凭证 Consumed
+- 修复机制：背书后落盘已签名交易信封，`reconcile` 对带 `rebroadcast` 的 UNKNOWN 重播**同一笔交易**；`prepared_transaction` 迁移 v6、只写一次
+- 未覆盖：`operation=INVALID` 时 Plan 保持 `PendingApproval` 的分支未触发；旧 UNKNOWN 缺交易原文仍需人工核对
+
+主链码仍 `1.1/seq1`，未升级、未清卷；本轮只停起 orderer 6 次（0.15—2.3 秒），三服务与 16 容器结束均正常。
 
 ### 3.2 覆盖盘点（29 条用例，2026-12-20）
 
 | 类别 | 数量 | 用例 |
 |---|---|---|
-| 真实链上预跑通过 | 21 | LOOP、PERMIT、AUTHZ、TAMPER、IDEM、CONC、BUDG、REVOKE-001/002、RECOV-001/002、OFFLINE、EVID-001/002/003、API-001/002/003/006、HEALTH、QUORUM |
+| 真实链上预跑通过 | 23 | LOOP、PERMIT、AUTHZ、TAMPER、IDEM、CONC、BUDG、REVOKE-001/002、RECOV-001/002、OFFLINE、EVID-001/002/003、API-001/002/003/004/005/006、HEALTH、QUORUM |
 | 本地 A 组通过 | 1 | DB-001（`ready-local`，不属真实链） |
 | 仅 mock 通过 | 4 | AI-001/002/003/004（3104 为 mock，且与 real 上下游不兼容） |
-| 真实预跑失败（待修） | 2 | API-004/005（AC-08 UNKNOWN 不收敛） |
+| 真实预跑失败（待修） | 0 | 无（AC-08 修复后 API-004/005 已通过） |
 | 无任何预跑 | 1 | **GOV-001**（治理类，2号 有证据但我未实跑） |
 
 未做的子项：`OFFLINE-001` 的"识别本地篡改"（需写服务 sqlite）、`EVID` 仅覆盖 `EXECUTION_LOG`（`QUOTE_SNAPSHOT`/`AGENT_TRACE` 未验）。
@@ -124,7 +133,7 @@
 | 5 | **供应商正式样本依赖 real OrgS** | mock 下 orders/confirm/evidence/operations 按设计 503（AC-04）；正式 32 轮供应商相关用例必须在 real 下跑 | 5号 | 提供 real 启动命令清单与健康判据（现有 `verification.md` 是记录，不是启动说明） |
 | 6 | **并发用例缺服务端口径确认** | `CP-CONC-001`（10 轮 × 10 请求）、`CP-BUDG-001`（10 轮 × 3 凭证）依赖“并发下预算事务与幂等”的确定行为 | 1号（采购）、4号（链码） | 书面确认并发下的预期返回（既有结果 / `PERMIT_CONSUMED` / `BUDGET_EXCEEDED`），我据此定判定 |
 | 7 | **正式期间不得重建网络** | 每轮新前缀、新业务ID，账本会持续积累；重建或清卷会切断证据链 | 2号 | 冰冻期声明：正式批次期间不重建网络、不清卷、不升级链码 |
-| 8 | **UNKNOWN 无法收敛（AC-08）** | 停 orderer 注入后 202 UNKNOWN 永久不回写：Plan 永久 `PendingApproval`、消费无 Execution/Order、`by-request` 永久 404（`prerun-50` 9 轮 + 新基线 `prerun-61/62` 12 轮，12/12 仍复现） | 1号 | 广播失败返回 503（确定未发送），或提供对账/重发入口；修后用 `prerun-6x` 复验 CP-API-004/005 |
+| 8 | ~~UNKNOWN 无法收敛（AC-08）~~ **已于 2026-12-21 关闭** | 1号 修复后 `prerun-71` 复验：004/005 各 3 轮 PASS，首答 202 UNKNOWN，恢复后同一 operationId 18.4—28.5s 自动转 VALID（重播同一签名交易），Plan Approved、订单 1 个、预算一次 | 1号（已完成） | 旧 UNKNOWN 缺交易原文仍需人工核对；`operation=INVALID 时 Plan 保持 PendingApproval` 分支本轮未触发 |
 
 补充事实（环境侧，不属阻塞但影响复现）：
 

@@ -201,12 +201,13 @@ cd tests && node scripts/run-matrix.js --batch prerun-20 --group api,authz,tampe
 
 **根因（实测）**：网关 `endorse` 后先绑定 txId 再广播，orderer 停机时广播在 25—39ms 内失败 → 服务按契约记 UNKNOWN；`RecoveryCoordinator` 只回写 commitStatus、**从不重播**，也没有人工重发入口，同键 POST 永远返回同一 202。结果是一条确定未送达的交易被永久标记为"待查"。
 
-**缺陷 AC-08（1号）**：UNKNOWN 不收敛。契约 A3 要求"确定 INVALID 后重读业务再允许新操作"，但广播确定失败时既未收敛为 INVALID，也无重发路径 → 对象永久卡住。需 1号 决定：广播失败按"确定未发送"返回 503，或提供对账/运维重发入口。证据见 `artifacts/prerun-50/CP-API-004/`、`CP-API-005/`。
+**缺陷 AC-08（1号，已于 2026-12-21 关闭）**：当时 UNKNOWN 不收敛——广播确定失败时既未收敛为 INVALID，也无重发路径，对象永久卡住（证据 `artifacts/prerun-50/`、`prerun-61/`、`prerun-62/`）。1号 修复后我用 `prerun-71` 复验通过，详见下文。
 
-剩余：`CP-API-004/005`（AC-08 未修复，见下）、AI 四组（等 6号 real 配置）。
+剩余：AI 四组（等 6号 real 配置）、`CP-GOV-001`（等 2号 治理窗口）。`CP-API-004/005` 已随 AC-08 修复复验通过。
+
+
 
 **新基线复跑（2026-12-20，`b642d55`）**：1号 重写采购基线（`src/services/*`、`src/repositories/*`、新增 `not_submitted`）后复跑，共 32 轮。
-
 | 批次 | 内容 | 结果 |
 |---|---|---|
 | `prerun-60` | 八步闭环 1 轮 | **PASS**（30 断言，consume `1a4c99f5`） |
@@ -214,9 +215,17 @@ cd tests && node scripts/run-matrix.js --batch prerun-20 --group api,authz,tampe
 | `prerun-62` | permit/api 复跑 | PERMIT 3/3 PASS；API-004/005 各 3 轮 FAIL，失败文案与 `prerun-50` 逐字一致 |
 | `prerun-63` | health（启动 AI mock 后补跑） | **PASS** |
 
-**结论**：新基线**无功能回归**，八步闭环仍成立；**AC-08 确认未修复**——12/12 首答与重试均为 202 `COMMIT_TIMEOUT`，0 次 503，operation 永久 UNKNOWN，无第二单、不换号。`not_submitted` 只在 `tx_id IS NULL` 时放行同键重发，本场景 txId 在广播前已分配，故永不置位（`src/operations.ts:149`、`src/services/transactions.ts:54-81,190`）。
 
-**已跑过**：真实链码八步闭环（`prerun-06`、`prerun-09`、`prerun-60`）、A组持久库 T1—T7、mock 9 项、摘要交叉校验、矩阵四批 55 轮（`prerun-20/30/40/50`）与新基线 32 轮（`prerun-60/61/62/63`）。**仍未跑过、不得声称通过的**：正式 30 轮闭环与 30 轮 A组、AI 四组真实模型、`CP-GOV-001`。
+**当时的结论（已被 12-21 修复推翻，保留作历史）**：新基线**无功能回归**，八步闭环仍成立；**AC-08 确认未修复**——12/12 首答与重试均为 202 `COMMIT_TIMEOUT`，0 次 503，operation 永久 UNKNOWN，无第二单、不换号。`not_submitted` 只在 `tx_id IS NULL` 时放行同键重发，本场景 txId 在广播前已分配，故永不置位（`src/operations.ts:149`、`src/services/transactions.ts:54-81,190`）。
+
+**AC-08 修复复验（2026-12-21，`e58761e`）**：`prerun-70` 八步闭环 1 轮 PASS（30 断言，consume `86e1bfd4`）；`prerun-71` 中 `CP-API-004/005` 各 3 轮 **全 PASS**，API-001/002/003/006 回归通过。
+- 首答仍为 202 `COMMIT_TIMEOUT` + `transaction.status=UNKNOWN`（契约允许），但 orderer 恢复后**同一 operationId 在 18.4—28.5 秒内自动转 VALID**，客户端零重发
+- 审批侧：Plan 变 `Approved`；消费侧：原 requestId 重试 `200 replayed=true`、同 executionId/orderId、订单恰好 1、预算只扣一次 190000、凭证 Consumed
+- 修复机制：背书后落盘已签名交易信封，`reconcile` 对带 `rebroadcast` 的 UNKNOWN **重播同一笔交易**；`prepared_transaction` 迁移 v6、只写一次
+- 未覆盖：`operation=INVALID` 时 Plan 保持 `PendingApproval` 的分支本轮未触发（3 轮均收敛为 VALID）；旧 UNKNOWN 缺交易原文的仍需人工核对
+
+**已跑过**：真实链码八步闭环（`prerun-06`、`prerun-09`、`prerun-60`、`prerun-70`）、A组持久库 T1—T7、mock 9 项、摘要交叉校验、矩阵四批 55 轮（`prerun-20/30/40/50`）、新基线 32 轮（`prerun-60/61/62/63`）与 AC-08 复验 7 轮（`prerun-70/71`）。**仍未跑过、不得声称通过的**：正式 30 轮闭环与 30 轮 A组、AI 四组真实模型、`CP-GOV-001`。
+
 
 ## 3. 契约摘要与确定性ID
 

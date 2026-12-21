@@ -1,0 +1,102 @@
+[
+  {
+    "name": "创建 Task 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "创建 Grant 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"1305434ed323ea95013b59c1e0740cc303c81a4197fc567058252a06066a658d\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "提交方案 200",
+    "ok": true,
+    "detail": "status=200 code=null"
+  },
+  {
+    "name": "审批 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"8377c26084fcb31c9dedcda534f61b0065cb5fe69ac58aded60c736a4b85dd10\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 200/VALID",
+    "ok": true,
+    "detail": "status=200 code=null tx={\"txId\":\"cde777303afcd70d0f3c4098ca39876a2d4dfdda6c1f0caa436d098634d16ac4\",\"status\":\"VALID\",\"validationCode\":\"VALID\"}"
+  },
+  {
+    "name": "发证 返回 permitId",
+    "ok": true,
+    "detail": "permitId=p_5363493c…"
+  },
+  {
+    "name": "orderer 单次停机 ≤20 秒",
+    "ok": true,
+    "detail": "downMs=147 limitMs=20000"
+  },
+  {
+    "name": "停机期间 POST /executions 未返回 200",
+    "ok": true,
+    "detail": "status=202 code=COMMIT_TIMEOUT ms=40"
+  },
+  {
+    "name": "POST /executions 返回 202 COMMIT_TIMEOUT",
+    "ok": true,
+    "detail": "status=202 code=COMMIT_TIMEOUT ms=40"
+  },
+  {
+    "name": "消费响应未声明 VALID、未返回执行/订单",
+    "ok": true,
+    "detail": "transaction={\"status\":\"UNKNOWN\",\"txId\":\"b1af56a87548f410fbb2f7f8fd3e536b0a820bb98186a6cfc38385bcf74333a4\"} data=null"
+  },
+  {
+    "name": "停机期间按 requestId 查不到订单",
+    "ok": true,
+    "detail": "http=404 code=NOT_FOUND orderId=null"
+  },
+  {
+    "name": "202 给出 recovery.operationId，且 requestId 与本次一致",
+    "ok": true,
+    "detail": "operationId=op_04a690d5_8c44_411f_b4f3_5d18ac36b88c recoveryRequestId=p71-cp-api-005-02_request"
+  },
+  {
+    "name": "重试未返回不同 Operation",
+    "ok": true,
+    "detail": "attempts=[{\"attempt\":1,\"status\":200,\"code\":null}] retry=200 operationId=null 原=op_04a690d5_8c44_411f_b4f3_5d18ac36b88c"
+  },
+  {
+    "name": "重试 200 且 replayed=true",
+    "ok": true,
+    "detail": "replayed=true"
+  },
+  {
+    "name": "原消费 Operation VALID，交易号与待查及重放完全一致",
+    "ok": true,
+    "detail": "operation={\"operationId\":\"op_04a690d5_8c44_411f_b4f3_5d18ac36b88c\",\"status\":\"VALID\",\"createdAt\":\"2026-12-21T06:11:14.727Z\",\"updatedAt\":\"2026-12-21T06:11:44.385Z\",\"txId\":\"b1af56a87548f410fbb2f7f8fd3e536b0a820bb98186a6cfc38385bcf74333a4\",\"validationCode\":\"VALID\",\"resourceType\":\"Execution\",\"resourceId\":\"e_5617796458b1a0a2f0c6b11c29e0d68bae234e0e1b888a6f19946ca311fc8e5f\",\"requestId\":\"p71-cp-api-005-02_request\"} replayTxId=b1af56a87548f410fbb2f7f8fd3e536b0a820bb98186a6cfc38385bcf74333a4"
+  },
+  {
+    "name": "重试返回同一确定性 executionId/orderId",
+    "ok": true,
+    "detail": "executionId=e_5617796458b1a0a2f0c6b11c29e0d68bae234e0e1b888a6f19946ca311fc8e5f orderId=o_b8d38bc617643a1b30d4d91264c46982d8e826608cdb3cd9951078054c07f893"
+  },
+  {
+    "name": "最多一个有效订单，且号由 requestId 确定性派生",
+    "ok": true,
+    "detail": "http=200 code=null executionId=e_5617796458b1a0a2f0c6b11c29e0d68bae234e0e1b888a6f19946ca311fc8e5f orderId=o_b8d38bc617643a1b30d4d91264c46982d8e826608cdb3cd9951078054c07f893"
+  },
+  {
+    "name": "预算未被重复扣减（budgetUsed 只可能 0 或 190000）",
+    "ok": true,
+    "detail": "budgetUsed=190000"
+  },
+  {
+    "name": "订单与预算一致（有订单 ⇔ budgetUsed=190000）",
+    "ok": true,
+    "detail": "order=true budgetUsed=190000"
+  },
+  {
+    "name": "凭证状态与订单一致（有订单 Consumed，否则 Active）",
+    "ok": true,
+    "detail": "order=true permit=Consumed"
+  }
+]
