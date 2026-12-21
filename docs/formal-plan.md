@@ -56,3 +56,78 @@
 ## 6. 未完成即不得宣称
 
 在 176 轮全部落盘、统计脚本核对一致之前，任何对外表述只能是"正式实验未完成"，不得以预跑数据替代正式样本。
+
+## 7. 外部任务单（1号 / 2号 / 6号）
+
+以下是正式开跑前必须由他人完成的动作，可直接转给对方；每项都写了"要什么、怎么做、验收看什么、我拿到后做什么"。
+
+### 7.1 6号：AI 真实模式，给出模型KEY
+
+**要什么**：3104 以 `SERVICE_MODE=real` + `MODEL_MODE=real` 启动，模型与采样参数按冻结文档固定。
+
+**怎么做**（`.env` 键，密钥不入库）：
+
+```ini
+SERVICE_MODE=real
+MODEL_MODE=real
+DATABASE_PATH=./data/agent-real.sqlite
+PROCUREMENT_BASE_URL=http://127.0.0.1:3101
+SUPPLIER_BASE_URL=http://127.0.0.1:3102
+MODEL_NAME=deepseek-flash
+MODEL_TEMPERATURE=0
+MODEL_MAX_TOKENS=4096
+MODEL_TIMEOUT_MS=60000
+```
+
+```powershell
+cd services/agent; npm ci; npm run build; npm start
+Invoke-RestMethod http://127.0.0.1:3104/health
+```
+
+**验收看什么**：
+1. `/health` 返回 `mode=real`，且依赖里采购 `fabric`、供应商 `orgS` 均为 `UP`
+2. `POST /api/v1/runs` 能跑出 `Completed`，`GET /runs/:runId/traces` 有模型调用记录
+3. trace 里的模型名与 `temperature/maxTokens/timeoutMs` 与上表一致
+
+**我拿到后做什么**：先用 `prerun-*` 跑 `CP-AI-001/002/003/004` 各 1 轮；全通过才把 `formal-06` 排进正式批次。
+
+### 7.2 2号（按理来讲我也能跑，但是sequence会递增，担心出问题）
+
+**要什么**：一个明确时段（起止）+ 授权"期间允许链码 approve/commit、允许停起 peer"+ 执行人。
+
+**怎么做**（仓库现成脚本，按序执行）：
+
+```bash
+network/scripts/82-verify-governance.sh    # 单组织批准不应生效
+network/scripts/86-verify-upgrade.sh       # 双组织批准后才生效
+```
+
+**验收看什么**：
+1. 单组织 approve 后，链码定义仍是旧 sequence
+2. 补第二组织 approve 后 commit 成功、sequence 递增
+3. 失败分支的输出被保留，不删改
+4. 结束后链码恢复到 `chainpermit 1.1 / sequence 1`，三服务 `/health` 仍 200
+
+**我拿到后做什么**：跑 `CP-GOV-001` 预跑 1 轮，记录"操作时间 + 前后 sequence + 是否回滚"，作为 `formal-07` 的证据前置。
+
+### 7.3 1号：故障窗口与备份
+
+**要什么**：书面确认四件事。
+
+| # | 内容 | 具体值 |
+|---|---|---|
+| 1 | `formal-05` 停 `peer0.orgp`、`peer0.orgs`、`orderer.example.com` 的时段 | 起止时间；每次停机 ≤20 秒，共约 12 次停起 |
+| 2 | 正式期备份责任 | 账本卷、三服务 SQLite、`network/identities` 的备份频率与保留位置 |
+| 3 | 故障注入后的恢复闸门 | 容器 Up + 等 25 秒收敛 + 三服务 `/health` 200（实测 peer 重启后 20—25 秒内双背书必失败） |
+| 4 | 正式期纪律 | 不清卷、不重建网络、不升级链码；主通道保持 `1.1/seq1` |
+
+**我拿到后做什么**：把时段写进 `formal-05` 批次备注；每轮停起前后快照写入 `env.json.operations`；恢复不满足闸门就判该轮失败并保留证据。
+
+### 7.4 依赖回收表
+
+| 项 | 谁 | 交付形式 | 我据此启动 |
+|---|---|---|---|
+| AI real 配置与模型访问 | 6号 | `.env` 键名 + 启动命令 + 一次 Completed 的 runId | `CP-AI-001..004` 预跑 |
+| 治理窗口 | 2号 | 时段 + 授权句 + 脚本执行结果 | `CP-GOV-001` 预跑 |
+| 故障窗口与备份 | 1号 | 四件事的书面确认 | `formal-05` |
+| 账本容量预检 | 9号 | 5 轮后审计与 by-request 延迟记录 | `formal-01` |
