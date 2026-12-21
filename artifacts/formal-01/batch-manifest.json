@@ -1,0 +1,127 @@
+{
+  "batch": "formal-01",
+  "freeze": "freeze-20261221-r1",
+  "businessSourceGitHead": "933dc9e0bdc58e201c88cbce329cb614ac3a1074",
+  "model": {
+    "baseUrl": "https://agi.tongji.edu.cn/v1",
+    "id": "DeepSeek-V4.1-Flash",
+    "temperature": "0",
+    "maxTokens": "4096",
+    "timeoutMs": "60000"
+  },
+  "tooling": [
+    {
+      "path": "tests/scripts/crosscheck-loop.js",
+      "sha256": "85ae1d83377bd6f12e76dac3a66cdd54e326b4542b420c7fb0c19e8c4b8e6a23"
+    },
+    {
+      "path": "tests/scripts/evidence-closeout.mjs",
+      "sha256": "7535d237b39701b80fe3b336d29761daa2a41a8f1fa28854d73d4a136215ec22"
+    },
+    {
+      "path": "tests/scripts/formal-plan.mjs",
+      "sha256": "d437441d11ced14d9c3052df3b37b99fa95e28ea0e4ab7854377aaf8fa776619"
+    },
+    {
+      "path": "tests/scripts/formal-preflight.mjs",
+      "sha256": "a6d79ef0ad137ad5e6101a44fadc03191284c0bca6ab392613762c3bf653e134"
+    },
+    {
+      "path": "tests/scripts/freeze-inventory.mjs",
+      "sha256": "73b0021db3611711de0850e177f2b7b2d10e7dd93ca1ce446b556518ac6ac713"
+    },
+    {
+      "path": "tests/scripts/freeze-runtime.mjs",
+      "sha256": "8a57053efde54613e46cdb9598673b0ec847769f2f630053b7965c27766d4eee"
+    },
+    {
+      "path": "tests/scripts/offline-audit-closeout.mjs",
+      "sha256": "f88e206dc202ae3c26ce40e35f677c1b507400d45d877f381eddd8979a203082"
+    },
+    {
+      "path": "tests/scripts/prepare-ac06-isolation.mjs",
+      "sha256": "c598d8e2ffb5c6aaa8e036d668e482bf8971f973af2a36af84025c291a8addd7"
+    },
+    {
+      "path": "tests/scripts/probe-model-response.mjs",
+      "sha256": "be48dd9a845613bc957ca17b484c5675a264efc93bc0456c812851fa93f337c5"
+    },
+    {
+      "path": "tests/scripts/run-ai-formal.mjs",
+      "sha256": "784167a76821f3cd27364f345ee2a40ce8c4ba8a6803102bcf6c66cdcd1414b4"
+    },
+    {
+      "path": "tests/scripts/run-ai-ui-closeout.mjs",
+      "sha256": "9e79416a020c0ffdd2370d31c1de4fd2d62b82253e3ed81fc3c18d911b248675"
+    },
+    {
+      "path": "tests/scripts/run-db-baseline.js",
+      "sha256": "8957d874749832c3462d6af57ae2a0461bbd2b29206f3b405d979b6ee5de7146"
+    },
+    {
+      "path": "tests/scripts/run-governance-formal.mjs",
+      "sha256": "8e0227204ed63cfff4ae56316599dc08be63c0f90a49ec1578cbc2d0aa639c00"
+    },
+    {
+      "path": "tests/scripts/run-loop.js",
+      "sha256": "44f8fba2a7a3fe71f12936a85b6a525c3263db703e4dbb7d727813517de16048"
+    },
+    {
+      "path": "tests/scripts/run-matrix.js",
+      "sha256": "500c9771dc81fa2588c1872af83bcfc459816e25592196b61042632201587741"
+    },
+    {
+      "path": "tests/scripts/run-mock.js",
+      "sha256": "807015ec70f9be8f4de117cd8511bbfc24dfd651190a6d6f07915152d0a6a1d2"
+    },
+    {
+      "path": "tests/scripts/seal-freeze.mjs",
+      "sha256": "c80c643a9a19329c226aeffef9b9dee6cf263a379cd5a0b60f1a25f9696032f2"
+    },
+    {
+      "path": "tests/scripts/selfcheck.js",
+      "sha256": "8354f97dcf7527125eb6f1e57b52bfc82706ebaad08902e6a7597d501f86b1fd"
+    },
+    {
+      "path": "tests/scripts/summarize.mjs",
+      "sha256": "6fa20ab8759256a4452ea208c7cfdfca21254c2b31bc8d1765b800ab3c572700"
+    },
+    {
+      "path": "tests/scripts/verify-ac06-isolation.mjs",
+      "sha256": "a32c50c06cbc54eb71a2b9aacb840d3f82d2758aba43914f4fffefa1c64f630d"
+    },
+    {
+      "path": "tests/lib/formal.js",
+      "sha256": "d6427eb2217e89af11186b6e9c0b04beccc2f1100cf07ddffbec7b99bcaf9826"
+    },
+    {
+      "path": "tests/lib/hash.js",
+      "sha256": "94a84d1ef3d2a4b0e975023d85c937ccba6ff6706a0bbe8527e4575453e34a2b"
+    },
+    {
+      "path": "tests/lib/ids.js",
+      "sha256": "9d776a92ba6491759732c291d0b5d13a5af6adf4709d5540f882b434ad247691"
+    },
+    {
+      "path": "tests/lib/record.js",
+      "sha256": "7afadc74dca3905735112592af3caca13cb017c6a9cbb13bbcae768d434d17d9"
+    },
+    {
+      "path": "tests/lib/statistics.js",
+      "sha256": "a0b810b762ae739c8c43e377701f484d0673e4d1119585bd6cd7f85f75b97c70"
+    }
+  ],
+  "rawArchive": "artifacts/private/experiment-raw-20261221.zip",
+  "sampleCount": 176,
+  "passed": 173,
+  "failed": 3,
+  "unknown": 0,
+  "note": "Original records retained in local archive. Three HEALTH failures are mock-marker assertion failures against real mode; no result was rewritten.",
+  "rawArchiveSHA256": "AED811AF50956A75B84C43F8486EE92C088A9ED93928B4C55014C7D5B3F5F8CB",
+  "archivedFileCount": 1191,
+  "recordValidation": {
+    "valid": 173,
+    "invalid": 3,
+    "note": "The same 3 failed HEALTH samples lack commit.json; not an additional 3 samples."
+  }
+}

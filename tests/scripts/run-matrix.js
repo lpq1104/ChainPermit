@@ -15,6 +15,7 @@ import {
 } from '../lib/hash.js';
 import { assertPrefix, assertPrefixUnused, makeConcurrentRequestIds } from '../lib/ids.js';
 import { buildResult, resultRelPath } from '../lib/record.js';
+import { formal, validateBatch, shortBatch } from '../lib/formal.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TESTS_ROOT = resolve(HERE, '..');
@@ -2416,9 +2417,7 @@ function parseArgs(argv) {
     } else throw new Error(`未知参数: ${argv[index]}`);
   }
   // 正式批次必须等 D9—10；预跑只允许 prerun-XX。
-  if (!/^prerun-\d{2}$/.test(args.batch)) {
-    throw new Error(`矩阵预跑只允许 --batch prerun-XX；正式批次须等 D9—10（收到 ${args.batch}）`);
-  }
+  validateBatch(args.batch);
   if (args.groups.length === 0) throw new Error(`缺少 --group，可选：${GROUPS.join(',')}`);
   for (const group of args.groups) {
     if (!GROUPS.includes(group)) throw new Error(`未知分组: ${group}；可选：${GROUPS.join(',')}`);
@@ -2453,7 +2452,7 @@ function buildRecord(r, outcome, args, finishedAt) {
   const e2eMs = Date.parse(finishedAt) - Date.parse(r.startedAt);
   const txIds = Object.fromEntries(Object.entries(outcome.txIds ?? r.txIds).filter(([, value]) => typeof value === 'string' && value.length > 0));
   return buildResult({
-    caseId: r.caseId, runId: r.prefix, batchId: args.batch, mode: 'real', formal: false,
+    caseId: r.caseId, runId: r.prefix, batchId: args.batch, mode: 'real', formal: formal(args.batch),
     environment: {
       fabricVersion: FABRIC_VERSION,
       chaincodeVersion: CHAINCODE_VERSION,
@@ -2530,12 +2529,12 @@ function failureResultOrNull(r, args, error, finishedAt) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const actors = loadActors();
-  const short = `p${Number(args.batch.split('-')[1])}`;
+  const short = shortBatch(args.batch);
   const selected = CASES.filter((item) => args.groups.includes(item.group)
     && (args.cases.length === 0 || args.cases.includes(item.caseId)));
   const summary = [];
   let stopAll = false;
-  console.log(`批次 ${args.batch}（formal=false）分组 ${args.groups.join(',')}，共 ${selected.length} 个用例\n`);
+  console.log(`批次 ${args.batch}（formal字段依批次确定）分组 ${args.groups.join(',')}，共 ${selected.length} 个用例\n`);
 
   for (const entry of selected) {
     // 每轮独立前缀：<批次简写>-<caseId小写>-NN；同一批次同一编号只允许跑一次。
@@ -2566,6 +2565,7 @@ async function main() {
         const finishedAt = new Date().toISOString();
         const record = buildRecord(r, outcome, args, finishedAt);
         writeCommon(dir, r);
+        writeFileSync(join(dir,'commit.json'),JSON.stringify({commit:record.commit,txIds:record.txIds},null,2));
         writeFileSync(join(REPO_ROOT, resultRelPath(args.batch, entry.caseId, prefix)), JSON.stringify(record, null, 2));
         console.log(`  ${record.passed === true ? 'PASS' : 'FAIL'}  ${entry.caseId} ${roundTag}  ${prefix}  e2eMs=${record.timing.e2eMs}  ${outcome.commit.status}`);
         caseSummary.details.push(`${roundTag} ${record.passed === true ? 'PASS' : 'FAIL'} ${outcome.reason}`);

@@ -23,5 +23,9 @@ for(const org of ['orgp','orgs','orga']){
  comparisons.push({org,container:name,image,files:entries,matches:entries.every(x=>x.matches)});
 }
 const result={at:new Date().toISOString(),scope:'current build versus running chaincode',matches:comparisons.every(x=>x.matches),comparisons};
-const out=join(root,'artifacts/freeze-20261221');mkdirSync(out,{recursive:true});writeFileSync(join(out,isolated?'isolated-runtime-comparison.json':'runtime-comparison.json'),JSON.stringify(result,null,2));
+const reportIndex=process.argv.indexOf('--report');
+const out=join(root,'artifacts/freeze-20261221');mkdirSync(out,{recursive:true});
+const target=reportIndex>=0?resolve(root,process.argv[reportIndex+1]):join(out,isolated?'isolated-runtime-comparison.json':'runtime-comparison.json');
+if(!target.startsWith(join(root,'artifacts')+'/')&&!target.startsWith(join(root,'artifacts')+'\\'))throw Error('Report must stay inside artifacts');
+writeFileSync(target,JSON.stringify(result,null,2));
 console.log(JSON.stringify({matches:result.matches,organizations:comparisons.map(x=>({org:x.org,differences:x.files.filter(f=>!f.matches).map(f=>f.path)}))},null,2));

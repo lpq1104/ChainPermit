@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A组（数据库基线）闭环执行器：每轮 T1—T7 全流程 + 负向探针，产出 artifacts 与 result.json。
 // 用法：node scripts/run-db-baseline.js --rounds 3 --batch prerun-01
-// 只跑本地 SQLite，不连 Fabric、不调用任何 HTTP 服务，故所有轮次 formal=false。
+// 独立SQLite；prerun-*不计正式样本，formal-*必须通过冻结检查。
 import { mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +9,7 @@ import { DbBaseline } from '../db-baseline/engine.js';
 import { buildRound, assertPrefixUnused } from '../lib/ids.js';
 import { sha256Hex } from '../lib/hash.js';
 import { buildResult, resultRelPath } from '../lib/record.js';
+import { formal, validateBatch } from '../lib/formal.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TESTS_ROOT = resolve(HERE, '..');
@@ -46,7 +47,7 @@ function parseArgs(argv) {
     throw new Error('--rounds 必须是1—100的整数');
   }
   if (!/^(prerun|formal)-\d{2}$/.test(args.batch)) throw new Error('--batch 形如 prerun-01 或 formal-01');
-  if (args.batch.startsWith('formal')) throw new Error('正式批次需等D9—10冻结合同后执行；现在只能用 prerun-*');
+  validateBatch(args.batch);
   if (args.caseId !== 'CP-DB-001') throw new Error('当前执行器只覆盖 CP-DB-001');
   return args;
 }
@@ -213,7 +214,7 @@ function runRound({ fixture, prefix, batch, caseId, keepDb }) {
       runId: prefix,
       batchId: batch,
       mode: 'db-baseline',
-      formal: false,
+      formal: formal(batch),
       environment: {
         fabricVersion: 'N/A（A组不连Fabric）',
         chaincodeVersion: 'N/A（本地SQLite等价物）',
@@ -239,7 +240,7 @@ function runRound({ fixture, prefix, batch, caseId, keepDb }) {
       reason: failedAssertions.length === 0
         ? `T1—T7闭环通过：budgetUsed=${grantAfter.budgetUsed}，订单${counts.orders}，接单${counts.receipts}，重放同executionId，6项负向探针均按预期拒绝`
         : `断言失败：${failedAssertions.join('，')}`,
-      notes: `预跑（formal=false）；A组不连Fabric，不参与正式样本；持久库=${join('artifacts', batch, caseId, prefix, 'db.sqlite')}；六类证据见 evidence.json。探针：${probes.map((probe) => `${probe.label}=${probe.actual}`).join('；')}`,
+      notes: `A组独立SQLite，formal字段决定样本归属；持久库=${join('artifacts', batch, caseId, prefix, 'db.sqlite')}；六类证据见 evidence.json。探针：${probes.map((probe) => `${probe.label}=${probe.actual}`).join('；')}`,
       notApplicable: ['三组织独立账本', '共同背书', '排序服务', '链上提交延迟'],
     });
 
@@ -285,7 +286,7 @@ function main() {
   const fixture = JSON.parse(readFileSync(join(REPO_ROOT, 'shared', 'fixtures', 'procurement-v1.json'), 'utf8'));
   mkdirSync(DB_DIR, { recursive: true });
   const short = batchShort(args.batch);
-  console.log(`A组 ${args.caseId} 批次 ${args.batch} 共 ${args.rounds} 轮（formal=false，不计正式样本）`);
+  console.log(`A组 ${args.caseId} 批次 ${args.batch} 共 ${args.rounds} 轮（formal标记由批次类型确定）`);
   let passed = 0;
   for (let index = 1; index <= args.rounds; index += 1) {
     const prefix = `${short}-cp-db-001-${String(index).padStart(3, '0')}`;

@@ -1,0 +1,1025 @@
+{
+  "batch": "formal-01",
+  "formal": true,
+  "at": "2026-12-21T11:04:05.519Z",
+  "method": "median=middle/average; P95=nearest rank ceil(.95*n); successful determined rounds only for latency; missing times excluded with n",
+  "groups": [
+    {
+      "caseId": "CP-AI-001",
+      "mode": "real",
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 10,
+          "mean": 18468.3,
+          "median": 18047.5,
+          "p95": 31474
+        },
+        "commitMs": {
+          "n": 10,
+          "mean": 9040.4,
+          "median": 8804.5,
+          "p95": 10363
+        },
+        "e2eMs": {
+          "n": 10,
+          "mean": 31932.5,
+          "median": 30879.5,
+          "p95": 44701
+        }
+      }
+    },
+    {
+      "caseId": "CP-AI-002",
+      "mode": "real",
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 10,
+          "mean": 2139.1,
+          "median": 2133,
+          "p95": 2225
+        },
+        "e2eMs": {
+          "n": 10,
+          "mean": 3196.8,
+          "median": 3194,
+          "p95": 3275
+        }
+      }
+    },
+    {
+      "caseId": "CP-AI-003",
+      "mode": "real",
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 10,
+          "mean": 5922.8,
+          "median": 5969,
+          "p95": 7886
+        },
+        "commitMs": {
+          "n": 10,
+          "mean": 8921.4,
+          "median": 8895.5,
+          "p95": 9186
+        },
+        "e2eMs": {
+          "n": 10,
+          "mean": 18842.5,
+          "median": 18838.5,
+          "p95": 20207
+        }
+      }
+    },
+    {
+      "caseId": "CP-AI-004",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 3,
+          "mean": 26164.666666666668,
+          "median": 18733,
+          "p95": 43207
+        },
+        "commitMs": {
+          "n": 3,
+          "mean": 8944.666666666666,
+          "median": 8831,
+          "p95": 9303
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 39110.666666666664,
+          "median": 32340,
+          "p95": 55681
+        }
+      }
+    },
+    {
+      "caseId": "CP-API-001",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 101.66666666666667,
+          "median": 72,
+          "p95": 198
+        }
+      }
+    },
+    {
+      "caseId": "CP-API-002",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 6634,
+          "median": 6603,
+          "p95": 6834
+        }
+      }
+    },
+    {
+      "caseId": "CP-API-003",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 2175.3333333333335,
+          "median": 2171,
+          "p95": 2244
+        }
+      }
+    },
+    {
+      "caseId": "CP-API-004",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 38109.333333333336,
+          "median": 38316,
+          "p95": 39815
+        }
+      }
+    },
+    {
+      "caseId": "CP-API-005",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 43723.333333333336,
+          "median": 43560,
+          "p95": 44965
+        }
+      }
+    },
+    {
+      "caseId": "CP-API-006",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 2308,
+          "median": 2290,
+          "p95": 2427
+        }
+      }
+    },
+    {
+      "caseId": "CP-AUTHZ-001",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 9227.666666666666,
+          "median": 9270,
+          "p95": 9414
+        }
+      }
+    },
+    {
+      "caseId": "CP-BUDG-001",
+      "mode": "real",
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 10,
+          "mean": 18835.2,
+          "median": 18156.5,
+          "p95": 21270
+        }
+      }
+    },
+    {
+      "caseId": "CP-CONC-001",
+      "mode": "real",
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 10,
+          "mean": 9921.1,
+          "median": 9181,
+          "p95": 12646
+        }
+      }
+    },
+    {
+      "caseId": "CP-DB-001",
+      "mode": "db-baseline",
+      "total": 30,
+      "passed": 30,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 30,
+          "mean": 113.5848,
+          "median": 91.88550000000001,
+          "p95": 281.32
+        },
+        "e2eMs": {
+          "n": 30,
+          "mean": 144,
+          "median": 109,
+          "p95": 481
+        }
+      }
+    },
+    {
+      "caseId": "CP-EVID-001",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 11179.333333333334,
+          "median": 11214,
+          "p95": 11347
+        }
+      }
+    },
+    {
+      "caseId": "CP-EVID-002",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 12723.333333333334,
+          "median": 12598,
+          "p95": 12982
+        }
+      }
+    },
+    {
+      "caseId": "CP-EVID-003",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 11531.666666666666,
+          "median": 11470,
+          "p95": 11697
+        }
+      }
+    },
+    {
+      "caseId": "CP-GOV-001",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 16715,
+          "median": 13810,
+          "p95": 22659
+        }
+      }
+    },
+    {
+      "caseId": "CP-IDEM-001",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 12082,
+          "median": 9553,
+          "p95": 17652
+        }
+      }
+    },
+    {
+      "caseId": "CP-LOOP-001",
+      "mode": "real",
+      "total": 30,
+      "passed": 30,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 30,
+          "mean": 2374.3,
+          "median": 2306.5,
+          "p95": 2993
+        },
+        "e2eMs": {
+          "n": 30,
+          "mean": 11900.866666666667,
+          "median": 11726.5,
+          "p95": 13833
+        }
+      }
+    },
+    {
+      "caseId": "CP-OFFLINE-001",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 42226.666666666664,
+          "median": 41771,
+          "p95": 43366
+        }
+      }
+    },
+    {
+      "caseId": "CP-PERMIT-001",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 7479.333333333333,
+          "median": 7724,
+          "p95": 8431
+        }
+      }
+    },
+    {
+      "caseId": "CP-QUORUM-001",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 42695,
+          "median": 42540,
+          "p95": 43644
+        }
+      }
+    },
+    {
+      "caseId": "CP-RECOV-001",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 20806.666666666668,
+          "median": 15409,
+          "p95": 31654
+        }
+      }
+    },
+    {
+      "caseId": "CP-RECOV-002",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 15322.333333333334,
+          "median": 13720,
+          "p95": 18627
+        }
+      }
+    },
+    {
+      "caseId": "CP-REVOKE-001",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 18729.333333333332,
+          "median": 18453,
+          "p95": 20656
+        }
+      }
+    },
+    {
+      "caseId": "CP-REVOKE-002",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 11041,
+          "median": 11006,
+          "p95": 11167
+        }
+      }
+    },
+    {
+      "caseId": "CP-TAMPER-001",
+      "mode": "real",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "unknown": 0,
+      "passRate": 1,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 3,
+          "mean": 2276.3333333333335,
+          "median": 2268,
+          "p95": 2320
+        }
+      }
+    },
+    {
+      "caseId": "CP-HEALTH-001",
+      "mode": "real",
+      "total": 3,
+      "passed": 0,
+      "failed": 0,
+      "unknown": 0,
+      "invalidCount": 3,
+      "passRate": 0,
+      "timing": {
+        "modelMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "commitMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        },
+        "e2eMs": {
+          "n": 0,
+          "mean": null,
+          "median": null,
+          "p95": null
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "file": "artifacts/formal-01/CP-HEALTH-001/f1-cp-health-001-01/result.json",
+      "caseId": "CP-HEALTH-001",
+      "mode": "real",
+      "errors": [
+        "Missing commit.json"
+      ]
+    },
+    {
+      "file": "artifacts/formal-01/CP-HEALTH-001/f1-cp-health-001-02/result.json",
+      "caseId": "CP-HEALTH-001",
+      "mode": "real",
+      "errors": [
+        "Missing commit.json"
+      ]
+    },
+    {
+      "file": "artifacts/formal-01/CP-HEALTH-001/f1-cp-health-001-03/result.json",
+      "caseId": "CP-HEALTH-001",
+      "mode": "real",
+      "errors": [
+        "Missing commit.json"
+      ]
+    }
+  ],
+  "failuresWithoutResult": [],
+  "coverage": [
+    {
+      "caseId": "CP-LOOP-001",
+      "required": 30,
+      "recorded": 30
+    },
+    {
+      "caseId": "CP-DB-001",
+      "required": 30,
+      "recorded": 30
+    },
+    {
+      "caseId": "CP-PERMIT-001",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-AUTHZ-001",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-TAMPER-001",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-CONC-001",
+      "required": 10,
+      "recorded": 10
+    },
+    {
+      "caseId": "CP-IDEM-001",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-BUDG-001",
+      "required": 10,
+      "recorded": 10
+    },
+    {
+      "caseId": "CP-REVOKE-001",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-REVOKE-002",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-RECOV-001",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-RECOV-002",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-OFFLINE-001",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-EVID-001",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-QUORUM-001",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-GOV-001",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-AI-001",
+      "required": 10,
+      "recorded": 10
+    },
+    {
+      "caseId": "CP-AI-002",
+      "required": 10,
+      "recorded": 10
+    },
+    {
+      "caseId": "CP-AI-003",
+      "required": 10,
+      "recorded": 10
+    },
+    {
+      "caseId": "CP-API-001",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-API-002",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-API-003",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-API-004",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-API-005",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-API-006",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-EVID-002",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-EVID-003",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-AI-004",
+      "required": 3,
+      "recorded": 3
+    },
+    {
+      "caseId": "CP-HEALTH-001",
+      "required": 3,
+      "recorded": 0
+    }
+  ],
+  "complete": false
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // CP-LOOP-001 真实闭环执行器（D5 八步）：每轮新 runPrefix 换号，逐步断言，失败输出身份/requestId/txId/最终状态。
-// 真实依赖：三服务 real（3101/3102/3103）+ 已部署 chainpermit；预跑一律 formal=false。
+// 三服务 real + chainpermit；prerun-* 为预跑，formal-* 必须通过冻结检查。
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { planHash } from '../lib/hash.js';
 import { assertPrefixUnused } from '../lib/ids.js';
 import { buildResult, resultRelPath } from '../lib/record.js';
+import { formal, validateBatch, shortBatch } from '../lib/formal.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TESTS_ROOT = resolve(HERE, '..');
@@ -222,7 +223,7 @@ function parseArgs(argv) {
     else if (argv[index] === '--rounds') args.rounds = Number(argv[++index]);
     else throw new Error(`未知参数: ${argv[index]}`);
   }
-  if (!/^prerun-\d{2}$/.test(args.batch)) throw new Error('闭环预跑只允许 --batch prerun-XX；正式批次须等 D9—10');
+  validateBatch(args.batch);
   if (!Number.isInteger(args.rounds) || args.rounds < 1) throw new Error('--rounds 必须是正整数');
   return args;
 }
@@ -230,7 +231,7 @@ function parseArgs(argv) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const actors = loadActors();
-  const short = `p${Number(args.batch.split('-')[1])}`;
+  const short = shortBatch(args.batch);
   let passed = 0;
   for (let round = 1; round <= args.rounds; round += 1) {
     const prefix = `${short}-loop-${String(round).padStart(2, '0')}`;
@@ -239,7 +240,7 @@ async function main() {
       assertPrefixUnused(prefix, ARTIFACTS);
       const outcome = await runOne(prefix, actors);
       const result = buildResult({
-        caseId: 'CP-LOOP-001', runId: prefix, batchId: args.batch, mode: 'real', formal: false,
+        caseId: 'CP-LOOP-001', runId: prefix, batchId: args.batch, mode: 'real', formal: formal(args.batch),
         environment: {
           fabricVersion: '2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5',
           chaincodeVersion: 'chainpermit 1.1 / sequence 1',
@@ -260,12 +261,13 @@ async function main() {
         startedAt: outcome.startedAt, finishedAt: outcome.finishedAt,
         passed: true,
         reason: `八步闭环通过：发证同permitId、消费VALID、重试同executionId且预算不增、确认VALID、审计五类齐全（${outcome.checks.length}项断言）`,
-        notes: '预跑（formal=false），耗时按本机单轮采集，不作性能结论。',
+        notes: '按本机单轮采集，正式标记以formal字段为准，不以单轮作性能结论。',
       });
       mkdirSync(dir, { recursive: true });
       writeFileSync(join(dir, 'request.json'), JSON.stringify(REDACT({ prefix, ids: outcome.ids }), null, 2));
       writeFileSync(join(dir, 'response.json'), JSON.stringify(REDACT(outcome.calls), null, 2));
       writeFileSync(join(dir, 'checks.json'), JSON.stringify(outcome.checks, null, 2));
+      writeFileSync(join(dir, 'commit.json'), JSON.stringify({commit:result.commit,txIds:result.txIds},null,2));
       writeFileSync(join(dir, 'env.json'), JSON.stringify({
         node: process.version, batch: args.batch, mode: 'real',
         chaincode: 'chainpermit 1.1/seq1', endpoints: { procurement: PROC, supplier: SUP, audit: AUD },

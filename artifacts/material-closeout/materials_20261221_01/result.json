@@ -1,0 +1,283 @@
+{
+  "formal": false,
+  "orderId": "o_35714a32032edb5513a7b078a01a5c9e9963b7bae82b21bbabfc6ed8ff9b05b6",
+  "checks": [
+    {
+      "name": "QUOTE_SNAPSHOT persisted digest",
+      "passed": true
+    },
+    {
+      "name": "QUOTE_SNAPSHOT MATCH",
+      "passed": true
+    },
+    {
+      "name": "QUOTE_SNAPSHOT MISMATCH",
+      "passed": true
+    },
+    {
+      "name": "QUOTE_SNAPSHOT MISSING",
+      "passed": true
+    },
+    {
+      "name": "AGENT_TRACE persisted digest",
+      "passed": true
+    },
+    {
+      "name": "AGENT_TRACE MATCH",
+      "passed": true
+    },
+    {
+      "name": "AGENT_TRACE MISMATCH",
+      "passed": true
+    },
+    {
+      "name": "AGENT_TRACE MISSING",
+      "passed": true
+    },
+    {
+      "name": "EXECUTION_LOG persisted digest",
+      "passed": true
+    },
+    {
+      "name": "EXECUTION_LOG MATCH",
+      "passed": true
+    },
+    {
+      "name": "EXECUTION_LOG MISMATCH",
+      "passed": true
+    },
+    {
+      "name": "EXECUTION_LOG MISSING",
+      "passed": true
+    }
+  ],
+  "responses": [
+    {
+      "port": 3102,
+      "path": "/api/v1/orders/o_35714a32032edb5513a7b078a01a5c9e9963b7bae82b21bbabfc6ed8ff9b05b6/evidence",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "schemaVersion": 1,
+          "evidenceId": "materials_20261221_01_quote_snapshot",
+          "orderId": "o_35714a32032edb5513a7b078a01a5c9e9963b7bae82b21bbabfc6ed8ff9b05b6",
+          "kind": "QUOTE_SNAPSHOT",
+          "sha256": "b3ec4c99b81cdc9590c713e6812d359c09766eaa6056f7d0239f4b937c55dc68",
+          "registrantIdentity": "x509::/O=OrgS/OU=client/CN=orgs-supplier-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgs.example.com",
+          "createTxId": "b07f71d6c61a03a7fb16800e1b85fea613122d0ab46bdd40b48aadd8bf1264d9"
+        },
+        "operationId": "op_6a909841-bfed-4209-9f8e-c342fb35e53d",
+        "transaction": {
+          "txId": "b07f71d6c61a03a7fb16800e1b85fea613122d0ab46bdd40b48aadd8bf1264d9",
+          "status": "VALID",
+          "validationCode": "VALID"
+        },
+        "meta": {
+          "mode": "real"
+        }
+      }
+    },
+    {
+      "port": 3103,
+      "path": "/api/v1/audit/verify-evidence",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "evidenceId": "materials_20261221_01_quote_snapshot",
+          "expectedHash": "b3ec4c99b81cdc9590c713e6812d359c09766eaa6056f7d0239f4b937c55dc68",
+          "actualHash": "b3ec4c99b81cdc9590c713e6812d359c09766eaa6056f7d0239f4b937c55dc68",
+          "result": "MATCH"
+        },
+        "meta": {
+          "mode": "real"
+        }
+      }
+    },
+    {
+      "port": 3103,
+      "path": "/api/v1/audit/verify-evidence",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "evidenceId": "materials_20261221_01_quote_snapshot",
+          "expectedHash": "b3ec4c99b81cdc9590c713e6812d359c09766eaa6056f7d0239f4b937c55dc68",
+          "actualHash": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+          "result": "MISMATCH"
+        },
+        "meta": {
+          "mode": "real"
+        }
+      }
+    },
+    {
+      "port": 3103,
+      "path": "/api/v1/audit/verify-evidence",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "evidenceId": "materials_20261221_01_quote_snapshot",
+          "expectedHash": "b3ec4c99b81cdc9590c713e6812d359c09766eaa6056f7d0239f4b937c55dc68",
+          "result": "MISSING",
+          "reason": "CONTENT_NOT_PROVIDED"
+        },
+        "meta": {
+          "mode": "real"
+        }
+      }
+    },
+    {
+      "port": 3101,
+      "path": "/api/v1/orders/o_35714a32032edb5513a7b078a01a5c9e9963b7bae82b21bbabfc6ed8ff9b05b6/evidence",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "evidenceId": "materials_20261221_01_agent_trace",
+          "orderId": "o_35714a32032edb5513a7b078a01a5c9e9963b7bae82b21bbabfc6ed8ff9b05b6",
+          "kind": "AGENT_TRACE",
+          "sha256": "c317a8eed55cfd3509afc1b742708e7fe44ff2e8aed05fccf072eb5c5b1591ae",
+          "schemaVersion": 1,
+          "registrantIdentity": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+          "createTxId": "79f907b918245c8d59e5d262db31c6a2f4ce8bc95fea8aff616dfd50db520a74"
+        },
+        "operationId": "op_8834eb78_0128_4a12_a083_f4fb36615f3f",
+        "transaction": {
+          "txId": "79f907b918245c8d59e5d262db31c6a2f4ce8bc95fea8aff616dfd50db520a74",
+          "status": "VALID",
+          "validationCode": "VALID"
+        }
+      }
+    },
+    {
+      "port": 3103,
+      "path": "/api/v1/audit/verify-evidence",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "evidenceId": "materials_20261221_01_agent_trace",
+          "expectedHash": "c317a8eed55cfd3509afc1b742708e7fe44ff2e8aed05fccf072eb5c5b1591ae",
+          "actualHash": "c317a8eed55cfd3509afc1b742708e7fe44ff2e8aed05fccf072eb5c5b1591ae",
+          "result": "MATCH"
+        },
+        "meta": {
+          "mode": "real"
+        }
+      }
+    },
+    {
+      "port": 3103,
+      "path": "/api/v1/audit/verify-evidence",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "evidenceId": "materials_20261221_01_agent_trace",
+          "expectedHash": "c317a8eed55cfd3509afc1b742708e7fe44ff2e8aed05fccf072eb5c5b1591ae",
+          "actualHash": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+          "result": "MISMATCH"
+        },
+        "meta": {
+          "mode": "real"
+        }
+      }
+    },
+    {
+      "port": 3103,
+      "path": "/api/v1/audit/verify-evidence",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "evidenceId": "materials_20261221_01_agent_trace",
+          "expectedHash": "c317a8eed55cfd3509afc1b742708e7fe44ff2e8aed05fccf072eb5c5b1591ae",
+          "result": "MISSING",
+          "reason": "CONTENT_NOT_PROVIDED"
+        },
+        "meta": {
+          "mode": "real"
+        }
+      }
+    },
+    {
+      "port": 3101,
+      "path": "/api/v1/orders/o_35714a32032edb5513a7b078a01a5c9e9963b7bae82b21bbabfc6ed8ff9b05b6/evidence",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "evidenceId": "materials_20261221_01_execution_log",
+          "orderId": "o_35714a32032edb5513a7b078a01a5c9e9963b7bae82b21bbabfc6ed8ff9b05b6",
+          "kind": "EXECUTION_LOG",
+          "sha256": "4737734eacd7d7f1b3b55d674aa5d826a9cae79c814cd2a0cc9b3505d05cd9ff",
+          "schemaVersion": 1,
+          "registrantIdentity": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+          "createTxId": "75a9836a079d93aeb9dd3a2a9b6b9a3d94bf25b4d9c93f34ab113346344b067b"
+        },
+        "operationId": "op_3bdb29ca_843b_47ed_a174_db14e2b051a7",
+        "transaction": {
+          "txId": "75a9836a079d93aeb9dd3a2a9b6b9a3d94bf25b4d9c93f34ab113346344b067b",
+          "status": "VALID",
+          "validationCode": "VALID"
+        }
+      }
+    },
+    {
+      "port": 3103,
+      "path": "/api/v1/audit/verify-evidence",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "evidenceId": "materials_20261221_01_execution_log",
+          "expectedHash": "4737734eacd7d7f1b3b55d674aa5d826a9cae79c814cd2a0cc9b3505d05cd9ff",
+          "actualHash": "4737734eacd7d7f1b3b55d674aa5d826a9cae79c814cd2a0cc9b3505d05cd9ff",
+          "result": "MATCH"
+        },
+        "meta": {
+          "mode": "real"
+        }
+      }
+    },
+    {
+      "port": 3103,
+      "path": "/api/v1/audit/verify-evidence",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "evidenceId": "materials_20261221_01_execution_log",
+          "expectedHash": "4737734eacd7d7f1b3b55d674aa5d826a9cae79c814cd2a0cc9b3505d05cd9ff",
+          "actualHash": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+          "result": "MISMATCH"
+        },
+        "meta": {
+          "mode": "real"
+        }
+      }
+    },
+    {
+      "port": 3103,
+      "path": "/api/v1/audit/verify-evidence",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "evidenceId": "materials_20261221_01_execution_log",
+          "expectedHash": "4737734eacd7d7f1b3b55d674aa5d826a9cae79c814cd2a0cc9b3505d05cd9ff",
+          "result": "MISSING",
+          "reason": "CONTENT_NOT_PROVIDED"
+        },
+        "meta": {
+          "mode": "real"
+        }
+      }
+    }
+  ],
+  "passed": true,
+  "at": "2026-12-21T05:44:42.763Z"
+}
