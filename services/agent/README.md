@@ -1,8 +1,6 @@
 # 6 号 xhy · AI 采购智能体
 
-**最新收尾结果：真实 AI＋三角色页面闭环已通过。** 本地MODEL_TIMEOUT_MS=60000、MODEL_MAX_TOKENS=4096、temperature=0，学校网关DeepSeek-V4.1-Flash真实选择C并消费成功，Run=Completed。模型生成3196ms，输入750/输出408 tokens。供应商确认、OrgA五类历史和刷新无新增POST已复验，均为formal=false单轮预跑。[完整证据与下一步](../../docs/closeout-20261220.md)。下方“未通过/停止调用”为此前历史结论。
-
-2026-12-20 组长收尾复验：已兼容同济网关完整单一 SubmitPlan 调用的 `finish_reason=stop`，同时保留严格工具、参数与报价绑定校验，`length` 仍拒绝。完整本地测试20/20通过。真实页面联调未通过：384生成上限曾触发截断，提高至4096后最终请求在20秒超时，Run=Failed，无方案或订单；用户要求停止追加调用。详情与后续复验前提见[收尾核验](../../docs/closeout-20261220.md)，不能将模型列表健康200视为真实闭环通过。
+**12 月 20 日，组长用同济网关和真实 Fabric 跑通了三角色页面流程。** 主管审批并发证后，智能体完成消费，供应商确认订单，OrgA 查到五类历史记录。[本轮预跑](../../docs/closeout-20261220.md)标记为 `formal=false`，不计入正式实验。
 
 本服务实现 [接口契约 A7](../../docs/api-contract.md#http) 的 Run 和 Trace API。它按 Task 的结构化约束比较报价，把指定报价和可核对的事实交给真实模型解释，再提交带版本和摘要的方案。主管批准并发证后，服务读取已有 Permit，沿用已持久化的请求编号消费和恢复。
 
@@ -30,7 +28,7 @@ Invoke-RestMethod http://127.0.0.1:3104/health
 
 ### 9 号同机验收（CP-AI-001 至 004）
 
-先停掉占用 3104 的旧实例。按 [采购交接说明](../procurement/HANDOFF.md) 和 [供应商说明](../supplier/README.md) 启动两个真实服务。两个服务的本地 `.env` 均需设置 `SERVICE_MODE=real`，与运行中的配置一致。以下命令在 `services/agent` 执行。
+先停掉占用 3104 的旧实例。按 [采购交接说明](../procurement/HANDOFF.md) 和 [供应商真实启动清单](../supplier/REAL.md) 启动两个真实服务。两个服务的本地 `.env` 均需设置 `SERVICE_MODE=real`，与运行中的配置一致。以下命令在 `services/agent` 执行。
 
 ```sh
 npm ci
@@ -46,7 +44,17 @@ npm run check:real
 | 供应商会话 | 采购的 `SUPPLIER_AGENT_TOKEN` 与供应商的 `AGENT_TOKEN` 一致。`SUPPLIER_BASE_URL` 指向本机供应商，例如 `http://127.0.0.1:3102`。 |
 | 服务健康 | 两端均报告 `mode=real`，采购 `fabric`、供应商 `orgS` 均为 `UP`。预检不验证业务令牌的实际权限。 |
 
-获准调用模型后，在智能体本机 `.env` 配置自己的 `DEEPSEEK_API_KEY`。不共享个人密钥，不将令牌粘贴进报告。沿用上方模型和采样参数，正式轮次与额度须先由实验双方确认。
+如需复现 12 月 20 日的同济网关预跑，在 `services/agent/.env` 使用下列参数。获准调用后，将该网关签发的密钥填入本机 `DEEPSEEK_API_KEY`。切换地址时同时更换对应密钥，检查终端是否继承了旧环境变量。密钥只留在后端。正式实验前另行确认模型版本、参数和额度。
+
+```dotenv
+DEEPSEEK_BASE_URL=https://agi.tongji.edu.cn/v1
+MODEL_ID=DeepSeek-V4.1-Flash
+MODEL_TEMPERATURE=0
+MODEL_MAX_TOKENS=4096
+MODEL_TIMEOUT_MS=60000
+```
+
+此前 384 个生成 token 的上限曾导致回复截断，20 秒超时也曾导致任务失败。网关返回 `stop` 或 `tool_calls` 时，智能体仍须收到一次完整的 `SubmitPlan`，并核对报价编号、版本和参数。`length`、纯文本或多次工具调用均会被拒绝。
 
 ```sh
 npm run start:real
@@ -94,7 +102,8 @@ SQLite 主键约束 `runId`，部分唯一索引限制每个 `taskId` 最多一�
 
 - [HTTP 请求响应样例](examples/http.json)覆盖成功、字段错误、无令牌、越权、重放、冲突和依赖故障。
 - [六个工具及交易结果样例](examples/tools.json)包括 `VALID`、`INVALID`、`UNKNOWN` 解析示例，都是静态 mock 样例。
-- [本地实测记录](evidence/local-smoke.md)列出模块测试和真实 DeepSeek 联调结果。Fabric 上的真实审批、发证、订单有效提交与 9 号正式实验仍待联调。
+- [本地实测记录](evidence/local-smoke.md)涵盖开发阶段的模块测试和真实 DeepSeek 配合模拟业务服务的结果。
+- 要离线核对[组长预跑的原始记录](../../artifacts/ai-ui-closeout/)，在 `services/agent` 安装依赖并执行 `npm run build`，再执行 `node --test test/closeout.evidence.mjs`。三项检查覆盖首次待审批方案、消费摘要与原请求、OrgA 订单及预算历史。命令只读归档，不调用模型或访问 Fabric。
 
 异常退出点如果落在持久化恢复状态与实际 HTTP 发送之间，服务会继续查询原请求。需由采购方确认这个请求是否提交，才能判定真实结果。
 
