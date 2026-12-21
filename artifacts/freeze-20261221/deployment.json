@@ -1,0 +1,27 @@
+{
+  "at": "2026-12-21T04:09:10.069Z",
+  "definition": {
+    "sequence": 1,
+    "version": "1.1",
+    "endorsement_plugin": "escc",
+    "validation_plugin": "vscc",
+    "validation_parameter": "CiwSDBIKCAISAggAEgIIARoNEgsKB09yZ1BNU1AQAxoNEgsKB09yZ1NNU1AQAw==",
+    "collections": {},
+    "approvals": {
+      "OrgAMSP": true,
+      "OrgPMSP": true,
+      "OrgSMSP": true
+    }
+  },
+  "model": {
+    "baseUrl": "https://agi.tongji.edu.cn/v1",
+    "id": "DeepSeek-V4.1-Flash",
+    "temperature": "0",
+    "maxTokens": "4096",
+    "timeoutMs": "60000"
+  },
+  "freezeApproved": false,
+  "pending": [
+    "AC-06 isolated empty-ledger and three-service health verification"
+  ]
+}

@@ -183,3 +183,6 @@ node chaincode/scripts/matrix/verify.cjs prerun-51 prerun-52 prerun-53 prerun-54
 - 5 号用本组织身份查询订单，按 orderId 原文派生固定 confirmationId。只有该订单对应的供应商可确认。重试返回原确认，链下接单唯一性由供应商服务负责。
 - 7 号使用 OrgA 审计身份。证据文件留在链下，登记的 sha256 对应原始字节。证据关联检查要求 Order、Execution、Consumed Permit、Approval、Grant 完整。供应商只按已有关联订单读取授权材料。按供应商查询 Grant 目前扫描订单，仅适用于课程规模。
 - 9 号可从 `chaincode/` 运行 `npm test`。分页按权限过滤后可能不足 limit，传回非空 bookmark 继续，不能以本页条数判断结束。历史和列表只用于查询。
+
+
+2026-12-21组长冻结核验：AC-06已在独立空业务账本完成18项实测，三个real服务health均200；主网络和隔离网络的三组织运行文件均与当前构建一致，主账本与身份保持不变。最终证据见../docs/freeze-final-20261221.md。

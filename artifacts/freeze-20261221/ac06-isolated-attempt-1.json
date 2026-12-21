@@ -1,0 +1,203 @@
+{
+  "at": "2026-12-21T04:50:31.437Z",
+  "formal": false,
+  "passed": false,
+  "checks": [
+    {
+      "name": "auditor empty Grant",
+      "passed": true
+    },
+    {
+      "name": "auditor empty Approval",
+      "passed": true
+    },
+    {
+      "name": "auditor empty Permit",
+      "passed": true
+    },
+    {
+      "name": "auditor empty Execution",
+      "passed": true
+    },
+    {
+      "name": "auditor empty Order",
+      "passed": true
+    }
+  ],
+  "queries": [
+    {
+      "role": "auditor",
+      "type": "Grant",
+      "data": {
+        "items": [],
+        "bookmark": ""
+      }
+    },
+    {
+      "role": "auditor",
+      "type": "Approval",
+      "data": {
+        "items": [],
+        "bookmark": ""
+      }
+    },
+    {
+      "role": "auditor",
+      "type": "Permit",
+      "data": {
+        "items": [],
+        "bookmark": ""
+      }
+    },
+    {
+      "role": "auditor",
+      "type": "Execution",
+      "data": {
+        "items": [],
+        "bookmark": ""
+      }
+    },
+    {
+      "role": "auditor",
+      "type": "Order",
+      "data": {
+        "items": [],
+        "bookmark": ""
+      }
+    }
+  ],
+  "health": [],
+  "mainBefore": {
+    "channel": {
+      "height": 88,
+      "currentBlockHash": "+cmukQeZfJ/ogGb9lJgFFAXMGA5YWvzoTFsARjcPalw=",
+      "previousBlockHash": "jZUEkyl7PMphp1BekMuwQP41UOF7QzJP7eerHhaJMHQ="
+    },
+    "containers": [
+      {
+        "name": "/peer0.orgp.example.com",
+        "id": "2e7059ebc7818eb1afaf41caa50a1af93dab42aa42dc3bdcc078ad6ee7f12eba",
+        "mounts": [
+          {
+            "source": "/mnt/d/OneDrive/桌面/大三上/区块链导论/期末项目/ChainPermit/network/organizations/peerOrganizations/orgp.example.com/peers/peer0.orgp.example.com/msp",
+            "destination": "/etc/hyperledger/fabric/msp"
+          },
+          {
+            "source": "/mnt/d/OneDrive/桌面/大三上/区块链导论/期末项目/ChainPermit/network/organizations/peerOrganizations/orgp.example.com/peers/peer0.orgp.example.com/tls",
+            "destination": "/etc/hyperledger/fabric/tls"
+          },
+          {
+            "source": "/var/run/docker.sock",
+            "destination": "/host/var/run/docker.sock"
+          },
+          {
+            "source": "/var/lib/docker/volumes/chainpermit_peer0-orgp-data/_data",
+            "destination": "/var/hyperledger/production"
+          },
+          {
+            "source": "/var/lib/docker/volumes/61fcabed244589c3d326cc43bceb0aa94e38b985febbfd5679fae2713e4bc8dd/_data",
+            "destination": "/var/hyperledger"
+          },
+          {
+            "source": "/var/lib/docker/volumes/2d4273e88fc0b3266ab8fb2e13abccdd2087db8a93356fa091a7d4892850b517/_data",
+            "destination": "/etc/hyperledger/fabric"
+          }
+        ]
+      },
+      {
+        "name": "/peer0.orgs.example.com",
+        "id": "c94360aadfc22703e4ea4324317308049b739b076f37e40e1673006c18147008",
+        "mounts": [
+          {
+            "source": "/mnt/d/OneDrive/桌面/大三上/区块链导论/期末项目/ChainPermit/network/organizations/peerOrganizations/orgs.example.com/peers/peer0.orgs.example.com/msp",
+            "destination": "/etc/hyperledger/fabric/msp"
+          },
+          {
+            "source": "/mnt/d/OneDrive/桌面/大三上/区块链导论/期末项目/ChainPermit/network/organizations/peerOrganizations/orgs.example.com/peers/peer0.orgs.example.com/tls",
+            "destination": "/etc/hyperledger/fabric/tls"
+          },
+          {
+            "source": "/var/run/docker.sock",
+            "destination": "/host/var/run/docker.sock"
+          },
+          {
+            "source": "/var/lib/docker/volumes/chainpermit_peer0-orgs-data/_data",
+            "destination": "/var/hyperledger/production"
+          },
+          {
+            "source": "/var/lib/docker/volumes/cbb15cf8fa25dd77ea56ad30135bd1b0a0fc67a2fa9e968b4175768a676dcdb3/_data",
+            "destination": "/etc/hyperledger/fabric"
+          },
+          {
+            "source": "/var/lib/docker/volumes/049302418e0db7c9e3a53b7ed4b91951b1082a08d46375b7f0931ddafbb651cb/_data",
+            "destination": "/var/hyperledger"
+          }
+        ]
+      },
+      {
+        "name": "/peer0.orga.example.com",
+        "id": "7298eec936397db1a56eb615080727d54aef1e3021543a21908db728f66bdeef",
+        "mounts": [
+          {
+            "source": "/var/run/docker.sock",
+            "destination": "/host/var/run/docker.sock"
+          },
+          {
+            "source": "/var/lib/docker/volumes/chainpermit_peer0-orga-data/_data",
+            "destination": "/var/hyperledger/production"
+          },
+          {
+            "source": "/var/lib/docker/volumes/0307a6e4563b651ed40ffb1b2523525f508126e457dae439997165856a219173/_data",
+            "destination": "/etc/hyperledger/fabric"
+          },
+          {
+            "source": "/var/lib/docker/volumes/1a31c344837e2e1ec96a56f79010f747cf6eb0c3f2d1f7191a21de98b8a44cc2/_data",
+            "destination": "/var/hyperledger"
+          },
+          {
+            "source": "/mnt/d/OneDrive/桌面/大三上/区块链导论/期末项目/ChainPermit/network/organizations/peerOrganizations/orga.example.com/peers/peer0.orga.example.com/msp",
+            "destination": "/etc/hyperledger/fabric/msp"
+          },
+          {
+            "source": "/mnt/d/OneDrive/桌面/大三上/区块链导论/期末项目/ChainPermit/network/organizations/peerOrganizations/orga.example.com/peers/peer0.orga.example.com/tls",
+            "destination": "/etc/hyperledger/fabric/tls"
+          }
+        ]
+      },
+      {
+        "name": "/orderer.example.com",
+        "id": "9b643eb2e6c80d87616619826fb9ecc75d7078e61e864560e9acf363a53f23ef",
+        "mounts": [
+          {
+            "source": "/mnt/d/OneDrive/桌面/大三上/区块链导论/期末项目/ChainPermit/network/organizations/ordererOrganizations/orderer.example.com/orderers/orderer.example.com/msp",
+            "destination": "/var/hyperledger/orderer/msp"
+          },
+          {
+            "source": "/mnt/d/OneDrive/桌面/大三上/区块链导论/期末项目/ChainPermit/network/organizations/ordererOrganizations/orderer.example.com/orderers/orderer.example.com/tls",
+            "destination": "/var/hyperledger/orderer/tls"
+          },
+          {
+            "source": "/var/lib/docker/volumes/chainpermit_orderer-data/_data",
+            "destination": "/var/hyperledger/production/orderer"
+          },
+          {
+            "source": "/var/lib/docker/volumes/3c5cdc52f6b08428a1c16473d29f86085f8ea8cd8a21417632e1d4ba3e2a4510/_data",
+            "destination": "/var/hyperledger"
+          },
+          {
+            "source": "/var/lib/docker/volumes/5c47c43bedfa8320e72354203bc789be952ed7e968fbcbf58fcd1ff607aecf45/_data",
+            "destination": "/etc/hyperledger/fabric"
+          }
+        ]
+      }
+    ],
+    "identityMapSha256": "051ebd96a3c5f6d46debd35247b7165be6e8461bc446771e87f3dda246df6bf7"
+  },
+  "isolatedBefore": {
+    "height": 9,
+    "currentBlockHash": "jgqMmeWYVA8/o/TeraAOPjrmjZ/8JoaRGKWGy3FeBO8=",
+    "previousBlockHash": "vTZmlZv7y6PsngodEFNL76RuLhRE4NZGPlXaYFe7+aE="
+  },
+  "error": "Command failed: C:/Users/Lenovo/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe exec -e CORE_PEER_TLS_ENABLED=true -e CORE_PEER_LOCALMSPID=OrgAMSP -e CORE_PEER_MSPCONFIGPATH=/work/organizations/peerOrganizations/orga.example.com/users/orga-auditor@orga.example.com/msp -e CORE_PEER_ADDRESS=peer0.orga.example.com:11051 -e CORE_PEER_TLS_ROOTCERT_FILE=/work/organizations/peerOrganizations/orga.example.com/peers/peer0.orga.example.com/tls/ca.crt ac06-chainpermit-cli peer chaincode query -C chainpermit -n chainpermit -c {\"Args\":[\"ListRecords\",\"{\\\"type\\\":\\\"Evidence\\\",\\\"limit\\\":1}\"]}\nError: endorsement failure during query. response: status:500 message:\"CP_ERROR:INVALID_ARGUMENT:type\" \n",
+  "finishedAt": "2026-12-21T04:50:38.518Z"
+}

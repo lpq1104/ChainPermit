@@ -1,0 +1,36 @@
+[
+  {
+    "module": "services/procurement",
+    "action": "test",
+    "exitCode": 0
+  },
+  {
+    "module": "services/supplier",
+    "action": "test",
+    "exitCode": 0
+  },
+  {
+    "module": "services/agent",
+    "action": "test",
+    "exitCode": 0
+  },
+  {
+    "module": "services/audit",
+    "action": "test",
+    "exitCode": 0
+  },
+  {
+    "module": "web",
+    "action": "build",
+    "exitCode": 0
+  },
+  {
+    "module": "network/selfcheck",
+    "action": "build",
+    "exitCode": 1,
+    "recheck": {
+      "action": "npm ci then npm run build",
+      "exitCode": 0
+    }
+  }
+]
