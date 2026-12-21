@@ -55,8 +55,8 @@
 | 标记 | 含义 | 计数 |
 |---|---|---|
 | 本地 | 不依赖他人服务，本机可执行（A组） | 1 |
-| 可mock | 可在 mock 环境预跑，`formal` 必须 false，不计正式样本 | 3 |
-| 可real | 所需真实网络或依赖已实测可用 | 25 |
+| 可mock | 可在 mock 环境预跑，`formal` 必须 false，不计正式样本 | 4 |
+| 可real | 所需真实网络或依赖已实测可用 | 24 |
 | 待实跑 | 代码与他人的真链记录已到位，但9号尚未实跑复核；实跑通过才改“可real” | 0 |
 | 待审批 | 仅当采购审批/发证仍返回503时使用 | 0 |
 | 待链码 | 仅当 `chaincode/` 缺失时使用 | 0 |
@@ -100,6 +100,7 @@
 | mock 预跑脚本 | 已完成：`scripts/run-mock.js`；9项 ready-mock 跑通（`artifacts/prerun-05/`），失败批次 prerun-01/02/03 保留 |
 | 闭环脚本 | 已完成：`scripts/run-loop.js`（八步＋失败输出，30项断言）；2026-12-17 基线 `c2caa9e` 一轮真实 PASS（`artifacts/prerun-09/`，`e2eMs=11255`/`commitMs=2135`）；失败路径实测两轮（`prerun-10` 依赖不可达、`prerun-12` 第8步401），`failure.json` 带身份/requestId/五个txId/最终状态；正式30轮待D9—10 |
 | 真实环境证据 | `artifacts/env/20261216/env-facts.json`：chainpermit 1.1/seq1、四身份实测、Gateway读写通过；2026-12-17 在 `c2caa9e` 复跑重启事实见 [README §9.1](../README.md) |
+| AC-08 修复复验（2026-12-21，`e58761e`） | `prerun-70` 八步闭环 PASS（30 断言）；`prerun-71` 中 `CP-API-004/005` 各 3 轮 **全 PASS**——首答 202 UNKNOWN，恢复后同一 operationId **18.4—28.5s 自动转 VALID**（重播同一签名交易），Plan Approved、订单 1 个、预算一次、凭证 Consumed；API-001/002/003/006 无回归。AC-08 关闭 |
 | 新基线复跑（2026-12-20，`b642d55`） | 采购基线重写后复跑 32 轮：**CP-LOOP-001 PASS**（30 断言）；api/authz/tamper/idem/permit/health 8 项 PASS（HEALTH 补跑 `prerun-63` PASS）；**CP-API-004/005 各 3 轮仍 FAIL**——12/12 首答与重试均 202 UNKNOWN、0 次 503，`not_submitted` 仅在 `tx_id IS NULL` 时生效。**无功能回归，AC-08 未修复** |
 | 矩阵预跑（D6—8 第四批） | 2026-12-19 `prerun-50` 9 轮：**CP-PERMIT-001 修订判定后 3/3 PASS**（并发 `1×200+4×202`，按 `operationId` 轮询后 5 条路径同一 permitId、状态 Active、顺序重试 `replayed=true`）；**CP-API-004/005 0/6 FAIL**（停 orderer 10s 注入 202；安全断言成立：Plan 不提前 Approved、不暴露 permitId、不换号、无第二单；但 operation 永久 UNKNOWN、Plan 永久 PendingApproval）。已开 **AC-08** 给 1号：UNKNOWN 不收敛且无重发入口 |
 | 矩阵预跑（D6—8 第三批） | 2026-12-19 `prerun-40` 16 轮（3 失败保留）：RECOV-001 3/3（停采购 2.1—2.8s，重启后 `by-request` 原号、预算 190000）、RECOV-002 3/3（停供应商 2.4—2.7s，同 txId/confirmationId、本地接单 1 行）、OFFLINE-001 4/6（停 `peer0.orgp`，离线期 OrgS/OrgA 可查、采购写 503 未落账；2 轮失败因 peer 重启后 20—25s gossip 未收敛）、QUORUM-001 3/3（停 `peer0.orgs`，写 503 无 VALID、无半成品、凭证未变、恢复后撤销 VALID 转 Revoked）。未做：本地篡改、202/UNKNOWN 分支 |
