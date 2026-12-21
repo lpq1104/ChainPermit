@@ -227,6 +227,14 @@ cd tests && node scripts/run-matrix.js --batch prerun-20 --group api,authz,tampe
 **已跑过**：真实链码八步闭环（`prerun-06`、`prerun-09`、`prerun-60`、`prerun-70`）、A组持久库 T1—T7、mock 9 项、摘要交叉校验、矩阵四批 55 轮（`prerun-20/30/40/50`）、新基线 32 轮（`prerun-60/61/62/63`）与 AC-08 复验 7 轮（`prerun-70/71`）。**仍未跑过、不得声称通过的**：正式 30 轮闭环与 30 轮 A组、AI 四组真实模型、`CP-GOV-001`。
 
 
+## 2.6 正式批次入口与统计（D9—10 准备）
+
+- **冻结门禁**：`lib/freeze.js` 读取 `artifacts/freeze-20261221/freeze-manifest.json`，要求 `status=pre-freeze-verification-passed`、`release` 与 `businessSourceGitHead` 存在。`run-loop.js`、`run-matrix.js`、`run-db-baseline.js` 只在门禁通过时接受 `--batch formal-XX`；无清单直接报错退出，不产生半套证据。可用 `FREEZE_MANIFEST=/path/to/manifest.json` 指向其他冻结版本。
+- **冻结指纹**：每轮 `env.json` 写 `formal`、`freeze.release`、`freeze.sourceCommit`、`freeze.manifest`；`result.json` 的 `formal` 同源。
+- **统计入口**：`npm run stats` 扫描全部 `result.json`，按 `formal` 字段分两段输出——正式样本计入分母，预跑只作参考；UNKNOWN 单列不算通过；延迟给样本数/均值/中位数/P95（nearest-rank），区分端到端与提交。`--formal-only` 只看正式，`--json`/`--out` 输出机器可读结果。
+- **当前正式样本 0 轮**（2026-12-21）：冻结已发布但 176 轮未开始，预跑 186 轮不得写入正式结论。
+- 批次编排与外部依赖见 [正式实验执行计划](../../docs/formal-plan.md)。
+
 ## 3. 契约摘要与确定性ID
 
 `lib/hash.js` 是9号的**独立实现**，用于复算并和3/4号交叉校验；不是链码实现，也不能因为本文件通过就认为链码正确。

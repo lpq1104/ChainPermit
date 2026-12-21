@@ -14,7 +14,11 @@ import {
   sha256Bytes,
 } from '../lib/hash.js';
 import { assertPrefix, assertPrefixUnused, makeConcurrentRequestIds } from '../lib/ids.js';
+import { assertFormalAllowed, freezeFingerprint } from '../lib/freeze.js';
 import { buildResult, resultRelPath } from '../lib/record.js';
+
+// 正式批次的冻结指纹；预跑为 null。写进 env.json 与 result.formal。
+let ACTIVE_FREEZE = null;
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TESTS_ROOT = resolve(HERE, '..');
@@ -2415,10 +2419,11 @@ function parseArgs(argv) {
       }
     } else throw new Error(`未知参数: ${argv[index]}`);
   }
-  // 正式批次必须等 D9—10；预跑只允许 prerun-XX。
-  if (!/^prerun-\d{2}$/.test(args.batch)) {
-    throw new Error(`矩阵预跑只允许 --batch prerun-XX；正式批次须等 D9—10（收到 ${args.batch}）`);
+  // 正式批次必须有冻结清单；预跑只允许 prerun-XX。
+  if (!/^(prerun|formal)-\d{2}$/.test(args.batch)) {
+    throw new Error(`--batch 形如 prerun-30 或 formal-01（收到 ${args.batch}）`);
   }
+  args.freeze = assertFormalAllowed(args.batch);
   if (args.groups.length === 0) throw new Error(`缺少 --group，可选：${GROUPS.join(',')}`);
   for (const group of args.groups) {
     if (!GROUPS.includes(group)) throw new Error(`未知分组: ${group}；可选：${GROUPS.join(',')}`);
@@ -2446,6 +2451,8 @@ function writeCommon(dir, r) {
     source: 'artifacts/env/20261216/env-facts.json',
     // 停/起动作：时间戳、动作、停前/停机/恢复后 docker ps 与四服务 /health、恢复结果。
     operations: r.operations ?? [],
+    formal: Boolean(ACTIVE_FREEZE),
+    freeze: freezeFingerprint(ACTIVE_FREEZE),
   }, null, 2));
 }
 
@@ -2453,7 +2460,7 @@ function buildRecord(r, outcome, args, finishedAt) {
   const e2eMs = Date.parse(finishedAt) - Date.parse(r.startedAt);
   const txIds = Object.fromEntries(Object.entries(outcome.txIds ?? r.txIds).filter(([, value]) => typeof value === 'string' && value.length > 0));
   return buildResult({
-    caseId: r.caseId, runId: r.prefix, batchId: args.batch, mode: 'real', formal: false,
+    caseId: r.caseId, runId: r.prefix, batchId: args.batch, mode: 'real', formal: Boolean(ACTIVE_FREEZE),
     environment: {
       fabricVersion: FABRIC_VERSION,
       chaincodeVersion: CHAINCODE_VERSION,
@@ -2529,13 +2536,14 @@ function failureResultOrNull(r, args, error, finishedAt) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  ACTIVE_FREEZE = args.freeze ?? null;
   const actors = loadActors();
-  const short = `p${Number(args.batch.split('-')[1])}`;
+  const short = `${ACTIVE_FREEZE ? 'f' : 'p'}${Number(args.batch.split('-')[1])}`;
   const selected = CASES.filter((item) => args.groups.includes(item.group)
     && (args.cases.length === 0 || args.cases.includes(item.caseId)));
   const summary = [];
   let stopAll = false;
-  console.log(`批次 ${args.batch}（formal=false）分组 ${args.groups.join(',')}，共 ${selected.length} 个用例\n`);
+  console.log(`批次 ${args.batch}（formal=${Boolean(ACTIVE_FREEZE)}${ACTIVE_FREEZE ? `，冻结 ${ACTIVE_FREEZE.release}` : ''}）分组 ${args.groups.join(',')}，共 ${selected.length} 个用例\n`);
 
   for (const entry of selected) {
     // 每轮独立前缀：<批次简写>-<caseId小写>-NN；同一批次同一编号只允许跑一次。
