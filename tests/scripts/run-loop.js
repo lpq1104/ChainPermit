@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { planHash } from '../lib/hash.js';
 import { assertPrefixUnused } from '../lib/ids.js';
+import { assertFormalAllowed, freezeFingerprint } from '../lib/freeze.js';
 import { buildResult, resultRelPath } from '../lib/record.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -222,7 +223,8 @@ function parseArgs(argv) {
     else if (argv[index] === '--rounds') args.rounds = Number(argv[++index]);
     else throw new Error(`未知参数: ${argv[index]}`);
   }
-  if (!/^prerun-\d{2}$/.test(args.batch)) throw new Error('闭环预跑只允许 --batch prerun-XX；正式批次须等 D9—10');
+  if (!/^(prerun|formal)-\d{2}$/.test(args.batch)) throw new Error('--batch 形如 prerun-06 或 formal-01');
+  args.freeze = assertFormalAllowed(args.batch);
   if (!Number.isInteger(args.rounds) || args.rounds < 1) throw new Error('--rounds 必须是正整数');
   return args;
 }
@@ -230,7 +232,8 @@ function parseArgs(argv) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const actors = loadActors();
-  const short = `p${Number(args.batch.split('-')[1])}`;
+  const formal = Boolean(args.freeze);
+  const short = `${formal ? 'f' : 'p'}${Number(args.batch.split('-')[1])}`;
   let passed = 0;
   for (let round = 1; round <= args.rounds; round += 1) {
     const prefix = `${short}-loop-${String(round).padStart(2, '0')}`;
@@ -239,7 +242,7 @@ async function main() {
       assertPrefixUnused(prefix, ARTIFACTS);
       const outcome = await runOne(prefix, actors);
       const result = buildResult({
-        caseId: 'CP-LOOP-001', runId: prefix, batchId: args.batch, mode: 'real', formal: false,
+        caseId: 'CP-LOOP-001', runId: prefix, batchId: args.batch, mode: 'real', formal,
         environment: {
           fabricVersion: '2.5.14（peer/orderer/tools），CA 1.5.22，nodeenv 2.5',
           chaincodeVersion: 'chainpermit 1.1 / sequence 1',
@@ -260,15 +263,16 @@ async function main() {
         startedAt: outcome.startedAt, finishedAt: outcome.finishedAt,
         passed: true,
         reason: `八步闭环通过：发证同permitId、消费VALID、重试同executionId且预算不增、确认VALID、审计五类齐全（${outcome.checks.length}项断言）`,
-        notes: '预跑（formal=false），耗时按本机单轮采集，不作性能结论。',
+        notes: formal ? `正式样本（${args.freeze.release}，源码 ${args.freeze.sourceCommit.slice(0, 7)}）；失败轮次保留，不补跑替换。` : '预跑（formal=false），耗时按本机单轮采集，不作性能结论。',
       });
       mkdirSync(dir, { recursive: true });
       writeFileSync(join(dir, 'request.json'), JSON.stringify(REDACT({ prefix, ids: outcome.ids }), null, 2));
       writeFileSync(join(dir, 'response.json'), JSON.stringify(REDACT(outcome.calls), null, 2));
       writeFileSync(join(dir, 'checks.json'), JSON.stringify(outcome.checks, null, 2));
       writeFileSync(join(dir, 'env.json'), JSON.stringify({
-        node: process.version, batch: args.batch, mode: 'real',
+        node: process.version, batch: args.batch, mode: 'real', formal,
         chaincode: 'chainpermit 1.1/seq1', endpoints: { procurement: PROC, supplier: SUP, audit: AUD },
+        freeze: freezeFingerprint(args.freeze),
       }, null, 2));
       writeFileSync(join(REPO_ROOT, resultRelPath(args.batch, 'CP-LOOP-001', prefix)), JSON.stringify(result, null, 2));
       console.log(`  PASS  ${prefix}  e2eMs=${result.timing.e2eMs}  commitMs=${result.timing.commitMs}  consumeTx=${outcome.txIds.consume}`);
