@@ -218,12 +218,10 @@ wsl -d Ubuntu --cd $projectRoot bash -lc 'cd network && docker compose --env-fil
 
 ## 开发入口
 
-1. [统一接口契约](docs/api-contract.md)：四个HTTP服务、请求响应JSON、公共类型、链码、身份、幂等与恢复；全团队唯一接口基线。
-2. [开发对接与验收](docs/development-handoff.md)：已确定技术选择、配置交付、开发顺序、联调和通过条件。
-3. [成员工作要求](docs/成员工作要求/成员工作要求索引.md)：1—9号各自目录、节点交付、对接人与完成标准。
-4. [共享采购样例](shared/fixtures/procurement-v1.json)：固定Task与A—D报价；真实每轮替换关联ID并重算摘要。
-
-接口遵循2026-12-13定稿的v1.0设计基线，当前验收状态以上文及最新冻结/实验记录为准。原[项目策划书](链证_ChainPermit_项目策划书.md)与[12天分工](链证_12天简要分工与任务清单.md)保留作背景，开发遵循上方最终规范。
+- [答辩版改造计划](docs/defense-redesign-plan.md)记录单人实施顺序及验收要求。
+- [答辩版 v2 基线、接口与运行](docs/defense-v2.md)说明基线、注册登录、权限及本机启动方式。
+- [v1 接口契约](docs/api-contract.md)定义四个服务的业务接口、链码、幂等与恢复规则。
+- [共享采购样例](shared/fixtures/procurement-v1.json)提供固定需求和报价。
 
 ## 持续集成
 
@@ -231,27 +229,27 @@ wsl -d Ubuntu --cd $projectRoot bash -lc 'cd network && docker compose --env-fil
 
 CI 无需私钥、令牌或运行中的 Fabric 网络。空账本、并发提交和网关重启需要在隔离网络单独[真链复验](chaincode/README.md#真链复验)。
 
-## 目录与责任
+## 目录
 
 ```text
 docs/
-  api-contract.md                 唯一接口契约
-  development-handoff.md          开发、联调与验收
-  成员工作要求/                   个人工作清单与索引
+  api-contract.md                 v1 业务接口
+  defense-v2.md                    v2 接口、基线和启动
 shared/fixtures/                  公共输入样例
 ```
 
-模块责任如下；实际实现与验收状态见各模块README：
+答辩版由一人实施。各模块的运行方法和验收记录见各自的 README。
 
-| 目录 | 负责人 |
+| 目录 | 模块 |
 |---|---|
-| network/ | 2号网络与身份 |
-| chaincode/ | 3/4号同一TypeScript链码包 |
-| services/procurement/ | 1号采购后端与恢复 |
-| services/supplier/ | 5号报价与OrgS确认 |
-| services/agent/ | 6号真实AI与工具 |
-| services/audit/ | 7号OrgA审计 |
-| web/ | 8号三角色前端 |
-| tests/、artifacts/ | 9号跨模块验收与脱敏结果 |
+| network/ | 网络与身份 |
+| chaincode/ | TypeScript 链码 |
+| services/gateway/ | 应用登录、会话与权限网关 |
+| services/procurement/ | 采购与交易恢复 |
+| services/supplier/ | 报价与供应商确认 |
+| services/agent/ | 真实 AI 与工具 |
+| services/audit/ | 独立审计 |
+| web/ | 前端 |
+| tests/、artifacts/ | 跨模块验收与脱敏结果 |
 
 
