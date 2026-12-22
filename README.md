@@ -218,8 +218,9 @@ wsl -d Ubuntu --cd $projectRoot bash -lc 'cd network && docker compose --env-fil
 
 ## 开发入口
 
-- [答辩版改造计划](docs/defense-redesign-plan.md)记录单人实施顺序及验收要求。
-- [答辩版 v2 基线、接口与运行](docs/defense-v2.md)说明基线、注册登录、权限及本机启动方式。
+- [项目启动指南](docs/startup.md)汇总日常启动、首次构建、手动启动与邀请注册。
+- [答辩版改造计划](docs/defense-v2.md#original-plan)记录单人实施顺序及验收要求。
+- [答辩版 v2 基线、接口与运行](docs/defense-v2.md)记录基线、注册登录、权限与各阶段实施结果。
 - [v1 接口契约](docs/api-contract.md)定义四个服务的业务接口、链码、幂等与恢复规则。
 - [共享采购样例](shared/fixtures/procurement-v1.json)提供固定需求和报价。
 
