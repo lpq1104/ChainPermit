@@ -7,9 +7,9 @@ export const services = {
     GET: `tasks|(?:tasks|grants|plans|approvals|permits|operations|executions|orders)/${id}|approvals/${id}/permit`,
     POST: `tasks|grants|approvals|approvals/${id}/permit|(?:grants|permits)/${id}/revoke` },
   supplier: { role: 'supplier', port: 3102,
-    GET: `(?:orders|operations)/${id}`, POST: `orders/${id}/confirm` },
+    GET: `orders|(?:orders|operations)/${id}`, POST: `orders/${id}/confirm` },
   audit: { role: 'auditor', port: 3103,
-    GET: `audit/orders/${id}(?:/evidence)?`, POST: 'audit/verify-evidence' },
+    GET: `audit/orders(?:/${id}(?:/evidence)?)?`, POST: 'audit/verify-evidence' },
   agent: { role: 'supervisor', port: 3104, GET: `(?:runs/${id}(?:/traces)?|tasks/${id}/run)`, POST: 'runs' },
 };
 

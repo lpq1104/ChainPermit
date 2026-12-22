@@ -1,6 +1,6 @@
 import { Client, credentials } from '@grpc/grpc-js';
 import { connect, signers, StatusCode } from '@hyperledger/fabric-gateway';
-import { gateway, msp } from '@hyperledger/fabric-protos';
+import { gateway, msp, common, peer } from '@hyperledger/fabric-protos';
 import { createPrivateKey, X509Certificate } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { codes, Fault, type Code, type OrgS } from './contracts.js';
@@ -55,12 +55,29 @@ export function connectOrgS(env: NodeJS.ProcessEnv): OrgS {
     commitStatusOptions: deadline,
   });
   const contract = gw.getNetwork(channel).getContract(env.CHAINCODE_NAME || 'chainpermit');
+  const times = new Map<string,string>();
   const creator = new msp.SerializedIdentity();
   creator.setMspid(mspId);
   creator.setIdBytes(cert);
   return {
     identity,
     peerAlias,
+    async transactionTime(txId) {
+      if (times.has(txId)) return times.get(txId)!;
+      const bytes = await gw.getNetwork(channel).getContract('qscc').evaluate('GetTransactionByID', {
+        arguments: [channel, txId], endorsingOrganizations: [mspId],
+      });
+      const tx = peer.ProcessedTransaction.deserializeBinary(bytes);
+      const envelope = tx.getTransactionenvelope();
+      if (!envelope || tx.getValidationcode() !== peer.TxValidationCode.VALID) return null;
+      const head = common.Payload.deserializeBinary(envelope.getPayload_asU8()).getHeader();
+      if (!head) return null;
+      const h = common.ChannelHeader.deserializeBinary(head.getChannelHeader_asU8());
+      if (h.getChannelId() !== channel || h.getTxId() !== txId) return null;
+      const time = h.getTimestamp()?.toDate().toISOString();
+      if (time) times.set(txId, time);
+      return time ?? null;
+    },
     async evaluate(method, args) {
       try {
         return JSON.parse(

@@ -25,6 +25,17 @@ function setup(handlers: Partial<Record<Query, Stub>> = {}) {
   return { reader, calls };
 }
 
+test("审计订单跨过空页，重复分页标记不能返回截断结果", async () => {
+  const { reader, calls } = setup({ ListRecords: args => args.bookmark
+    ? { items:[ledger.order], bookmark:"" } : { items:[], bookmark:"next" } });
+  const result = await reader.orders();
+  assert.deepEqual(calls, ["ListRecords","ListRecords"]);
+  assert.equal(result.items[0]?.orderId, orderId);
+  assert.equal(result.source.org, "OrgA");
+  const repeated = setup({ListRecords: () => ({items:[], bookmark:"loop"})});
+  await assert.rejects(repeated.reader.orders(), unavailable);
+});
+
 test("B5 订单与五类对象从当前 peer 读取，使用实际调用返回的历史和来源", async () => {
   const { reader, calls } = setup();
   const receipt = await reader.audit(orderId);

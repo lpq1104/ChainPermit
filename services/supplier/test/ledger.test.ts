@@ -463,6 +463,11 @@ test('5号 A5 HTTP order, operation and evidence routes with injected test peer'
     return (await r.json()) as any;
   };
   const path = 'orders/' + orderId;
+  await req('orders', 403, undefined, env.AGENT_TOKEN);
+  await req('orders', 403, undefined, env.SUPERVISOR_TOKEN);
+  const list = (await req('orders', 200)).data;
+  assert.equal(list.source.org, 'OrgS');
+  assert.deepEqual(list.items.map((item: {orderId:string}) => item.orderId), [orderId]);
   await req(path, 403, undefined, env.AGENT_TOKEN);
   await req(path + '?role=supplier', 400);
   await req(path + '/confirm', 400, { txId: 'client' });
@@ -474,6 +479,7 @@ test('5号 A5 HTTP order, operation and evidence routes with injected test peer'
   });
   assert.equal((await req(path, 200)).data.verification.sourceOrg, 'OrgS');
   const done = await req(path + '/confirm', 200, {});
+  assert.equal((await req('orders', 200)).data.items[0].status, 'Confirmed');
   assert.equal(done.data.status, 'Confirmed');
   assert.equal((await req('operations/' + done.operationId, 200)).data.resourceId, orderId);
   assert.equal((await req(path + '/confirm', 200, {})).replayed, true);

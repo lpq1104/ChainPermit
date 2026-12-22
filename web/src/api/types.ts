@@ -318,6 +318,7 @@ export interface HistoryGroup {
 }
 
 export interface AuditOrder {
+  proofs?: Array<{txId:string; method:string; validation:string; endorsers:string[]; proposedAt:string|null}>
   grant: Record<string, unknown> | null
   approval: Record<string, unknown> | null
   permit: Record<string, unknown> | null

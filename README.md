@@ -178,7 +178,7 @@ foreach ($port in 3101,3102,3103,3104) {
 
 1. 主管页查询/恢复 `taskId=closeout_20261220_03_task`、`runId=closeout_20261220_03_run`，应看到Completed、报价C、金额190000分（1900元），计划Approved、凭证Consumed。
 2. 供应商和审计页查询订单 `o_35714a32032edb5513a7b078a01a5c9e9963b7bae82b21bbabfc6ed8ff9b05b6`。供应商应显示Confirmed及确认交易；审计从OrgA读取Grant/Approval/Permit/Execution/Order五类历史。
-3. 按 [人工检查指南](docs/manual-check.md#材料核验) 上传仓库中的三份材料原件核验：原件MATCH，修改副本MISMATCH，不提供文件MISSING。
+3. 按 [人工检查指南](docs/defense-v2.md#阶段-4-供应商接单与独立审计) 上传仓库中的三份材料原件核验：原件MATCH，修改副本MISMATCH，不提供文件MISSING。
 
 以上编号属于保留账本的本机实例，换机器或新建网络后不存在是正常情况。
 

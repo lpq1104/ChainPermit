@@ -1,6 +1,6 @@
 # tests / artifacts：9号跨模块验收与实验记录
 
-2026-12-21最新状态：`scripts/formal-plan.mjs`已适配全部29条用例（176轮），默认只规划，`--execute`才运行；启动检查由`scripts/formal-preflight.mjs`执行。formal-01已执行176轮，173条通过、3条HEALTH断言失败；这3条同时缺少失败路径的commit.json，统计归为invalid，不是另加3条失败，不能宣称全部通过。下面较早的“正式尚未执行”等描述为历史记录。结果与本地原始归档说明见[实验记录](../artifacts/README.md)。三类材料核验12项、采购停机独立审计已通过，人工操作见[人工检查指南](../docs/manual-check.md)。
+2026-12-21最新状态：`scripts/formal-plan.mjs`已适配全部29条用例（176轮），默认只规划，`--execute`才运行；启动检查由`scripts/formal-preflight.mjs`执行。formal-01已执行176轮，173条通过、3条HEALTH断言失败；这3条同时缺少失败路径的commit.json，统计归为invalid，不是另加3条失败，不能宣称全部通过。下面较早的“正式尚未执行”等描述为历史记录。结果与本地原始归档说明见[实验记录](../artifacts/README.md)。三类材料核验12项、采购停机独立审计已通过，人工操作见[人工检查指南](../docs/defense-v2.md#阶段-4-供应商接单与独立审计)。
 
 **真实AI页面最新复验通过**：`closeout_20261220_03` 在60000ms模型超时配置下完成真实模型、审批发证、消费、OrgS确认和OrgA五类历史。最后续验24项通过，供应商本地确认/接单各1条。成功证据在 `artifacts/ai-ui-closeout/closeout_20261220_03-resume-1797780609182/`，均formal=false。正式176轮尚未执行。[收尾记录](../docs/closeout-20261220.md)。
 

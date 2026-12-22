@@ -1,18 +1,13 @@
 <script setup lang="ts">
 import { readContext, writeContext } from '../api/session'
-import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onMounted, ref, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import OrderSummary from '../components/OrderSummary.vue'
 import { USE_MOCK } from '../api/config'
-import { fetchHealth, type HealthResult } from '../api/health'
 import { supplierApi } from '../api/supplier'
 import { ApiError, type Order, type OrderVerification } from '../api/types'
-import StatusBadge from '../components/StatusBadge.vue'
 
 const SESSION_KEY = 'chainpermit.supplier.session.v1'
-
-const health = ref<HealthResult | null>(null)
-const healthError = ref('')
-const checking = ref(false)
 
 const orderId = ref('')
 const order = ref<Order | null>(null)
@@ -34,39 +29,13 @@ const loadedOrderId = computed(() => order.value?.orderId ?? '')
 const inputMatchesLoaded = computed(() => loadedOrderId.value !== '' && orderId.value.trim() === loadedOrderId.value)
 /** 有待查的确认时不得再发起任何确认：先按原编号查清结果，避免同一订单重复写入。 */
 const canConfirm = computed(() => order.value?.status === 'PendingSupplier'
-  && inputMatchesLoaded.value && !pendingConfirm.value
+  && verification.value?.sourceOrg === 'OrgS' && inputMatchesLoaded.value && !pendingConfirm.value
   && !loading.value && !confirming.value && !resolvingPending.value)
 
-async function onCheckHealth() {
-  checking.value = true
-  healthError.value = ''
-  health.value = null
-  try {
-    const res = await fetchHealth('supplier')
-    if (res.ok && res.data) {
-      health.value = res.data
-      healthError.value = ''
-    } else if (res.data) {
-      // 服务可达但关键依赖故障（A8 503）：展示服务返回的依赖明细，同时提示错误
-      health.value = res.data
-      healthError.value = res.message ?? '服务依赖故障'
-    } else {
-      health.value = null
-      healthError.value = res.message ?? '健康检查失败'
-    }
-  } finally {
-    checking.value = false
-  }
-}
-
-function money(fen: number) {
-  return `${(fen / 100).toFixed(2)} 元（${fen} 分）`
-}
-
 function describeError(err: unknown) {
-  return err instanceof ApiError
-    ? `${err.code}（HTTP ${err.httpStatus}）：${err.message}`
-    : '供应商请求失败：未知错误'
+  if (err instanceof ApiError && err.httpStatus === 403) return '当前身份无权查看这笔订单。'
+  if (err instanceof ApiError && err.httpStatus === 404) return '本组织节点未找到对应记录。'
+  return '暂时无法核验，请稍后重试。'
 }
 
 /**
@@ -114,6 +83,8 @@ async function loadOrder(id: string): Promise<{ ok: boolean; order: Order | null
     // 只采纳最新一次查询的响应，避免旧订单的晚到结果覆盖当前订单。
     // 响应订单号与状态由 API 边界核对（assertOrderOf），错单在这里已作为错误抛出。
     if (seq !== orderSeq) return { ok: false, order: null }
+    if (res.data.verification?.sourceOrg !== 'OrgS' || !res.data.verification.peerAlias ||
+        !Number.isFinite(Date.parse(res.data.verification.checkedAt))) throw new Error()
     order.value = res.data.order
     verification.value = res.data.verification
     // 以服务返回的实际订单号为准保存，刷新后按原 ID 恢复。
@@ -172,10 +143,9 @@ async function onConfirm() {
     const res = await supplierApi.confirmOrder(current.orderId)
     // 响应必须是原订单且业务状态为 Confirmed；不符合契约时 API 边界已抛错，这里不再当作成功。
     order.value = res.data
-    const confirmationId = res.data.supplierConfirmation?.confirmationId ?? ''
-    confirmNote.value = res.replayed
-      ? `该订单此前已确认，返回原确认记录：${confirmationId}（未重复写入）`
-      : `确认成功：${confirmationId}`
+
+    confirmNote.value = res.replayed ? '此单已接单，沿用原确认记录。' : '接单成功，订单已移入已确认列表。'
+    if (!USE_MOCK && alive) void router.replace({ query:{ ...route.query, view:'confirmed' } })
     pendingConfirm.value = null
     saveSession()
   } catch (err) {
@@ -214,6 +184,10 @@ async function onConfirm() {
 async function onResolvePending() {
   const pending = pendingConfirm.value
   if (!pending || resolvingPending.value || confirming.value) return
+  if (!USE_MOCK && pending.orderId !== orderId.value) {
+    await router.push({ query: { ...route.query, order:pending.orderId } })
+    return
+  }
   resolvingPending.value = true
   pendingNote.value = ''
   try {
@@ -288,118 +262,52 @@ async function onResolvePending() {
 }
 
 const route = useRoute()
+const router = useRouter()
+let alive = true
+const asking = ref(false)
+onUnmounted(()=>{ alive=false; orderSeq++ })
 onMounted(() => {
   const session = readSession()
   pendingConfirm.value = session.pendingConfirm ?? null
-  const target = session.pendingConfirm?.orderId || String(route.query.order || session.orderId || '')
+  const target = String(route.query.order || session.pendingConfirm?.orderId || session.orderId || '')
   if (!target) return
   orderId.value = target
   // 刷新恢复只做查询：不重复确认，也不自动重发待查的确认请求。
   void loadOrder(target)
 })
 </script>
-
 <template>
-  <section class="stack">
-    <span v-if="USE_MOCK" class="mock-tag">本地样例</span>
-
-    <div class="card">
-      <div class="card-head">
-        <h2>订单核验与确认</h2>
-        <div class="actions">
-          <button type="button" class="btn" :disabled="loading || confirming" @click="onQuery">查询订单</button>
-          <button type="button" class="btn btn-primary" :disabled="!canConfirm" @click="onConfirm">确认接单</button>
-        </div>
-      </div>
-      <div class="form-row">
-        <label class="field">
-          <span>订单号</span>
-          <input
-            v-model="orderId"
-            name="supplierOrderId"
-            placeholder="输入订单号"
-            @keyup.enter="onQuery"
-          />
-        </label>
-      </div>
-      <p v-if="orderError" class="banner banner-error" role="alert">{{ orderError }}</p>
-      <p v-if="pendingConfirm" class="banner banner-pending" role="status">
-        确认结果待查：订单 {{ pendingConfirm.orderId }}<span v-if="pendingConfirm.operationId">，操作号 <span class="pending-op">{{ pendingConfirm.operationId }}</span></span>。<span v-if="confirming">确认请求在途，刷新会保留原编号。</span>请按原编号查询结果，不要重复确认。
-        <button type="button" class="btn" :disabled="resolvingPending || confirming" @click="onResolvePending">查询确认结果</button>
-      </p>
-      <p v-if="pendingNote" class="banner" role="status">{{ pendingNote }}</p>
-      <p v-if="confirmNote" class="banner" role="status">{{ confirmNote }}</p>
-      <p v-if="order && !inputMatchesLoaded" class="banner banner-pending" role="status">
-        输入框的 orderId 与已核验订单不一致：确认已禁用，请先查询当前订单。
-      </p>
-      <p v-if="!order && !orderError && !loading" class="empty-note">尚未查询。输入订单号 后点“查询订单”。</p>
-
-      <template v-if="order">
-        <div class="section-block">
-          <div class="section-head">
-            <h3>业务状态</h3>
-            <StatusBadge :status="order.status" />
-          </div>
-          <dl class="kv">
-            <div><dt>订单号</dt><dd>{{ order.orderId }}</dd></div>
-            <div><dt>金额</dt><dd>{{ money(order.amount) }}</dd></div>
-            <div><dt>供应商</dt><dd>{{ order.supplierId }}</dd></div>
-            <div><dt>商品 / 数量</dt><dd>{{ order.planSnapshot.productId }} × {{ order.planSnapshot.quantity }}</dd></div>
-            <div><dt>报价版本</dt><dd>{{ order.planSnapshot.quoteId }} / {{ order.planSnapshot.quoteVersion }}</dd></div>
-            <div><dt>执行编号</dt><dd>{{ order.executionId }}</dd></div>
-            <div><dt>凭证编号</dt><dd>{{ order.permitId }}</dd></div>
-            <div v-if="order.supplierConfirmation">
-              <dt>确认编号</dt>
-              <dd>{{ order.supplierConfirmation.confirmationId }}</dd>
-            </div>
-          </dl>
-        </div>
-
-        <div class="section-block">
-          <div class="section-head"><h3>交易状态</h3></div>
-          <dl class="kv">
-            <div><dt>createTxId</dt><dd>{{ order.createTxId }}</dd></div>
-            <div><dt>lastTxId</dt><dd>{{ order.lastTxId ?? '—' }}</dd></div>
-            <div><dt>确认交易</dt><dd>{{ order.supplierConfirmation?.confirmTxId ?? '尚未确认' }}</dd></div>
-          </dl>
-          <p class="hint">业务状态与交易状态分开展示：链上交易有效不等于已接单，以业务状态为准。</p>
-        </div>
-
-        <div v-if="verification" class="section-block">
-          <div class="section-head"><h3>核验来源</h3></div>
-          <dl class="kv">
-            <div><dt>来源组织</dt><dd>供应机构</dd></div>
-            <div><dt>核验节点</dt><dd>{{ verification.peerAlias }}</dd></div>
-            <div><dt>核验时间</dt><dd>{{ verification.checkedAt }}</dd></div>
-          </dl>
-        </div>
-      </template>
+  <section class="order-page">
+    <form v-if="USE_MOCK" @submit.prevent="onQuery">本地样例 <input v-model="orderId"><button>查询订单</button></form>
+    <div class="view-title"><h1>订单核对</h1><button class="refresh" :disabled="loading||confirming||resolvingPending" @click="asking=false;onQuery()">重新核验</button></div>
+    <p v-if="orderError" role="alert" class="banner banner-error">{{orderError}}</p>
+    <p v-if="loading" role="status">正在从供应组织节点核验订单…</p>
+    <div v-if="pendingConfirm && !confirming" class="banner banner-pending">有接单结果待核实，暂时不能重复提交。
+      <button class="btn-link" :disabled="loading||resolvingPending" @click="onResolvePending">查询原结果</button>
     </div>
-
-    <div v-if="USE_MOCK" class="card">
-      <div class="card-head">
-        <h2>健康检查</h2>
-        <button type="button" class="btn" :disabled="checking" @click="onCheckHealth">检查服务健康</button>
-      </div>
-      <p v-if="healthError" class="banner banner-error" role="alert">{{ healthError }}</p>
-      <template v-if="health">
-        <dl class="kv">
-          <div>
-            <dt>service</dt>
-            <dd>{{ health.service }}</dd>
-          </div>
-          <div>
-            <dt>mode</dt>
-            <dd>{{ health.mode }}</dd>
-          </div>
-          <div v-for="(dep, i) in health.dependencies" :key="i">
-            <dt>依赖 {{ i + 1 }}</dt>
-            <dd class="plain">{{ dep.status }}{{ dep.message ? `：${dep.message}` : '' }}</dd>
-          </div>
-        </dl>
-        <p class="hint">mock 健康结果不代表账本可用（契约 A8）。</p>
-      </template>
-      <p v-else-if="!checking && !healthError" class="empty-note">尚未检查。点击“检查服务健康”验证可达性。</p>
+    <div v-if="pendingNote" role="status">
+      {{pendingConfirm?'确认尚未核实，请稍后查询。':order?.status==='Confirmed'?'接单状态已更新。':'本次确认未生效，请核对订单后重试。'}}
+      <details><summary>查看上次确认详情</summary>{{pendingNote}}</details>
     </div>
+    <template v-if="order && verification && !loading">
+      <OrderSummary :order="order" :node="verification.peerAlias" :time="verification.checkedAt" supplier/>
+      <article class="sheet">
+        <template v-if="order.status==='Confirmed'">
+          <h2>已确认接单</h2><p>{{confirmNote || '供应组织已确认这笔订单，采购主管和审计员可查看结果。'}}</p>
+          <details><summary>查看接单交易</summary>{{order.supplierConfirmation?.confirmTxId}}</details>
+          <RouterLink class="back-link" to="/supplier?view=confirmed">查看已确认订单 →</RouterLink>
+        </template>
+        <template v-else>
+          <h2>接单确认</h2>
+          <p>请核对金额、交期和保修期。确认后，接单记录将写入许可链。</p>
+          <div v-if="asking" class="notice">
+            确认接收这笔 {{ (order.amount/100).toFixed(2) }} 元的订单？接单后无法在此撤销。
+            <div class="tools"><button class="primary" :disabled="!canConfirm" @click="asking=false;onConfirm()">确认提交</button>
+            <button class="refresh" @click="asking=false">取消</button></div>
+          </div>
+          <button v-else class="primary" :disabled="!canConfirm" @click="asking=true">{{confirming?'正在确认…':'确认接单'}}</button>
+        </template>
+      </article>
+    </template>
   </section>
 </template>

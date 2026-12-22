@@ -72,6 +72,48 @@ export class AuditReader {
     }
   }
 
+  async orders() {
+    const items = [];
+    const seen = new Set<string>();
+    let bookmark = "";
+    do {
+      const result = await this.read(z.object({items:z.array(orderSchema).max(50), bookmark:z.string()}),
+        "ListRecords", { type:"Order", limit:50, ...(bookmark && {bookmark}) });
+      bookmark = result.bookmark;
+      requireLedger(!seen.has(bookmark));
+      seen.add(bookmark);
+      for (let i=0; i<result.items.length; i+=6) {
+        items.push(...await Promise.all(result.items.slice(i,i+6).map(async o => {
+          const proof = await this.peer.inspect?.({ txId:o.createTxId, method:"ConsumePermitAndCreateOrder",
+            fields:{permitId:o.permitId, planHash:o.planHash, amount:o.amount, supplierId:o.supplierId} }).catch(() => null);
+          return { orderId:o.orderId, amount:o.amount, status:o.status, productId:o.planSnapshot.productId,
+            quantity:o.planSnapshot.quantity, createdAt:proof?.proposedAt ?? null };
+        })));
+      }
+    } while (bookmark);
+    return { items, source:this.source() };
+  }
+
+  async inspectOrder(orderId: string) {
+    const data = await this.audit(orderId);
+    if (!this.peer.inspect) return data;
+    const { grant, approval, permit, execution, order } = data;
+    const expected: import("./transaction.ts").ExpectedWrite[] = [];
+    if (grant) expected.push({txId:grant.createTxId, method:"CreateGrant",
+      fields:{grantId:grant.grantId, taskId:grant.taskId, budgetLimit:grant.budgetLimit}});
+    if (approval) expected.push({txId:approval.createTxId, method:"ApprovePlan",
+      fields:{approvalId:approval.approvalId, grantId:approval.grantId, planHash:approval.planHash}});
+    if (permit) expected.push({txId:permit.createTxId, method:"IssuePermit", fields:{approvalId:permit.approvalId}});
+    if (execution) expected.push({txId:execution.consumeTxId, method:"ConsumePermitAndCreateOrder",
+      fields:{requestId:execution.requestId, permitId:order.permitId, planHash:order.planHash,
+        amount:order.amount, supplierId:order.supplierId, action:"CREATE_ORDER"}});
+    const confirmation = order.supplierConfirmation;
+    if (confirmation) expected.push({txId:confirmation.confirmTxId, method:"ConfirmOrder",
+      fields:{orderId, confirmationId:confirmation.confirmationId}});
+    const proofs = await Promise.all(expected.map(entry => this.peer.inspect!(entry).catch(() => null)));
+    return { ...data, proofs:proofs.filter(result => result !== null), source:this.source() };
+  }
+
   async probe() {
     await this.read(page, "ListRecords", { type: "Order", limit: 1 });
   }

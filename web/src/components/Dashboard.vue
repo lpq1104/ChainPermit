@@ -4,19 +4,15 @@ import { useRouter } from 'vue-router'
 import { ArrowRight, ClipboardCheck, FileSignature, CircleAlert, FileText, Plus, RefreshCw, Search, Inbox } from 'lucide-vue-next'
 import { procurementApi } from '../api/procurement'
 import { latestRun } from '../api/client'
-import { supplierApi } from '../api/supplier'
-import { auditApi } from '../api/audit'
-import { readContext, writeContext, type Account } from '../api/session'
+import type { Account } from '../api/session'
 import { requestJson } from '../api/http'
-import { ApiError, type Task, type Order } from '../api/types'
+import { ApiError, type Task } from '../api/types'
 import { session, clearSession, saveTask, saveGrant, savePlan, saveApproval, saveExecution, saveOrder } from '../stores/session'
 import DocumentArt from './DocumentArt.vue'
 
 const props = defineProps<{ role: Account['role']; view: string; title: string }>()
 const router = useRouter()
 const supervisor = props.role === 'supervisor'
-const supplier = props.role === 'supplier'
-const orderKey = supplier ? 'chainpermit.supplier.session.v1' : 'chainpermit.audit.session.v1'
 const query = ref('')
 const busy = ref(false)
 const error = ref('')
@@ -46,7 +42,6 @@ const visible = computed(() => records.value.filter(row => {
   if (filter.value && row.status !== filter.value) return false
   if (props.view === 'review' && !['待审批','待签发','正在核实','核验失败'].includes(row.status)) return false
   if (props.view === 'orders' && !row.execution && !['已签发','核验失败','执行异常'].includes(row.status)) return false
-  if (supplier && row.status !== (props.view === 'confirmed' ? '已确认接单' : '待确认接单')) return false
   return !supervisor || [row.name, row.id, row.order].some(value => value?.includes(query.value.trim()))
 }))
 const formatted = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
@@ -112,28 +107,14 @@ async function checkTask(task: Recent): Promise<Row> {
   }
   return row
 }
-async function refresh(id?: string) {
+async function refresh() {
   if (busy.value) return
   busy.value = true
   error.value = ''
   records.value = []
   try {
-    if (supervisor) {
-      const tasks = await requestJson<Recent[]>('/gateway/procurement', '/api/v1/tasks', { method: 'GET' }, '采购服务')
-      records.value = await Promise.all(tasks.data.map(checkTask))
-    } else {
-      const saved = JSON.parse(readContext(orderKey) || '{}')
-      const target = id || saved.pendingConfirm?.orderId || saved.orderId
-      if (!target) return
-      const data = supplier ? (await supplierApi.getOrder(target)).data : (await auditApi.getOrder(target)).data
-      const order = data.order as Order
-      if (order.orderId !== target) throw new Error()
-      const time = 'verification' in data ? data.verification.checkedAt : data.source.checkedAt
-      records.value = [{ id: target, name: product(order.planSnapshot.productId, order.planSnapshot.quantity),
-        amount: order.amount, time, status: order.status === 'Confirmed' ? '已确认接单' : '待确认接单', step: 'orders' }]
-      if (id && !saved.pendingConfirm) writeContext(orderKey, JSON.stringify({ orderId: target }))
-      if (supplier && id) await router.replace({ query: { view: order.status === 'Confirmed' ? 'confirmed' : 'pending' } })
-    }
+    const tasks = await requestJson<Recent[]>('/gateway/procurement', '/api/v1/tasks', { method: 'GET' }, '采购服务')
+    records.value = await Promise.all(tasks.data.map(checkTask))
   } catch (err) {
     error.value = explain(err)
   } finally {
@@ -194,12 +175,11 @@ onMounted(() => refresh())
     </template>
     <section class="records">
       <div class="list-head">
-        <h2>{{ filter || (supervisor ? '最近申请' : '最近核验') }}</h2>
+        <h2>{{ filter || '最近申请' }}</h2>
         <button v-if="filter" class="btn-link" @click="filter = ''">查看全部</button>
         <button v-if="view === 'requests'" class="primary" :disabled="!!pending" @click="create"><Plus />新建采购</button>
-        <form class="search" @submit.prevent="!supervisor && query && refresh(query)">
-          <Search /><input v-model.trim="query" :aria-label="supervisor ? '搜索申请' : '查询订单'" :placeholder="supervisor ? '搜索商品或编号' : '输入订单号'" />
-          <button v-if="!supervisor" :disabled="busy || !query">核验订单</button>
+        <form class="search" @submit.prevent>
+          <Search /><input v-model.trim="query" aria-label="搜索申请" placeholder="搜索商品或编号" />
         </form>
       </div>
       <p v-if="incomplete" class="banner banner-error">部分记录核验失败，待办数量暂不可用。请刷新重试。</p>
@@ -207,7 +187,7 @@ onMounted(() => refresh())
       <p v-else-if="error" class="blank" role="alert">{{ error }}</p>
       <div v-else-if="!visible.length" class="blank">
         <Inbox />
-        <span>{{ supervisor ? (query ? '未找到匹配的申请' : '最近申请中暂无对应记录') : '暂无对应记录，输入订单号即可核验' }}</span>
+        <span>{{ query ? '未找到匹配的申请' : '最近申请中暂无对应记录' }}</span>
       </div>
       <template v-else>
         <div class="record columns"><span>采购内容</span><span>{{ supervisor ? '预算上限' : '订单金额' }}</span><span>状态</span><span>{{ supervisor ? '申请时间' : '核验时间' }}</span><span>操作</span></div>
@@ -219,10 +199,7 @@ onMounted(() => refresh())
           <button class="open-record" @click="select(row)">{{ supervisor && pending ? '恢复待查' : view === 'materials' ? '核验材料' : row.status === '待审批' ? '去审批' : '查看详情' }} <ArrowRight /></button>
         </div>
       </template>
-      <div v-if="!supervisor" class="list-foot">
-        仅显示本账号最近核验的订单
-        <button class="btn-link" @click="detail('orders')">{{ supplier ? '订单确认与恢复' : '打开追溯与核验' }}</button>
-      </div>
+
       <div v-if="supervisor && view !== 'home'" class="list-foot">按申请时间显示最近 8 笔
       </div>
     </section>
