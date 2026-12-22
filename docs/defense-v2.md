@@ -32,6 +32,19 @@
 
 ## 本机运行
 
+Docker Desktop 与主网络运行后，在仓库根目录执行 `node scripts/start-v2.mjs`。
+脚本按供应商、采购、审计、智能体、登录网关、前端的顺序启动缺失的服务，复用已运行的服务。SQLite 随应用自动打开。使用 [采购主管入口](http://localhost:5173/supervisor)。脚本启动了新进程时请保持终端打开。
+
+电脑重启后，先打开 Docker Desktop。若主网络容器已停止，在仓库根目录的 PowerShell 恢复已有网络。
+
+```powershell
+$projectRoot = (Get-Location).Path
+wsl -d Ubuntu --cd $projectRoot bash network/scripts/98-repair.sh
+node scripts/start-v2.mjs
+```
+
+### 手动启动和首次配置
+
 使用 Node.js 22.16 或更新版本。先按各服务 README 构建并确认原有真实连接配置。以下命令从仓库根运行。本机已有六份被 Git 忽略的 `.env.v2`，只需在新环境首次准备时执行生成命令。旧服务的 `.env` 作为本机回退配置保留。
 
 ```powershell
@@ -46,7 +59,7 @@ node --test services/gateway/server.test.mjs
 | `services/procurement` | `node --env-file=.env.v2 dist/src/server.js` |
 | `services/supplier` | `node --env-file=.env.v2 dist/src/main.js` |
 | `services/audit` | `node --env-file=.env.v2 --import tsx src/serve.ts` |
-| `services/agent` | `node --env-file=.env.v2 dist/src/main.js` |
+| `services/agent` | 先在当前 PowerShell 执行 `$env:DEEPSEEK_API_KEY = $null`，再执行 `node --env-file=.env.v2 dist/src/main.js` |
 
 在仓库根启动网关，并按需签发三个邀请码。邀请码命令会在本机终端输出一次明文。
 
@@ -69,6 +82,15 @@ npm.cmd --prefix web run dev -- --mode v2
 | 网关自动化 | 并发邀请码只兑换一次，过期邀请和自报角色被拒绝。无会话为 401，越权为 403。退出、禁用和过期会话失效，恢复上下文按账号隔离。202 待查响应及原操作编号保持。 |
 | 真实上游切换 | 四个服务均拒绝切换前的会话令牌。网关使用临时内存账号验证主管读取历史需求和比价、供应商与审计读取同一历史订单，均返回 200。供应商审批请求返回 403。 |
 | 前端 | v2 类型检查和生产构建通过。Vite 公开变量仅保留 mock 开关和智能体业务身份。 |
-| 健康与待验收 | 采购、供应商和审计健康返回 200。常驻智能体进程报告模型依赖 DOWN。同一配置从终端探测 `/models` 返回 200 且能找到配置的模型。新比价及浏览器端到端流程仍需复验。 |
+| 健康与待验收 | 清除智能体进程继承的旧模型密钥后，四个服务均返回 200。Edge 已验证主管登录。新比价与下单需在业务流程验收时复验。 |
 
 临时复验账号使用内存数据库。正式使用前按需签发邀请码。旧版正式实验材料保留供版本对照。
+
+## 阶段 2 工作台
+
+前端使用 `npm.cmd --prefix web ci` 安装锁定依赖。首次升级旧环境时先运行 `npm.cmd --prefix services/procurement run build`，重启采购服务、网关和前端，使最近申请接口生效。
+
+- 采购主管进入工作台后，`GET /gateway/procurement/api/v1/tasks` 按主管签名身份过滤，按创建时间倒序返回最近 8 笔申请和每笔最新方案编号。页面逐笔查询方案、凭证和下单结果。预算按人民币元显示，提交时转换为分。列表时间为申请时间。
+- 待审批和待签发仅统计上述申请。执行异常依据账号已保存的比价记录核对，跨任务的完整执行异常列表待接入。核验失败时显示提示，计数显示为横线。
+- 供应商和审计员可按订单号核验，详情分别查询各自组织。当前列表展示本账号最近一次核验的订单，组织索引和历史回填留在阶段 4。
+- Edge 已验证主管工作台、详情、新建入口和退出，检查了 1366×768 与 390×844 布局。供应商与审计使用独立内存账号，通过真实上游读取同一历史订单。旧版页面选择器和直连令牌的自动化脚本仅适用于冻结版本。

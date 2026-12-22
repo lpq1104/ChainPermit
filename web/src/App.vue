@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { USE_MOCK } from './api/config'
 import { loadAccount, submitAuth, type Account } from './api/session'
 import { restoreAccountContext } from './stores/session'
 
 const modeLabel = computed(() => (USE_MOCK ? 'mock 模式' : 'real 模式'))
-const roleLabels = { supervisor: '采购主管', supplier: '供应商', auditor: '审计员' }
 const account = ref<Account | null>(null)
 const ready = ref(USE_MOCK)
 const busy = ref(false)
@@ -16,12 +15,17 @@ const password = ref('')
 const invitation = ref('')
 const error = ref('')
 const notice = ref('')
-const route = useRoute()
+import { Boxes, ArrowRight, Eye, EyeOff, UserRound, LockKeyhole, Ticket } from 'lucide-vue-next'
+import Workspace from './components/Workspace.vue'
+import DocumentArt from './components/DocumentArt.vue'
+import './styles/workspace.css'
+const reveal = ref(false)
 const router = useRouter()
 const rolePath = computed(() => account.value?.role === 'auditor' ? '/audit' : `/${account.value?.role}`)
 
 onMounted(async () => {
   if (USE_MOCK) return
+  document.title = '登录 · 链证'
   try {
     account.value = await loadAccount()
     if (account.value) {
@@ -57,58 +61,40 @@ async function act(action: 'login' | 'register' | 'logout') {
 </script>
 
 <template>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-dot" aria-hidden="true"></span>
-      链证 ChainPermit 操作台
-    </div>
-    <nav v-if="USE_MOCK" class="topnav" aria-label="角色导航">
+  <template v-if="USE_MOCK">
+    <header class="topbar"><nav class="topnav">
       <RouterLink to="/supervisor">采购主管</RouterLink>
       <RouterLink to="/supplier">供应商</RouterLink>
       <RouterLink to="/audit">审计</RouterLink>
-    </nav>
-    <span v-if="USE_MOCK" class="mode-badge mock" role="status">{{ modeLabel }}</span>
-    <template v-if="ready && account">
-      <nav class="topnav" aria-label="角色导航">
-        <RouterLink :to="rolePath">{{ roleLabels[account.role] }}</RouterLink>
-      </nav>
-      <span>{{ account.username }}</span>
-      <button type="button" :disabled="busy" @click="act('logout')">退出</button>
-    </template>
-  </header>
-
-  <main class="page">
-    <p v-if="error" role="alert">{{ error }}</p>
-    <p v-if="!ready && !error" role="status">正在检查登录状态</p>
-    <form v-else-if="ready && !USE_MOCK && !account" class="account-form" @submit.prevent="act(registering ? 'register' : 'login')">
-      <h1>{{ registering ? '使用邀请码注册' : '登录' }}</h1>
-      <p v-if="notice" role="status">{{ notice }}</p>
-      <label v-if="registering">邀请码 <input v-model.trim="invitation" required autocomplete="off" /></label>
-      <label>用户名 <input v-model.trim="username" required autocomplete="username" /></label>
-      <label>密码 <input v-model="password" required type="password" :autocomplete="registering ? 'new-password' : 'current-password'" /></label>
-      <button :disabled="busy" type="submit">{{ registering ? '注册' : '登录' }}</button>
-      <button :disabled="busy" type="button" @click="registering = !registering; error = ''; notice = ''">
-        {{ registering ? '返回登录' : '使用邀请码注册' }}
-      </button>
-    </form>
-    <RouterView v-else-if="ready && (USE_MOCK || (account && route.path === rolePath))" />
-    <p v-else-if="ready && account"><RouterLink :to="rolePath">返回我的工作台</RouterLink></p>
+    </nav><span class="mode-badge mock">{{ modeLabel }}</span></header>
+    <main class="page"><RouterView /></main>
+  </template>
+  <Workspace v-else-if="ready && account" :account="account" :busy="busy" :error="error" @logout="act('logout')" />
+  <main v-else class="login-page">
+    <div class="login-card">
+      <div class="login-cover">
+        <div class="wordmark"><Boxes />链证 <small>ChainPermit</small></div>
+        <DocumentArt />
+        <div><h2>采购协作平台</h2><p>采购审批 · 供应商接单 · 订单追溯</p></div>
+      </div>
+      <form class="account-form" @submit.prevent="act(registering ? 'register' : 'login')">
+        <h1>{{ registering ? '邀请注册' : '登录工作台' }}</h1>
+        <p v-if="error" class="banner banner-error" role="alert">{{ error }}</p>
+        <p v-if="notice" class="banner" role="status">{{ notice }}</p>
+        <p v-if="!ready && !error" role="status">正在检查登录状态</p>
+        <template v-if="ready">
+          <label v-if="registering">邀请码<span><Ticket /><input v-model.trim="invitation" placeholder="请输入机构邀请码" required autocomplete="off" /></span></label>
+          <label>用户名<span><UserRound /><input v-model.trim="username" required autocomplete="username" placeholder="请输入用户名" /></span></label>
+          <small v-if="registering">3–48 位英文字母、数字、下划线或连字符</small>
+          <label>密码<span><LockKeyhole /><input v-model="password" required :type="reveal ? 'text' : 'password'" :autocomplete="registering ? 'new-password' : 'current-password'" :placeholder="registering ? '请输入 12–128 位密码' : '请输入密码'" />
+            <button type="button" :aria-label="reveal ? '隐藏密码' : '显示密码'" @click="reveal = !reveal"><component :is="reveal ? EyeOff : Eye" /></button></span>
+          </label>
+          <button class="primary" :disabled="busy" type="submit">{{ busy ? '请稍候…' : registering ? '注册' : '登录' }}<ArrowRight /></button>
+          <button class="switch" :disabled="busy" type="button" @click="registering = !registering; error = ''; notice = ''; reveal = false; password = ''">
+            {{ registering ? '返回登录' : '使用邀请码注册' }}
+          </button>
+        </template>
+      </form>
+    </div>
   </main>
-
-  <footer class="page-footer">
-    ChainPermit 课程项目 · 前端操作台 · 接口契约 docs/api-contract.md
-  </footer>
 </template>
-
-<style scoped>
-.account-form {
-  max-width: 28rem;
-  margin: 2rem auto;
-  display: grid;
-  gap: 1rem;
-}
-.account-form label {
-  display: grid;
-  gap: 0.375rem;
-}
-</style>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { readContext, writeContext } from '../api/session'
 import { computed, onMounted, ref } from 'vue'
-import { BASE_URLS, USE_MOCK } from '../api/config'
+import { useRoute } from 'vue-router'
+import { USE_MOCK } from '../api/config'
 import { fetchHealth, type HealthResult } from '../api/health'
 import { supplierApi } from '../api/supplier'
 import { ApiError, type Order, type OrderVerification } from '../api/types'
@@ -286,43 +287,21 @@ async function onResolvePending() {
   }
 }
 
+const route = useRoute()
 onMounted(() => {
   const session = readSession()
   pendingConfirm.value = session.pendingConfirm ?? null
-  if (!session.orderId) return
-  orderId.value = session.orderId
+  const target = session.pendingConfirm?.orderId || String(route.query.order || session.orderId || '')
+  if (!target) return
+  orderId.value = target
   // 刷新恢复只做查询：不重复确认，也不自动重发待查的确认请求。
-  void loadOrder(session.orderId)
+  void loadOrder(target)
 })
 </script>
 
 <template>
   <section class="stack">
-    <header class="page-head">
-      <div>
-        <h1>供应商工作台</h1>
-        <p class="sub">按订单号核验采购订单，核验有效后再确认接单。真实模式由 OrgS 查询链上记录。</p>
-      </div>
-      <span v-if="USE_MOCK" class="mock-tag">mock 数据</span>
-    </header>
-
-    <div class="card">
-      <h2>服务配置</h2>
-      <dl class="kv" style="margin-top: 12px">
-        <div>
-          <dt>供应商 BASE_URL</dt>
-          <dd>{{ BASE_URLS.supplier }}</dd>
-        </div>
-        <div>
-          <dt>会话令牌</dt>
-          <dd class="plain">占位配置（web/.env），不在页面展示密钥</dd>
-        </div>
-        <div>
-          <dt>运行模式</dt>
-          <dd class="plain">{{ USE_MOCK ? 'mock（前端本地样例）' : 'real（直连服务）' }}</dd>
-        </div>
-      </dl>
-    </div>
+    <span v-if="USE_MOCK" class="mock-tag">本地样例</span>
 
     <div class="card">
       <div class="card-head">
@@ -334,11 +313,11 @@ onMounted(() => {
       </div>
       <div class="form-row">
         <label class="field">
-          <span>orderId</span>
+          <span>订单号</span>
           <input
             v-model="orderId"
             name="supplierOrderId"
-            placeholder="输入订单号；mock 可用 demo01_order"
+            placeholder="输入订单号"
             @keyup.enter="onQuery"
           />
         </label>
@@ -353,7 +332,7 @@ onMounted(() => {
       <p v-if="order && !inputMatchesLoaded" class="banner banner-pending" role="status">
         输入框的 orderId 与已核验订单不一致：确认已禁用，请先查询当前订单。
       </p>
-      <p v-if="!order && !orderError && !loading" class="empty-note">尚未查询。输入 orderId 后点“查询订单”。</p>
+      <p v-if="!order && !orderError && !loading" class="empty-note">尚未查询。输入订单号 后点“查询订单”。</p>
 
       <template v-if="order">
         <div class="section-block">
@@ -362,15 +341,15 @@ onMounted(() => {
             <StatusBadge :status="order.status" />
           </div>
           <dl class="kv">
-            <div><dt>orderId</dt><dd>{{ order.orderId }}</dd></div>
+            <div><dt>订单号</dt><dd>{{ order.orderId }}</dd></div>
             <div><dt>金额</dt><dd>{{ money(order.amount) }}</dd></div>
             <div><dt>供应商</dt><dd>{{ order.supplierId }}</dd></div>
             <div><dt>商品 / 数量</dt><dd>{{ order.planSnapshot.productId }} × {{ order.planSnapshot.quantity }}</dd></div>
             <div><dt>报价版本</dt><dd>{{ order.planSnapshot.quoteId }} / {{ order.planSnapshot.quoteVersion }}</dd></div>
-            <div><dt>executionId</dt><dd>{{ order.executionId }}</dd></div>
-            <div><dt>permitId</dt><dd>{{ order.permitId }}</dd></div>
+            <div><dt>执行编号</dt><dd>{{ order.executionId }}</dd></div>
+            <div><dt>凭证编号</dt><dd>{{ order.permitId }}</dd></div>
             <div v-if="order.supplierConfirmation">
-              <dt>confirmationId</dt>
+              <dt>确认编号</dt>
               <dd>{{ order.supplierConfirmation.confirmationId }}</dd>
             </div>
           </dl>
@@ -389,15 +368,15 @@ onMounted(() => {
         <div v-if="verification" class="section-block">
           <div class="section-head"><h3>核验来源</h3></div>
           <dl class="kv">
-            <div><dt>来源组织</dt><dd>{{ verification.sourceOrg }}</dd></div>
-            <div><dt>peer</dt><dd>{{ verification.peerAlias }}</dd></div>
+            <div><dt>来源组织</dt><dd>供应机构</dd></div>
+            <div><dt>核验节点</dt><dd>{{ verification.peerAlias }}</dd></div>
             <div><dt>核验时间</dt><dd>{{ verification.checkedAt }}</dd></div>
           </dl>
         </div>
       </template>
     </div>
 
-    <div class="card">
+    <div v-if="USE_MOCK" class="card">
       <div class="card-head">
         <h2>健康检查</h2>
         <button type="button" class="btn" :disabled="checking" @click="onCheckHealth">检查服务健康</button>

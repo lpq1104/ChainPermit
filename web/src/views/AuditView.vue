@@ -3,7 +3,8 @@ import { readContext, writeContext } from '../api/session'
 import { computed, onMounted, ref } from 'vue'
 import { auditApi } from '../api/audit'
 import { MAX_EVIDENCE_BYTES, decodeStrictBase64 } from '../api/base64'
-import { BASE_URLS, USE_MOCK } from '../api/config'
+import { useRoute } from 'vue-router'
+import { USE_MOCK } from '../api/config'
 import { fetchHealth, type HealthResult } from '../api/health'
 import { ApiError, type AuditEvidenceList, type AuditOrder, type EvidenceVerifyResult } from '../api/types'
 import StatusBadge from '../components/StatusBadge.vue'
@@ -269,8 +270,9 @@ async function onVerify() {
   }
 }
 
+const route = useRoute()
 onMounted(() => {
-  const saved = savedOrderId()
+  const saved = String(route.query.order || savedOrderId() || '')
   if (!saved) return
   orderId.value = saved
   // 刷新恢复只做只读查询，不触发任何写操作。
@@ -280,35 +282,11 @@ onMounted(() => {
 
 <template>
   <section class="stack">
-    <header class="page-head">
-      <div>
-        <h1>审计工作台</h1>
-        <p class="sub">按订单号只读核验 OrgA 上的关联对象与证据摘要。缺失项单独列出，不推断为订单不存在。</p>
-      </div>
-      <span v-if="USE_MOCK" class="mock-tag">mock 数据</span>
-    </header>
-
-    <div class="card">
-      <h2>服务配置</h2>
-      <dl class="kv" style="margin-top: 12px">
-        <div>
-          <dt>审计 BASE_URL</dt>
-          <dd>{{ BASE_URLS.audit }}</dd>
-        </div>
-        <div>
-          <dt>会话令牌</dt>
-          <dd class="plain">占位配置（web/.env），不在页面展示密钥</dd>
-        </div>
-        <div>
-          <dt>运行模式</dt>
-          <dd class="plain">{{ USE_MOCK ? 'mock（前端本地样例）' : 'real（直连服务）' }}</dd>
-        </div>
-      </dl>
-    </div>
+    <span v-if="USE_MOCK" class="mock-tag">本地样例</span>
 
     <div class="card">
       <div class="card-head">
-        <h2>关联核验</h2>
+        <h2>订单追溯</h2>
         <div class="actions">
           <button type="button" class="btn" :disabled="loading" @click="onQuery">查询关联</button>
           <button type="button" class="btn" :disabled="evidenceLoading" @click="onRefreshEvidence">刷新证据清单</button>
@@ -316,28 +294,28 @@ onMounted(() => {
       </div>
       <div class="form-row">
         <label class="field">
-          <span>orderId</span>
+          <span>订单号</span>
           <input
             v-model="orderId"
             name="auditOrderId"
-            placeholder="输入订单号；mock 可用 demo01_order / demo01_order_missing"
+            placeholder="输入订单号"
             @keyup.enter="onQuery"
           />
         </label>
       </div>
       <p v-if="orderError" class="banner banner-error" role="alert">{{ orderError }}</p>
-      <p v-if="!auditOrder && !orderError && !loading" class="empty-note">尚未查询。输入 orderId 后点“查询关联”。</p>
+      <p v-if="!auditOrder && !orderError && !loading" class="empty-note">尚未查询。输入订单号 后点“查询关联”。</p>
 
-      <template v-if="auditOrder">
+      <template v-if="auditOrder && route.query.view !== 'materials'">
         <div class="section-block">
           <div class="section-head">
             <h3>订单</h3>
             <StatusBadge :status="orderStatus" />
           </div>
           <dl class="kv">
-            <div><dt>orderId</dt><dd>{{ objId(auditOrder.order, 'orderId') }}</dd></div>
+            <div><dt>订单号</dt><dd>{{ objId(auditOrder.order, 'orderId') }}</dd></div>
             <div><dt>金额</dt><dd>{{ money(orderAmount) }}</dd></div>
-            <div><dt>supplierId</dt><dd>{{ objId(auditOrder.order, 'supplierId') }}</dd></div>
+            <div><dt>供应商</dt><dd>{{ objId(auditOrder.order, 'supplierId') }}</dd></div>
           </dl>
         </div>
 
@@ -350,7 +328,7 @@ onMounted(() => {
             <div><dt>Execution</dt><dd>{{ objId(auditOrder.execution, 'executionId') }}（{{ objStatus(auditOrder.execution) }}）</dd></div>
           </dl>
           <p v-if="missingText" class="banner banner-pending" role="status">
-            OrgA 未查到：{{ missingText }}。缺失项不代表订单不存在。
+            记录不完整，审计机构未查到以下材料或历史记录：{{ missingText }}。
           </p>
         </div>
 
@@ -367,8 +345,8 @@ onMounted(() => {
         <div class="section-block">
           <div class="section-head"><h3>查询来源</h3></div>
           <dl class="kv">
-            <div><dt>组织</dt><dd>{{ auditOrder.source.org }}</dd></div>
-            <div><dt>peer</dt><dd>{{ auditOrder.source.peerAlias }}</dd></div>
+            <div><dt>组织</dt><dd>审计机构</dd></div>
+            <div><dt>核验节点</dt><dd>{{ auditOrder.source.peerAlias }}</dd></div>
             <div><dt>查询时间</dt><dd>{{ auditOrder.source.checkedAt }}</dd></div>
           </dl>
         </div>
@@ -377,7 +355,7 @@ onMounted(() => {
 
     <div class="card">
       <div class="card-head">
-        <h2>证据核验</h2>
+        <h2>材料核验</h2>
         <span v-if="evidence" class="hint-inline">{{ evidence.items.length }} 类证据</span>
       </div>
       <p v-if="evidenceError" class="banner banner-error" role="alert">{{ evidenceError }}</p>
@@ -400,7 +378,7 @@ onMounted(() => {
           <div class="section-head"><h3>文件核验</h3></div>
           <div class="form-grid">
             <label class="field">
-              <span>evidenceId</span>
+              <span>材料编号</span>
               <input v-model="evidenceId" name="auditEvidenceId" placeholder="已登记的证据编号" />
             </label>
             <label class="field wide">
@@ -431,7 +409,7 @@ onMounted(() => {
               <StatusBadge :status="verifyResult.result" />
             </div>
             <dl class="kv">
-              <div><dt>evidenceId</dt><dd>{{ verifyResult.evidenceId }}</dd></div>
+              <div><dt>材料编号</dt><dd>{{ verifyResult.evidenceId }}</dd></div>
               <div><dt>expectedHash</dt><dd>{{ verifyResult.expectedHash ?? '—' }}</dd></div>
               <div><dt>actualHash</dt><dd>{{ verifyResult.actualHash ?? '—' }}</dd></div>
               <div v-if="verifyResult.reason"><dt>原因</dt><dd>{{ verifyResult.reason }}</dd></div>
@@ -441,7 +419,7 @@ onMounted(() => {
       </template>
     </div>
 
-    <div class="card">
+    <div v-if="USE_MOCK" class="card">
       <div class="card-head">
         <h2>健康检查</h2>
         <button type="button" class="btn" :disabled="checking" @click="onCheckHealth">检查服务健康</button>

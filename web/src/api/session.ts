@@ -48,11 +48,18 @@ export async function submitAuth(action: 'login' | 'register' | 'logout', input:
   if (changingSession) return
   changingSession = true
   try {
+    if (action === 'register') {
+      if (!/^[A-Za-z0-9_-]{43}$/.test(input.invitation ?? '')) throw new Error('请粘贴完整的 43 位邀请码')
+      if (!/^[A-Za-z0-9_-]{3,48}$/.test(input.username ?? '')) throw new Error('用户名格式不符合要求')
+      const length = input.password?.length ?? 0
+      if (length < 12 || length > 128) throw new Error('密码长度应为 12–128 位')
+    }
     if (action === 'logout') await pending.catch(() => {})
     const result = await sessionFetch(`/auth/${action}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
     })
     if (!result.ok) {
+      if (result.status === 403) throw new Error('当前访问地址未获授权，请从 http://localhost:5173 打开')
       if (result.status === 429) throw new Error('操作过于频繁，请稍后重试')
       if (action === 'login' && result.status < 500) throw new Error('用户名或密码错误')
       if (action === 'register' && result.status < 500) throw new Error('注册失败，请核对邀请码、用户名和密码')

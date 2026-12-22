@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { agentApi } from '../api/client'
 import { AGENT_IDENTITY, USE_MOCK } from '../api/config'
 import { procurementApi } from '../api/procurement'
@@ -29,7 +30,29 @@ const DEFAULT_TASK: TaskInput = {
   preference: 'FASTEST_DELIVERY',
 }
 
+const route = useRoute()
+const steps = [
+  ['request', '采购需求'], ['grant', '采购授权'], ['compare', '智能比价'],
+  ['review', '审批与签发'], ['orders', '订单跟踪'],
+]
+const step = ref(steps.find(([id]) => id === route.query.step)?.[0] ?? 'request')
 const taskForm = reactive<TaskInput>({ ...DEFAULT_TASK })
+if (!USE_MOCK && !session.taskId) {
+  const suffix = crypto.randomUUID()
+  taskForm.taskId = 'task_' + suffix
+  taskForm.grantId = 'grant_' + suffix
+}
+const budgetYuan = ref((taskForm.budgetLimit / 100).toFixed(2))
+const productName = computed({
+  get: () => !USE_MOCK && taskForm.productId === 'keyboard' ? '键盘' : taskForm.productId,
+  set: (value: string) => { taskForm.productId = value.trim() === '键盘' ? 'keyboard' : value },
+})
+function parseBudget() {
+  if (USE_MOCK) return taskForm.budgetLimit
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(budgetYuan.value.trim())
+  if (!match) return NaN
+  return Number(match[1] + (match[2] || '').padEnd(2, '0'))
+}
 const task = ref<Task | null>(null)
 const taskBusy = ref(false)
 const taskError = ref('')
@@ -246,7 +269,7 @@ function applyError(err: unknown, runId?: string) {
 }
 
 function money(fen: number) {
-  return `${(fen / 100).toFixed(2)} 元（${fen} 分）`
+  return (fen / 100).toLocaleString('zh-CN', { style: 'currency', currency: 'CNY' })
 }
 
 function describeError(err: unknown, service: string) {
@@ -267,7 +290,7 @@ function readTaskInput(): TaskInput | null {
   const productId = taskForm.productId.trim()
   const requirementText = taskForm.requirementText.trim()
   const quantity = Number(taskForm.quantity)
-  const budgetLimit = Number(taskForm.budgetLimit)
+  const budgetLimit = parseBudget()
   const maxDeliveryDays = Number(taskForm.maxDeliveryDays)
   const minWarrantyMonths = Number(taskForm.minWarrantyMonths)
   if (!BUSINESS_ID_RE.test(taskId)) return taskInputError('taskId 需为 1—96 位 ASCII 字母数字、下划线或短横线')
@@ -276,7 +299,7 @@ function readTaskInput(): TaskInput | null {
   const textLength = Array.from(requirementText).length
   if (textLength < 1 || textLength > 4000) return taskInputError('requirementText 需为 1—4000 字符且非全空白')
   if (!Number.isSafeInteger(quantity) || quantity < 1) return taskInputError('quantity 需为不小于 1 的整数')
-  if (!Number.isSafeInteger(budgetLimit) || budgetLimit < 1) return taskInputError('budgetLimit 需为不小于 1 的整数（分）')
+  if (!Number.isSafeInteger(budgetLimit) || budgetLimit < 1) return taskInputError('预算至少为 0.01 元，最多两位小数')
   if (!Number.isSafeInteger(maxDeliveryDays) || maxDeliveryDays < 0) {
     return taskInputError('maxDeliveryDays 需为不小于 0 的整数')
   }
@@ -307,6 +330,10 @@ function applyTask(taskId: string, data: Task, manual = true): boolean {
   task.value = data
   taskError.value = ''
   if (manual) {
+    if (!USE_MOCK) {
+      Object.assign(taskForm, data)
+      budgetYuan.value = (data.budgetLimit / 100).toFixed(2)
+    }
     taskForm.taskId = taskId
     taskIdInput.value = taskId
     grantIdInput.value = data.grantId
@@ -1538,6 +1565,18 @@ const kvItems = computed(() => {
     .map(([k, v]) => ({ k, v: v as string }))
 })
 
+const fieldLabels: Record<string, string> = {
+  taskId: '需求编号', grantId: '授权编号', productId: '商品', quantity: '数量', budgetLimit: '预算上限',
+  maxDeliveryDays: '最长交期', minWarrantyMonths: '最低保修期', preference: '采购偏好', createdAt: '创建时间',
+  planId: '方案编号', status: '状态', quoteId: '报价编号', quoteVersion: '报价版本', supplierId: '供应商',
+  unitPrice: '单价', amount: '总金额', deliveryDays: '交期', warrantyMonths: '保修期', planHash: '方案摘要',
+  approvalId: '审批编号', permitId: '凭证编号', operationId: '操作编号', executionId: '执行编号',
+  orderId: '订单号', agentIdentity: '受托智能体', allowedSuppliers: '允许的供应商', allowedActions: '允许操作',
+  budgetUsed: '已用预算', policyVersion: '策略版本', principalId: '授权人', approverIdentity: '审批人',
+  createTxId: '创建交易', lastTxId: '最近交易', action: '授权操作', requestId: '请求编号',
+  callerIdentity: '执行人', consumeTxId: '凭证使用交易', runId: '比价编号', updatedAt: '更新时间',
+}
+
 const taskKvItems = computed(() => {
   const t = task.value
   if (!t) return []
@@ -1549,7 +1588,7 @@ const taskKvItems = computed(() => {
     { k: 'budgetLimit', v: money(t.budgetLimit) },
     { k: 'maxDeliveryDays', v: `${t.maxDeliveryDays} 天` },
     { k: 'minWarrantyMonths', v: `${t.minWarrantyMonths} 个月` },
-    { k: 'preference', v: t.preference },
+    { k: 'preference', v: '优先更快交付' },
     { k: 'createdAt', v: t.createdAt },
   ]
 })
@@ -1582,8 +1621,8 @@ const planKvItems = computed(() => {
 })
 
 const budgetPreview = computed(() => {
-  const value = Number(taskForm.budgetLimit)
-  return Number.isFinite(value) && value > 0 ? money(value) : '预算需为不小于 1 的整数（分）'
+  const value = parseBudget()
+  return Number.isFinite(value) && value > 0 ? money(value) : '请输入有效预算，最多两位小数'
 })
 
 const grantKvItems = computed(() => {
@@ -1694,7 +1733,7 @@ onMounted(() => {
     taskForm.taskId = session.taskId
     // 有已保存的 Run 时以 Run 的 taskId 为准填表单，避免覆盖正在恢复的运行。
     if (!ids) taskIdInput.value = session.taskId
-    void loadTask(session.taskId, false)
+    void loadTask(session.taskId, !USE_MOCK)
   }
   if (ids) {
     runIdInput.value = ids.runId
@@ -1741,63 +1780,68 @@ onUnmounted(() => {
 
 <template>
   <section class="stack">
-    <header class="page-head">
-      <div>
-        <h1>采购主管 · Task / Grant / AI Run / Plan / 审批发证 / 订单</h1>
-        <p class="sub">创建或查询 Task，绑定 Grant，启动或恢复 AI Run，查看方案，人工审批后显式发证，再查询执行与订单。刷新只按保存的原 ID 与待查 Operation 做 GET 恢复；审批与发证相互独立。</p>
-      </div>
-      <StatusBadge v-if="run" :status="run.status" />
-    </header>
+    <nav v-if="!USE_MOCK" class="steps" aria-label="采购流程">
+      <button v-for="[id, label] in steps" :key="id" :class="{ active: step === id }" :aria-pressed="step === id" @click="step = id">{{ label }}</button>
+    </nav>
 
-    <div class="card">
+    <div v-show="USE_MOCK || step === 'request'" class="card">
       <div class="card-head">
-        <h2>1. 创建 / 查询 Task</h2>
-        <span class="mock-tag">默认值来自共享 fixture</span>
+        <h2>采购需求</h2>
+        <button v-if="!USE_MOCK && task" class="btn" @click="step = 'grant'">设置采购授权 →</button>
       </div>
       <form class="form-grid" @submit.prevent="onCreateTask">
+        <details class="wide" :open="USE_MOCK">
+          <summary>查看编号或查询已有需求</summary>
+          <div class="form-row">
         <label class="field">
-          <span>taskId（必填）</span>
+          <span>需求编号</span>
           <input v-model="taskForm.taskId" name="taskId" autocomplete="off" />
         </label>
         <label class="field">
-          <span>grantId（必填）</span>
+          <span>授权编号</span>
           <input v-model="taskForm.grantId" name="grantId" autocomplete="off" />
         </label>
+          <button type="button" class="btn" :disabled="taskBusy" @click="onQueryTask">按编号查询</button>
+          </div>
+        </details>
         <label class="field">
-          <span>productId（必填）</span>
-          <input v-model="taskForm.productId" name="productId" autocomplete="off" />
+          <span>采购商品</span>
+          <input v-model="productName" name="productId" autocomplete="off" />
         </label>
         <label class="field">
-          <span>quantity（件，≥1）</span>
+          <span>数量（件，≥1）</span>
           <input v-model.number="taskForm.quantity" name="quantity" type="number" min="1" step="1" />
         </label>
-        <label class="field">
-          <span>budgetLimit（分，≥1）</span>
+        <label v-if="!USE_MOCK" class="field">
+          <span>预算上限（元）</span>
+          <input v-model="budgetYuan" name="budgetYuan" inputmode="decimal" required />
+        </label>
+        <label v-else class="field">
+          <span>预算上限（分）</span>
           <input v-model.number="taskForm.budgetLimit" name="budgetLimit" type="number" min="1" step="1" />
         </label>
         <label class="field">
-          <span>maxDeliveryDays（天）</span>
+          <span>最长交期（天）</span>
           <input v-model.number="taskForm.maxDeliveryDays" name="maxDeliveryDays" type="number" min="0" step="1" />
         </label>
         <label class="field">
-          <span>minWarrantyMonths（月）</span>
+          <span>最低保修期（月）</span>
           <input v-model.number="taskForm.minWarrantyMonths" name="minWarrantyMonths" type="number" min="0" step="1" />
         </label>
         <label class="field">
-          <span>preference（固定）</span>
-          <input :value="taskForm.preference" name="preference" readonly aria-readonly="true" />
+          <span>采购偏好（固定）</span>
+          <input value="优先更快交付" name="preference" readonly aria-readonly="true" />
         </label>
         <label class="field wide">
-          <span>requirementText（1—4000 字符）</span>
+          <span>需求说明（1—4000 字符）</span>
           <textarea v-model="taskForm.requirementText" name="requirementText" rows="2"></textarea>
         </label>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary" :disabled="taskBusy">创建 Task</button>
-          <button type="button" class="btn" :disabled="taskBusy" @click="onQueryTask">按 taskId 查询已有任务</button>
+          <button type="submit" class="btn btn-primary" :disabled="taskBusy">创建需求</button>
         </div>
       </form>
       <p class="hint">
-        金额单位为分，当前预算上限 <span class="mono">{{ budgetPreview }}</span>。创建或查询成功后，taskId 自动带入下方 Run 表单；同 taskId 不同输入会返回 IDEMPOTENCY_CONFLICT。
+        当前预算上限 <span class="mono">{{ budgetPreview }}</span>。
       </p>
       <p v-if="taskError" class="banner banner-error" role="alert">{{ taskError }}</p>
       <div v-if="taskBusy && !task" class="skeleton-stack section-block" aria-busy="true" aria-label="任务加载中">
@@ -1806,70 +1850,70 @@ onUnmounted(() => {
       <div v-else-if="task" class="section-block">
         <div class="section-head">
           <h3>任务信息</h3>
-          <span class="hint-inline">schemaVersion {{ task.schemaVersion }}</span>
+
         </div>
         <dl class="kv">
           <div v-for="item in taskKvItems" :key="item.k">
-            <dt>{{ item.k }}</dt>
+            <dt>{{ fieldLabels[item.k] ?? item.k }}</dt>
             <dd>{{ item.v }}</dd>
           </div>
         </dl>
         <p class="requirement">需求：{{ task.requirementText }}</p>
       </div>
-      <p v-else class="empty-note">尚未创建或查询 Task。填写默认值后点“创建 Task”，或输入已有 taskId 查询。</p>
+
     </div>
 
-    <div class="card">
+    <div v-show="USE_MOCK || step === 'grant'" class="card">
       <div class="card-head">
-        <h2>2. 创建 / 查询 Grant</h2>
+        <h2>采购授权</h2>
         <span v-if="USE_MOCK" class="mock-tag">mock 本地演示，无链上 VALID</span>
       </div>
       <form class="form-grid" @submit.prevent="onCreateGrant">
         <label class="field">
-          <span>taskId（沿用当前 Task）</span>
+          <span>需求编号（沿用当前 需求）</span>
           <input :value="task?.taskId ?? ''" name="grantTaskId" readonly aria-readonly="true" />
         </label>
         <label class="field">
-          <span>grantId（沿用当前 Task）</span>
+          <span>授权编号（沿用当前 需求）</span>
           <input :value="task?.grantId ?? ''" name="grantBoundId" readonly aria-readonly="true" />
         </label>
         <label class="field">
-          <span>budgetLimit（沿用当前 Task，分）</span>
+          <span>预算上限（沿用当前 需求，分）</span>
           <input :value="task ? money(task.budgetLimit) : ''" name="grantBudget" readonly aria-readonly="true" />
         </label>
         <label class="field">
-          <span>agentIdentity（canonicalIdentity 本地配置）</span>
+          <span>受托智能体</span>
           <input :value="AGENT_IDENTITY || '（未配置 VITE_AGENT_IDENTITY）'" name="grantAgentIdentity" readonly aria-readonly="true" />
         </label>
         <label class="field">
-          <span>allowedSuppliers（逗号分隔，1—20 个）</span>
+          <span>允许的供应商（逗号分隔，1—20 个）</span>
           <input v-model="allowedSuppliersInput" name="allowedSuppliers" autocomplete="off" />
         </label>
         <label class="field">
-          <span>allowedActions / policyVersion（固定）</span>
-          <input value="CREATE_ORDER / v1" name="grantPolicy" readonly aria-readonly="true" />
+          <span>允许操作 / 策略版本（固定）</span>
+          <input value="创建订单" name="grantPolicy" readonly aria-readonly="true" />
         </label>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary" :disabled="writeBusy || hasPendingWrite || !task">创建 Grant</button>
+          <button type="submit" class="btn btn-primary" :disabled="writeBusy || hasPendingWrite || !task">创建授权</button>
         </div>
       </form>
       <form class="form-row" @submit.prevent="onQueryGrant">
         <label class="field">
-          <span>按 grantId 查询（只读 GET）</span>
+          <span>按 授权编号 查询（只读 GET）</span>
           <input v-model="grantIdInput" name="grantIdQuery" autocomplete="off" placeholder="如 demo01_grant" />
         </label>
-        <button type="submit" class="btn" :disabled="grantBusy || writeBusy">查询 Grant</button>
+        <button type="submit" class="btn" :disabled="grantBusy || writeBusy">查询 授权</button>
       </form>
-      <p class="hint">Grant 的 grantId 与预算沿用当前 Task；agentIdentity 只取本地 canonicalIdentity 配置，不从 alias 推导，浏览器不持有 agent 令牌。待查写操作期间会拦截重复创建。</p>
+      <p class="hint">授权 的 授权编号 与预算沿用当前 需求；受托智能体 只取本地 canonicalIdentity 配置，不从 alias 推导，浏览器不持有 agent 令牌。待查写操作期间会拦截重复创建。</p>
       <p v-if="grantError" class="banner banner-error" role="alert">{{ grantError }}</p>
       <div v-if="grant" class="section-block">
         <div class="section-head">
-          <h3>Grant 信息</h3>
+          <h3>授权 信息</h3>
           <span class="badge" :class="grant.status === 'Active' ? 'tone-completed' : 'tone-failed'">{{ grant.status }}</span>
         </div>
         <dl class="kv">
           <div v-for="item in grantKvItems" :key="item.k">
-            <dt>{{ item.k }}</dt>
+            <dt>{{ fieldLabels[item.k] ?? item.k }}</dt>
             <dd>{{ item.v }}</dd>
           </div>
         </dl>
@@ -1884,12 +1928,12 @@ onUnmounted(() => {
         </div>
         <div class="section-block revoke-block">
           <div class="section-head">
-            <h3>撤销 Grant</h3>
-            <span class="hint-inline">仅当前已加载的 Active Grant 可撤销；撤销不退预算、不取消订单</span>
+            <h3>撤销 授权</h3>
+            <span class="hint-inline">仅当前已加载的 Active 授权 可撤销；撤销不退预算、不取消订单</span>
           </div>
           <p v-if="grantRevokeError" class="banner banner-error" role="alert">{{ grantRevokeError }}</p>
           <div v-if="grantRevokeConfirm" class="confirm-box" role="alertdialog" aria-label="确认撤销 Grant">
-            <p>确认撤销 Grant <span class="mono break-all">{{ grantRevokeConfirm.grantId }}</span>？</p>
+            <p>确认撤销 授权 <span class="mono break-all">{{ grantRevokeConfirm.grantId }}</span>？</p>
             <p class="hint">撤销后不可再审批、发证或新消费；已撤销对象重复撤销返回原状态。</p>
             <div class="form-actions">
               <button
@@ -1897,7 +1941,7 @@ onUnmounted(() => {
                 class="btn btn-danger"
                 :disabled="writeBusy || hasPendingWrite || !grant || grant.status !== 'Active' || grant.grantId !== grantRevokeConfirm.grantId"
                 @click="onConfirmRevokeGrant"
-              >确认撤销 Grant</button>
+              >确认撤销 授权</button>
               <button type="button" class="btn" :disabled="writeBusy" @click="onCancelRevokeGrant">取消</button>
             </div>
           </div>
@@ -1907,8 +1951,8 @@ onUnmounted(() => {
               class="btn btn-danger"
               :disabled="writeBusy || hasPendingWrite || grant.status !== 'Active'"
               @click="onAskRevokeGrant"
-            >撤销 Grant</button>
-            <span v-if="grant.status !== 'Active'" class="hint-inline">当前 Grant 状态为 {{ grant.status }}，不开放撤销</span>
+            >撤销 授权</button>
+            <span v-if="grant.status !== 'Active'" class="hint-inline">当前 授权 状态为 {{ grant.status }}，不开放撤销</span>
           </div>
           <div v-if="grantRevokeTx" class="tx-box">
             <div><span class="hint-inline">业务状态</span> <span class="badge" :class="grant.status === 'Active' ? 'tone-completed' : 'tone-failed'">{{ grant.status }}</span></div>
@@ -1921,40 +1965,41 @@ onUnmounted(() => {
           </div>
         </div>
       </div>
-      <p v-else class="empty-note">尚未创建或查询 Grant。先加载 Task，再点击“创建 Grant”。</p>
+      <p v-else class="empty-note">尚未创建或查询 授权。先加载 需求，再点击“创建 授权”。</p>
     </div>
 
-    <div class="card">
-      <h2>3. 启动 / 恢复 Run</h2>
+    <div v-show="USE_MOCK || step === 'compare'" class="card">
+      <h2>智能比价</h2>
+      <p v-if="!USE_MOCK" class="hint">开始比价将调用真实模型，提交后可返回查看进度。</p>
       <form class="form-row" @submit.prevent="onSubmit">
         <label class="field">
-          <span>taskId（必填）</span>
+          <span>需求编号（必填）</span>
           <input v-model="taskIdInput" name="runTaskId" placeholder="如 demo01_task" autocomplete="off" />
         </label>
         <label class="field">
-          <span>runId（留空自动生成）</span>
+          <span>比价编号（留空自动生成）</span>
           <input v-model="runIdInput" name="runId" placeholder="如 demo01_run" autocomplete="off" />
         </label>
         <template v-if="hasAttempt">
-          <button type="submit" class="btn btn-primary" :disabled="busy || !savedIds">按保存的 ID 恢复</button>
+          <button type="submit" class="btn btn-primary" :disabled="busy || !savedIds">按保存的 编号 恢复</button>
           <button type="button" class="btn" :disabled="busy" @click="onStart">按原参数重试</button>
         </template>
         <template v-else>
-          <button type="submit" class="btn btn-primary" :disabled="busy">启动 Run</button>
-          <button type="button" class="btn" :disabled="busy || !savedIds" @click="onRestore">按保存的 ID 恢复</button>
+          <button type="submit" class="btn btn-primary" :disabled="busy">开始比价</button>
+          <button type="button" class="btn" :disabled="busy || !savedIds" @click="onRestore">按保存的 编号 恢复</button>
         </template>
       </form>
       <p v-if="savedIds || session.taskId || session.planId || session.grantId || session.approvalId || session.orderId" class="hint">
-        <template v-if="savedIds">已保存{{ savedTag }}：<span class="mono">runId={{ savedIds.runId }}</span>，<span class="mono">taskId={{ savedIds.taskId }}</span>。</template>
-        <template v-if="session.taskId">最近 Task：<span class="mono">{{ session.taskId }}</span>。</template>
-        <template v-if="session.grantId">最近 Grant：<span class="mono">{{ session.grantId }}</span>。</template>
-        <template v-if="session.planId">最近 Plan：<span class="mono">{{ session.planId }}</span>。</template>
-        <template v-if="session.approvalId">最近 Approval：<span class="mono">{{ session.approvalId }}</span>。</template>
-        <template v-if="session.orderId">最近 Order：<span class="mono">{{ session.orderId }}</span>。</template>
-        <button type="button" class="btn-link" :disabled="hasAttempt || hasPendingWrite" @click="onClearSession">清除保存的 ID</button>
+        <template v-if="savedIds">已保存{{ savedTag }}：<span class="mono">比价编号={{ savedIds.runId }}</span>，<span class="mono">需求编号={{ savedIds.taskId }}</span>。</template>
+        <template v-if="session.taskId">最近 需求：<span class="mono">{{ session.taskId }}</span>。</template>
+        <template v-if="session.grantId">最近 授权：<span class="mono">{{ session.grantId }}</span>。</template>
+        <template v-if="session.planId">最近 方案：<span class="mono">{{ session.planId }}</span>。</template>
+        <template v-if="session.approvalId">最近 审批：<span class="mono">{{ session.approvalId }}</span>。</template>
+        <template v-if="session.orderId">最近 订单：<span class="mono">{{ session.orderId }}</span>。</template>
+        <button type="button" class="btn-link" :disabled="hasAttempt || hasPendingWrite" @click="onClearSession">清除保存的 编号</button>
         <span v-if="hasAttempt || hasPendingWrite" class="hint-inline">结果待查时保留原编号，确认后再清除</span>
       </p>
-      <p v-else class="hint">尚无保存的 ID。创建 Task、启动 Run 或查询方案成功后会记录原 ID，页面刷新后按原 ID 恢复。</p>
+      <p v-else class="hint">尚无保存的 编号。创建 需求、启动 比价 或查询方案成功后会记录原 编号，页面刷新后按原 编号 恢复。</p>
     </div>
 
     <p v-if="!USE_MOCK && lastMetaMode === 'mock'" class="hint">
@@ -1964,7 +2009,7 @@ onUnmounted(() => {
     <p v-if="errorMsg" class="banner banner-error" role="alert">
       <span>{{ errorMsg }}</span>
       <span v-if="errorMsg.includes('INVALID_ARGUMENT')">请修正输入后重试。</span>
-      <span v-else-if="errorMsg.includes('DEPENDENCY_UNAVAILABLE') || errorMsg.includes('NETWORK_ERROR')">可稍后按原 ID 重试，不产生新编号。</span>
+      <span v-else-if="errorMsg.includes('DEPENDENCY_UNAVAILABLE') || errorMsg.includes('NETWORK_ERROR')">可稍后按原 编号 重试，不产生新编号。</span>
     </p>
 
     <p v-if="pollError" class="banner banner-error" role="alert">
@@ -1972,18 +2017,18 @@ onUnmounted(() => {
     </p>
 
     <div v-if="pendingInfo" class="banner banner-pending" role="status">
-      <span>结果待查：请求已提交或可能已提交，请按原 runId 查询，不要重新启动。runId：<span class="pending-op">{{ pendingInfo.runId }}</span>，operationId：<span class="pending-op">{{ pendingInfo.operationId }}</span></span>
+      <span>结果待查：请求已提交或可能已提交，请按原 比价编号 查询，不要重新启动。比价编号：<span class="pending-op">{{ pendingInfo.runId }}</span>，操作编号：<span class="pending-op">{{ pendingInfo.operationId }}</span></span>
       <span class="spacer"></span>
-      <button type="button" class="btn" :disabled="busy" @click="refreshRun(pendingInfo.runId)">按原 ID 查询</button>
+      <button type="button" class="btn" :disabled="busy" @click="refreshRun(pendingInfo.runId)">按原 编号 查询</button>
     </div>
 
     <div v-if="pendingWrite" class="banner banner-pending" role="status">
       <span>
         采购写入待查（{{ writeKindLabel(pendingWrite.kind) }}）：业务编号 <span class="pending-op">{{ pendingWrite.key }}</span>，
-        operationId：<span class="pending-op">{{ pendingWrite.operationId || '（尚未返回）' }}</span>，
+        操作编号：<span class="pending-op">{{ pendingWrite.operationId || '（尚未返回）' }}</span>，
         状态：<span class="pending-op">{{ pendingWrite.status === 'invalid' ? 'INVALID' : 'UNKNOWN / 待查' }}</span>
         <template v-if="pendingWrite.validationCode">，validationCode：<span class="pending-op">{{ pendingWrite.validationCode }}</span></template>
-        。刷新只查原 Operation 并回读业务对象；待查期间已拦截重复写入。
+        。刷新只查原 操作 并回读业务对象；待查期间已拦截重复写入。
       </span>
       <span class="spacer"></span>
       <button type="button" class="btn" :disabled="writeBusy" @click="resolvePendingWrite">
@@ -2020,9 +2065,10 @@ onUnmounted(() => {
     </div>
     <p v-if="writeNotice" class="banner banner-info" role="status">{{ writeNotice }}</p>
 
+    <div v-show="USE_MOCK || step === 'compare'" class="stack">
     <div v-if="run" class="card">
       <div class="card-head">
-        <h2>Run 状态</h2>
+        <h2>比价状态</h2>
         <div class="actions">
           <StatusBadge :status="run.status" />
           <button v-if="run.planId" type="button" class="btn" :disabled="planBusy" @click="onOpenRunPlan">查看方案</button>
@@ -2031,7 +2077,7 @@ onUnmounted(() => {
       </div>
       <dl class="kv">
         <div v-for="item in kvItems" :key="item.k">
-          <dt>{{ item.k }}</dt>
+          <dt>{{ fieldLabels[item.k] ?? item.k }}</dt>
           <dd>{{ item.v }}</dd>
         </div>
         <div v-if="run.error">
@@ -2044,36 +2090,37 @@ onUnmounted(() => {
       </p>
     </div>
     <div v-else-if="!busy && !errorMsg" class="card">
-      <h2>Run 状态</h2>
-      <p class="empty-note">尚未启动 Run。先在上方创建或查询 Task，再输入 taskId 点击“启动 Run”。</p>
+      <h2>比价 状态</h2>
+      <p class="empty-note">尚未启动 比价。先在上方创建或查询 需求，再输入 需求编号 点击“启动 比价”。</p>
     </div>
     <div v-else-if="busy && !run" class="card" aria-busy="true" aria-label="加载中">
-      <h2>Run 状态</h2>
+      <h2>比价 状态</h2>
       <div class="skeleton-stack" style="margin-top: 12px">
         <div class="skeleton"></div>
       </div>
     </div>
 
     <RunTraces v-if="run" :run-id="run.runId" :items="traces" :loading="tracesLoading" />
+    </div>
 
-    <div class="card">
+    <div v-show="USE_MOCK || step === 'review'" class="card">
       <div class="card-head">
-        <h2>4. 查看 Plan（方案）</h2>
+        <h2>采购方案</h2>
         <button v-if="run && run.planId" type="button" class="btn" :disabled="planBusy" @click="onOpenRunPlan">
-          查看当前 Run 的方案
+          查看当前 比价 的方案
         </button>
       </div>
       <form class="form-row" @submit.prevent="onQueryPlan">
         <label class="field">
-          <span>planId（必填）</span>
+          <span>方案编号（必填）</span>
           <input v-model="planIdInput" name="planId" autocomplete="off" placeholder="Run 等待审批后返回的 planId" />
         </label>
         <button type="submit" class="btn btn-primary" :disabled="planBusy">查询方案</button>
       </form>
       <p v-if="run && run.planId" class="hint">
-        当前 Run 返回 <span class="mono">planId={{ run.planId }}</span>，状态 <span class="mono">{{ run.status }}</span>。方案查询只读：不审批、不发证、不消费。
+        当前 比价 返回 <span class="mono">方案编号={{ run.planId }}</span>，状态 <span class="mono">{{ run.status }}</span>。方案查询只读：不审批、不发证、不消费。
       </p>
-      <p v-else class="hint">Run 进入 WaitingApproval 并返回 planId 后可点上方按钮查看；也支持手工输入已知 planId。</p>
+      <p v-else class="hint">比价 进入 WaitingApproval 并返回 方案编号 后可点上方按钮查看；也支持手工输入已知 方案编号。</p>
       <p v-if="planError" class="banner banner-error" role="alert">{{ planError }}</p>
       <div v-if="planBusy && !plan" class="skeleton-stack section-block" aria-busy="true" aria-label="方案加载中">
         <div class="skeleton"></div>
@@ -2088,7 +2135,7 @@ onUnmounted(() => {
         </div>
         <dl class="kv">
           <div v-for="item in planKvItems" :key="item.k">
-            <dt>{{ item.k }}</dt>
+            <dt>{{ fieldLabels[item.k] ?? item.k }}</dt>
             <dd>{{ item.v }}</dd>
           </div>
         </dl>
@@ -2097,24 +2144,24 @@ onUnmounted(() => {
           <span v-for="ref in plan.quoteRefs" :key="`${ref.quoteId}@${ref.quoteVersion}`" class="chip">{{ ref.quoteId }}@{{ ref.quoteVersion }}</span>
         </div>
         <p class="hint">
-          quoteRefs 为本次比较的报价版本（{{ plan.quoteRefs.length }} 条）。mock 方案不代表链上审批或发证结果。
+          本次比价共参考 {{ plan.quoteRefs.length }} 条报价。
         </p>
       </div>
       <p v-else class="empty-note">尚未查询方案。方案状态、选中报价与金额会显示在这里。</p>
     </div>
 
-    <div class="card">
+    <div v-show="USE_MOCK || step === 'review'" class="card">
       <div class="card-head">
-        <h2>5. 人工审批与显式发证</h2>
+        <h2>审批与签发</h2>
         <span class="hint-inline">审批与发证是两个独立动作：审批成功不会自动发证</span>
       </div>
       <p v-if="plan" class="hint">
-        当前方案 <span class="mono">{{ plan.planId }}</span>（{{ plan.status }}）。审批提交 <span class="mono">POST /approvals</span>；发证仅在主管点击“显式发证”时提交 <span class="mono">POST /approvals/:approvalId/permit</span>。
+        方案批准后需单独签发一次性下单凭证，智能体才能执行下单。
       </p>
-      <p v-else class="hint">请先在“查看 Plan”加载方案，再提交人工审批；审批只使用服务端存储的方案快照。</p>
+      <p v-else class="hint">请先在“查看 方案”加载方案，再提交人工审批；审批只使用服务端存储的方案快照。</p>
       <form class="form-row" @submit.prevent="onCreateApproval">
         <label class="field">
-          <span>approvalId（必填，可自动生成）</span>
+          <span>审批编号（必填，可自动生成）</span>
           <input v-model="approvalIdInput" name="approvalId" autocomplete="off" placeholder="如 demo01_approval" />
         </label>
         <button type="submit" class="btn btn-primary" :disabled="writeBusy || hasPendingWrite || !plan || plan.status === 'Approved'">提交审批</button>
@@ -2123,12 +2170,12 @@ onUnmounted(() => {
       <p v-if="approvalError" class="banner banner-error" role="alert">{{ approvalError }}</p>
       <div v-if="approval" class="section-block">
         <div class="section-head">
-          <h3>审批结果（Approval）</h3>
+          <h3>审批结果</h3>
           <span class="badge tone-completed">{{ approval.status }}</span>
         </div>
         <dl class="kv">
           <div v-for="item in approvalKvItems" :key="item.k">
-            <dt>{{ item.k }}</dt>
+            <dt>{{ fieldLabels[item.k] ?? item.k }}</dt>
             <dd>{{ item.v }}</dd>
           </div>
         </dl>
@@ -2142,22 +2189,22 @@ onUnmounted(() => {
           </dl>
         </div>
       </div>
-      <p v-else class="empty-note">尚未加载审批结果。提交或查询 Approval 后显示审批业务状态与交易状态。</p>
+      <p v-else class="empty-note">尚未加载审批结果。提交或查询 审批 后显示审批业务状态与交易状态。</p>
 
       <form class="form-row" @submit.prevent="onIssuePermit">
-        <span class="hint-inline">显式发证使用上方已加载的 approvalId：<span class="mono">{{ approval?.approvalId || '（请先加载审批）' }}</span></span>
+        <span class="hint-inline">显式发证使用上方已加载的 审批编号：<span class="mono">{{ approval?.approvalId || '（请先加载审批）' }}</span></span>
         <button type="submit" class="btn btn-primary" :disabled="writeBusy || hasPendingWrite || !approval">显式发证</button>
         <button type="button" class="btn" :disabled="permitBusy || writeBusy || permitQueryBlocked" @click="onQueryPermit">查询凭证（只读 GET）</button>
       </form>
       <p v-if="permitError" class="banner banner-error" role="alert">{{ permitError }}</p>
       <div v-if="permit" class="section-block">
         <div class="section-head">
-          <h3>凭证结果（Permit）</h3>
+          <h3>凭证状态</h3>
           <span class="badge" :class="permit.status === 'Revoked' ? 'tone-failed' : permit.status === 'Consumed' ? 'tone-neutral' : 'tone-completed'">{{ permit.status }}</span>
         </div>
         <dl class="kv">
           <div v-for="item in permitKvItems" :key="item.k">
-            <dt>{{ item.k }}</dt>
+            <dt>{{ fieldLabels[item.k] ?? item.k }}</dt>
             <dd>{{ item.v }}</dd>
           </div>
         </dl>
@@ -2172,12 +2219,12 @@ onUnmounted(() => {
         </div>
         <div class="section-block revoke-block">
           <div class="section-head">
-            <h3>撤销 Permit</h3>
-            <span class="hint-inline">仅当前已加载的 Active Permit 可撤销；Consumed 返回 INVALID_STATE，已 Revoked 不开放撤销</span>
+            <h3>撤销 凭证</h3>
+            <span class="hint-inline">仅当前已加载的 Active 凭证 可撤销；Consumed 返回 INVALID_STATE，已 Revoked 不开放撤销</span>
           </div>
           <p v-if="permitRevokeError" class="banner banner-error" role="alert">{{ permitRevokeError }}</p>
           <div v-if="permitRevokeConfirm" class="confirm-box" role="alertdialog" aria-label="确认撤销 Permit">
-            <p>确认撤销 Permit <span class="mono break-all">{{ permitRevokeConfirm.permitId }}</span>？</p>
+            <p>确认撤销 凭证 <span class="mono break-all">{{ permitRevokeConfirm.permitId }}</span>？</p>
             <p class="hint">撤销后该凭证不能再用于消费；撤销不取消已创建订单。</p>
             <div class="form-actions">
               <button
@@ -2185,7 +2232,7 @@ onUnmounted(() => {
                 class="btn btn-danger"
                 :disabled="writeBusy || hasPendingWrite || !permit || permit.status !== 'Active' || permit.permitId !== permitRevokeConfirm.permitId"
                 @click="onConfirmRevokePermit"
-              >确认撤销 Permit</button>
+              >确认撤销 凭证</button>
               <button type="button" class="btn" :disabled="writeBusy" @click="onCancelRevokePermit">取消</button>
             </div>
           </div>
@@ -2195,8 +2242,8 @@ onUnmounted(() => {
               class="btn btn-danger"
               :disabled="writeBusy || hasPendingWrite || permit.status !== 'Active'"
               @click="onAskRevokePermit"
-            >撤销 Permit</button>
-            <span v-if="permit.status !== 'Active'" class="hint-inline">当前 Permit 状态为 {{ permit.status }}，不开放撤销</span>
+            >撤销 凭证</button>
+            <span v-if="permit.status !== 'Active'" class="hint-inline">当前 凭证 状态为 {{ permit.status }}，不开放撤销</span>
           </div>
           <div v-if="permitRevokeTx" class="tx-box">
             <div><span class="hint-inline">业务状态</span> <span class="badge" :class="permit.status === 'Revoked' ? 'tone-failed' : permit.status === 'Consumed' ? 'tone-neutral' : 'tone-completed'">{{ permit.status }}</span></div>
@@ -2212,37 +2259,37 @@ onUnmounted(() => {
       <p v-else class="empty-note">尚未发证。审批成功后仍需主管单独点击“显式发证”；GET 查询不会隐式发证。</p>
     </div>
 
-    <div class="card">
+    <div v-show="USE_MOCK || step === 'orders'" class="card">
       <div class="card-head">
-        <h2>6. 查询执行与订单</h2>
+        <h2>订单跟踪</h2>
         <span class="hint-inline">消费由 agent 服务完成；主管只做只读 GET</span>
       </div>
       <form class="form-row" @submit.prevent="onQueryExecution">
         <label class="field">
-          <span>executionId（Run 有 executionId 时自动带入）</span>
+          <span>执行编号（比价 有 执行编号 时自动带入）</span>
           <input v-model="executionIdInput" name="executionId" autocomplete="off" placeholder="如 e_..." />
         </label>
         <button type="submit" class="btn btn-primary" :disabled="executionBusy || writeBusy">查询执行</button>
       </form>
-      <p class="hint">主管使用本人会话调用 <span class="mono">GET /executions/:executionId</span> 取得关联 orderId；再按 orderId 查询订单。</p>
+
       <p v-if="executionError" class="banner banner-error" role="alert">{{ executionError }}</p>
       <div v-if="execution" class="section-block">
         <div class="section-head">
-          <h3>执行结果（Execution）</h3>
-          <span class="hint-inline">orderId={{ execution.orderId }}</span>
+          <h3>下单记录</h3>
+          <span class="hint-inline">订单号={{ execution.orderId }}</span>
         </div>
         <dl class="kv">
           <div v-for="item in executionKvItems" :key="item.k">
-            <dt>{{ item.k }}</dt>
+            <dt>{{ fieldLabels[item.k] ?? item.k }}</dt>
             <dd>{{ item.v }}</dd>
           </div>
         </dl>
       </div>
-      <p v-else class="empty-note">尚未查询执行。发证后刷新 Run，若 Run 返回 executionId 会自动带入并查询执行。</p>
+      <p v-else class="empty-note">尚未查询执行。发证后刷新 比价，若 比价 返回 执行编号 会自动带入并查询执行。</p>
 
       <form class="form-row" @submit.prevent="onQueryOrder">
         <label class="field">
-          <span>orderId（由执行结果带入，也可手工输入）</span>
+          <span>订单号（由执行结果带入，也可手工输入）</span>
           <input v-model="orderIdInput" name="orderId" autocomplete="off" placeholder="如 o_..." />
         </label>
         <button type="submit" class="btn btn-primary" :disabled="orderBusy || writeBusy">查询订单</button>
@@ -2250,12 +2297,12 @@ onUnmounted(() => {
       <p v-if="orderError" class="banner banner-error" role="alert">{{ orderError }}</p>
       <div v-if="order" class="section-block">
         <div class="section-head">
-          <h3>订单结果（Order）</h3>
+          <h3>订单信息</h3>
           <span class="badge" :class="order.status === 'Confirmed' ? 'tone-completed' : 'tone-waiting'">{{ orderStatusText }}</span>
         </div>
         <dl class="kv">
           <div v-for="item in orderKvItems" :key="item.k">
-            <dt>{{ item.k }}</dt>
+            <dt>{{ fieldLabels[item.k] ?? item.k }}</dt>
             <dd>{{ item.v }}</dd>
           </div>
           <div>
@@ -2272,7 +2319,7 @@ onUnmounted(() => {
           </dl>
         </div>
       </div>
-      <p v-else class="empty-note">尚未查询订单。执行结果返回 orderId 后点击“查询订单”。</p>
+      <p v-else class="empty-note">尚未查询订单。执行结果返回 订单号 后点击“查询订单”。</p>
     </div>
   </section>
 </template>

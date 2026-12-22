@@ -4,7 +4,7 @@ import { bindings, checkPassword, digest, passwordHash, register, secret } from 
 const id = '[A-Za-z0-9_-]{1,96}';
 export const services = {
   procurement: { role: 'supervisor', port: 3101,
-    GET: `(?:tasks|grants|plans|approvals|permits|operations|executions|orders)/${id}|approvals/${id}/permit`,
+    GET: `tasks|(?:tasks|grants|plans|approvals|permits|operations|executions|orders)/${id}|approvals/${id}/permit`,
     POST: `tasks|grants|approvals|approvals/${id}/permit|(?:grants|permits)/${id}/revoke` },
   supplier: { role: 'supplier', port: 3102,
     GET: `(?:orders|operations)/${id}`, POST: `orders/${id}/confirm` },
@@ -45,6 +45,8 @@ const lifetime = 8 * 60 * 60;
 
 export function createGateway({ db, origin, upstreams, now = Date.now }) {
   const secure = new URL(origin).protocol === 'https:';
+  const allowedOrigins = new Set([origin]);
+  if (origin === 'http://localhost:5173') allowedOrigins.add('http://127.0.0.1:5173');
   const name = secure ? '__Host-chainpermit' : 'chainpermit';
   const cookie = (value, age) => `${name}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${secure ? '; Secure' : ''}`;
   const authenticated = db.prepare(`
@@ -111,7 +113,7 @@ export function createGateway({ db, origin, upstreams, now = Date.now }) {
     let object = 'gateway';
     let action = method;
     try {
-      if (method !== 'GET' && req.headers.origin !== origin) throw denied();
+      if (method !== 'GET' && !allowedOrigins.has(req.headers.origin)) throw denied();
       if (req.headers.authorization || Object.keys(req.headers).some((key) =>
         /^x-(role|identity|signer|org(?:-id)?|caller-identity|upstream)$/.test(key))) throw denied();
       if (method === 'POST' && (path === '/auth/login' || path === '/auth/register'))

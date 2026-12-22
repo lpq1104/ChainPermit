@@ -70,6 +70,8 @@ test('invite, account context, session lifetime, and upstream permissions', asyn
   }
 
   assert.equal((await request('/gateway/procurement/api/v1/tasks/k')).status, 401);
+  assert.equal((await request('/auth/register', 'POST', {}, null, { Origin: 'http://127.0.0.1:5173' })).status, 400);
+  assert.equal((await request('/auth/register', 'POST', {}, null, { Origin: 'http://127.0.0.1:5174' })).status, 403);
   assert.equal((await register('expired', invite('supplier', Date.now() - 1))).status, 400);
   const supplierInvite = invite('supplier');
   assert.equal((await register('forged', supplierInvite, { role: 'supervisor' })).status, 400);
