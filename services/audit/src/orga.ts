@@ -3,6 +3,7 @@ import { connect, signers } from "@hyperledger/fabric-gateway";
 import { z } from "zod";
 import { AuditError, queries, statuses, type AuditPeer, type Query } from "./contract.ts";
 import { credentialsFor, type Profile } from "./profile.ts";
+import { verifyWrite } from "./transaction.ts";
 
 // 只有链码显式的业务错误可以变成 4xx。网络异常（包括 gRPC NOT_FOUND）不是缺件。
 export function translateGatewayError(error: unknown): AuditError {
@@ -40,6 +41,7 @@ export function connectOrgA(config: Profile) {
     });
     const network = gateway.getNetwork(profile.channel);
     const business = network.getContract(profile.chaincode);
+    const transactions = new Map<string, Uint8Array>();
     const check = network.getContract("cpnetcheck");
     let verified: Promise<void> | undefined;
     async function read(contract: typeof business, method: string, args: string[]) {
@@ -71,6 +73,16 @@ export function connectOrgA(config: Profile) {
     const peer: AuditPeer & { checkIdentity: () => Promise<void> } = {
       peerAlias: profile.peerHostAlias,
       checkIdentity,
+      async inspect(expected) {
+        await checkIdentity();
+        const raw = transactions.get(expected.txId) ?? await network.getContract("qscc").evaluate("GetTransactionByID", {
+          arguments: [profile.channel, expected.txId], endorsingOrganizations: [profile.mspId],
+        });
+        const result = verifyWrite(raw, profile.channel, profile.chaincode, expected);
+        if (transactions.size >= 512) transactions.delete(transactions.keys().next().value!);
+        transactions.set(expected.txId, raw);
+        return result;
+      },
       async evaluate(method: Query, input) {
         if (!queries.includes(method)) throw new AuditError("FORBIDDEN");
         await checkIdentity();

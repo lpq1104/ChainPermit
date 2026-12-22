@@ -1,3 +1,4 @@
+import { readContext, writeContext } from '../api/session'
 // 主管会话本地记录：区分“未确认的启动尝试”与“最近确认的 Run”，
 // 并保存最近创建/查询的 Task 与 Plan，刷新后按原业务 ID 恢复查询。
 // 结果待查 / 响应丢失时按未确认尝试的原 ID 恢复；被拒绝（400）的尝试不覆盖已确认记录。
@@ -84,7 +85,7 @@ const EMPTY_SESSION = (): StoredSession => ({
 
 function load(): StoredSession {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = readContext(STORAGE_KEY)
     if (!raw) return EMPTY_SESSION()
     const parsed = JSON.parse(raw) as Partial<StoredSession> & Partial<SavedIds> & { attemptOperationId?: unknown }
     // 兼容旧格式 {runId, taskId}：视为已确认记录，不影响新建 Run。
@@ -119,8 +120,10 @@ function load(): StoredSession {
 
 export const session = reactive<StoredSession>(load())
 
+export function restoreAccountContext() { Object.assign(session, load()) }
+
 function persist() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+  writeContext(STORAGE_KEY, JSON.stringify({
     attempt: session.attempt,
     confirmed: session.confirmed,
     taskId: session.taskId,
@@ -231,7 +234,7 @@ export function clearPendingWrite() {
 }
 
 export function clearSession() {
-  localStorage.removeItem(STORAGE_KEY)
+  writeContext(STORAGE_KEY, null)
   session.attempt = null
   session.confirmed = null
   session.taskId = null

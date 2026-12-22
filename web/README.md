@@ -1,5 +1,7 @@
 # 链证 ChainPermit 前端操作台（web/）
 
+答辩版使用同源登录网关，运行方法见 [v2 基线、接口与运行](../docs/defense-v2.md)。下面的 v1 联调记录及真实 HTTP 替身脚本在冻结版本复查。当前前端用 `npm.cmd run build -- --mode v2` 构建。
+
 **最新收尾结果：真实 AI＋三角色页面闭环已通过。** `closeout_20261220_03` 通过主管Task/Grant→真实AI方案→人工审批→显式发证→agent消费→供应商确认→OrgA五类历史；最后续验24项通过，预算190000分、供应商确认及本地接单各1条，刷新无新增POST。保留此前脚本失败并沿原Run/订单续验，未重复调用模型。formal=false，不计正式样本。[完整记录](../docs/closeout-20261220.md)。下方“未完成”为此前阶段结论。
 
 2026-12-20 组长真实联调补充：Edge headless + CDP 已接四个真实后端，real模式与health通过，页面创建Task/Grant已在真链生效。AI阶段因截断、网关结束标记及最终20秒请求超时失败，尚未完成审批、发证、消费、供应商确认、OrgA审计的整条页面闭环。失败轮、截图和请求路径证据见 `artifacts/ai-ui-closeout/`，不计正式样本。当前结论及后续前提见[收尾核验](../docs/closeout-20261220.md)；下文“尚未联调”为此前交付记录。
@@ -23,15 +25,10 @@ npm.cmd run preview  # 预览构建产物
 
 | 变量 | 说明 |
 |---|---|
-| `VITE_USE_MOCK` | `true`（默认）使用前端 mock，不调用任何后端；`false` 直连真实服务 |
-| `VITE_PROCUREMENT_BASE_URL` | 采购服务（1号），默认 `http://localhost:3101` |
-| `VITE_SUPPLIER_BASE_URL` | 供应商服务（5号），默认 `http://localhost:3102` |
-| `VITE_AUDIT_BASE_URL` | 审计服务（7号），默认 `http://localhost:3103` |
-| `VITE_AGENT_BASE_URL` | AI 服务（6号），默认 `http://localhost:3104` |
-| `VITE_SUPERVISOR_TOKEN` 等 | 浏览器会话令牌占位，实际值来自本地配置 |
+| `VITE_USE_MOCK` | 默认通过同源网关使用真实服务。设为 `true` 可运行离线前端样例。 |
 | `VITE_AGENT_IDENTITY` | Grant 的 `agentIdentity`，必须使用 1 号提供的 agent `canonicalIdentity` 本地配置；不从 alias 推导。mock 未填写时默认 `mock:orgp-agent-01`，real 未填写时页面拒绝创建 Grant |
 
-`.env.example` 只含占位值。**agent / 模型凭据只留在后端（6号服务），前端不配置、不展示密钥**。跨机器部署时 BASE_URL 不要写死 `localhost`（契约 A1）。
+`.env.example` 只含占位值。Vite 开发代理转发 `/auth/` 与 `/gateway/`，正式部署时由同源反向代理转发这两个前缀。
 
 ## mock 模式行为
 
@@ -59,7 +56,7 @@ npm.cmd run preview  # 预览构建产物
 
 ## 复验步骤（mock）
 
-1. `npm.cmd run dev` 后打开 `http://localhost:5173/supervisor`，确认顶栏“mock 模式”和六个卡片：`1. 创建 / 查询 Task`、`2. 创建 / 查询 Grant`、`3. 启动 / 恢复 Run`、`4. 查看 Plan（方案）`、`5. 人工审批与显式发证`、`6. 查询执行与订单`。
+1. 设置 `VITE_USE_MOCK=true` 后运行 `npm.cmd run dev`，打开 `http://localhost:5173/supervisor`，确认顶栏“mock 模式”和六个卡片：`1. 创建 / 查询 Task`、`2. 创建 / 查询 Grant`、`3. 启动 / 恢复 Run`、`4. 查看 Plan（方案）`、`5. 人工审批与显式发证`、`6. 查询执行与订单`。
 2. 保持默认值（`demo01_task` / `demo01_grant` / `keyboard` / 10 件 / 200000 分 / 3 天 / 24 个月），点“创建 Task”：显示任务信息（含 `2000.00 元（200000 分）`），Grant 表单沿用 `demo01_task` / `demo01_grant` / 预算，`agentIdentity` 显示本地配置（mock 默认 `mock:orgp-agent-01`），Run 表单的 `taskId` 自动带入 `demo01_task`。
 3. 点“创建 Grant”：显示 Grant 信息（`Active`、`2000.00 元（200000 分）`、`allowedSuppliers=supplier_01`、`policyVersion=v1`），交易栏明确显示“mock 本地结果（无链上交易，不代表 VALID）”。
 4. 把 `taskId` 改成 `demo_unknown_task` 点“按 taskId 查询已有任务”：显示 `NOT_FOUND（HTTP 404）` 与“未查到该 Task”；改成 `bad id!` 再查：显示 `INVALID_ARGUMENT`。改回 `demo01_task` 可再次查询到任务。

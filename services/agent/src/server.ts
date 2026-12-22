@@ -127,6 +127,14 @@ export function createAgent(config: Configuration, options: { fetch?: Fetch; mod
       return;
     }
 
+    const lookup = /^\/api\/v1\/tasks\/([^/]+)\/run$/.exec(path ?? '');
+    if (req.method === 'GET' && lookup) {
+      const parsed = id.safeParse(lookup[1]);
+      if (!parsed.success) throw new Fault('INVALID_ARGUMENT');
+      send(res, 200, { ok: true, data: { run: store.latestForTask(parsed.data, session.alias) } }, config.mode);
+      return;
+    }
+
     const matched = /^\/api\/v1\/runs\/([^/]+)(\/traces)?$/.exec(path ?? '');
     if (req.method === 'GET' && matched) {
       let decoded: string;

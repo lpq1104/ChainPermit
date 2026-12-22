@@ -1,27 +1,8 @@
 // 公共 HTTP 封套解析（契约 A3）：AI 服务与采购服务共用。
 // 202 / COMMIT_TIMEOUT 映射为 pending，不得当作成功；错误信息不包含令牌或堆栈。
 
-import { SESSION_TOKENS } from './config'
+import { flushContext, sessionFetch } from './session'
 import { ApiError, type ApiFailure, type ApiSuccess } from './types'
-
-function authHeaders(token: string, extra: Record<string, string> = {}): Record<string, string> {
-  return {
-    ...extra,
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  }
-}
-
-export function supervisorHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  return authHeaders(SESSION_TOKENS.supervisor, extra)
-}
-
-export function supplierHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  return authHeaders(SESSION_TOKENS.supplier, extra)
-}
-
-export function auditorHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  return authHeaders(SESSION_TOKENS.auditor, extra)
-}
 
 export async function parseEnvelope<T>(res: Response, service: string): Promise<ApiSuccess<T>> {
   const body = (await res.json().catch(() => null)) as ApiSuccess<T> | ApiFailure | null
@@ -45,7 +26,8 @@ export async function parseEnvelope<T>(res: Response, service: string): Promise<
 export async function requestJson<T>(base: string, path: string, init: RequestInit, service: string): Promise<ApiSuccess<T>> {
   let res: Response
   try {
-    res = await fetch(`${base}${path}`, init)
+    if (init.method === 'POST') await flushContext()
+    res = await sessionFetch(`${base}${path}`, init)
   } catch {
     throw new ApiError({
       code: 'NETWORK_ERROR',

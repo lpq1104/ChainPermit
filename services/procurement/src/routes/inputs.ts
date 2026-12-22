@@ -34,6 +34,11 @@ export function registerInputRoutes(
       };
     },
   );
+  app.get(
+    "/api/v1/tasks",
+    { config: { roles: ["supervisor"] } },
+    async (request) => ({ ok: true, data: inputs.recentTasks(request.principal!) }),
+  );
   app.get<{ Params: { taskId: string } }>(
     "/api/v1/tasks/:taskId",
     { config: { roles: ["supervisor", "agent"] } },

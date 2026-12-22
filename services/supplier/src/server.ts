@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage } from 'node:http';
 import { z } from 'zod';
-import { id, quotes, codes, Fault, type OrgS } from './contracts.js';
+import { id, quotes, codes, Fault, orderSchema, type OrgS } from './contracts.js';
 import { decodeUpload, SupplierService } from './service.js';
 import type { Receipts } from './receipts.js';
 
@@ -118,6 +118,29 @@ export function supplier(receipts: Receipts, env: NodeJS.ProcessEnv, peer?: OrgS
           return fail('INVALID_ARGUMENT');
         const quote = quotes.find((item) => item.quoteId === match[1] && item.quoteVersion === version);
         return quote ? ok(quote) : fail('NOT_FOUND');
+      }
+      if (req.method === 'GET' && path === '/api/v1/orders') {
+        if (role !== 'supplier') return fail('FORBIDDEN');
+        if (!peer) return fail('DEPENDENCY_UNAVAILABLE');
+        if (q.size) return fail('INVALID_ARGUMENT');
+        const items = [];
+        const seen = new Set<string>();
+        let bookmark = '';
+        do {
+          const page = z.object({items:z.array(orderSchema).max(50), bookmark:z.string()}).parse(
+            await peer.evaluate('ListRecords', {type:'Order', limit:50, ...(bookmark && {bookmark})}));
+          bookmark = page.bookmark;
+          if (seen.has(bookmark)) return fail('DEPENDENCY_UNAVAILABLE');
+          seen.add(bookmark);
+          for (let i=0; i<page.items.length; i+=6) {
+            const batch = page.items.slice(i,i+6).filter(o => o.supplierId === 'supplier_01');
+            items.push(...await Promise.all(batch.map(async o => ({
+              orderId:o.orderId, amount:o.amount, status:o.status, productId:o.planSnapshot.productId,
+              quantity:o.planSnapshot.quantity, createdAt:await peer.transactionTime?.(o.createTxId).catch(() => null) ?? null,
+            }))));
+          }
+        } while (bookmark);
+        return ok({items, source:{org:'OrgS', peerAlias:peer.peerAlias, checkedAt:new Date().toISOString()}});
       }
       const route =
         /^\/api\/v1\/(orders|operations|evidence)\/([^/]+)(?:\/(confirm|evidence|content))?$/.exec(path);

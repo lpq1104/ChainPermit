@@ -6,7 +6,7 @@ import { confirmedTrace } from "../src/confirmed.ts";
 import { connectOrgA } from "../src/orga.ts";
 import { credentialsFor, readProfile } from "../src/profile.ts";
 import { AuditReader } from "../src/reader.ts";
-import { type ExpectedWrite, verifyWrite } from "./transaction.ts";
+import { type ExpectedWrite, verifyWrite } from "../src/transaction.ts";
 
 // 仅验收时使用 OrgA 的 QSCC 读权限，不给 A6 增加系统链码或写入入口。
 async function writes(reader: AuditReader, orderId: string) {

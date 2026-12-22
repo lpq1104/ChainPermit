@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { common, msp, peer } from "@hyperledger/fabric-protos";
-import { verifyWrite } from "./transaction.ts";
+import { verifyWrite } from "../src/transaction.ts";
 
 const expected = { txId: "1".repeat(64), method: "IssuePermit", fields: { approvalId: "a_1" } };
 

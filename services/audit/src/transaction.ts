@@ -42,5 +42,6 @@ export function verifyWrite(bytes: Uint8Array, channel: string, chaincode: strin
   assert.equal(decode.decode(args[0]), expected.method);
   const input = JSON.parse(decode.decode(args[1]));
   for (const [key, value] of Object.entries(expected.fields)) assert.equal(input[key], value, key);
-  return { txId: h.getTxId(), method: expected.method, validation: "VALID", endorsers: orgs.sort() };
+  return { txId: h.getTxId(), method: expected.method, validation: "VALID", endorsers: orgs.sort(),
+    proposedAt: h.getTimestamp()?.toDate().toISOString() ?? null };
 }

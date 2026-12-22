@@ -102,6 +102,7 @@ export const queries = [
 export type Query = typeof queries[number];
 
 export interface AuditPeer {
+  inspect?(expected: import("./transaction.ts").ExpectedWrite): Promise<ReturnType<typeof import("./transaction.ts").verifyWrite>>;
   readonly peerAlias: string;
   evaluate(method: Query, input: Record<string, string | number>): Promise<unknown>;
   close(): void;

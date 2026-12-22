@@ -37,6 +37,23 @@ export class InputRepository {
       createdAt: String(row.created_at),
     };
   }
+  recentTasks(principal: Principal) {
+    requireRole(principal, ["supervisor"]);
+    const rows = this.db.prepare(`
+      SELECT t.input_json, t.created_at, (
+        SELECT p.plan_id FROM plans p WHERE p.task_id = t.task_id
+        ORDER BY p.created_at DESC, p.plan_id DESC LIMIT 1
+      ) AS plan_id
+      FROM tasks t WHERE t.owner_identity = ?
+      ORDER BY t.created_at DESC, t.task_id DESC LIMIT 8
+    `).all(principal.canonicalIdentity);
+    return rows.map((row) => ({
+      ...(JSON.parse(String(row.input_json)) as TaskInput),
+      schemaVersion: 1,
+      createdAt: String(row.created_at),
+      planId: row.plan_id,
+    }));
+  }
   getTaskByGrant(grantId: string, principal: Principal): Task {
     const row = this.db
       .prepare("SELECT task_id FROM tasks WHERE grant_id=?")

@@ -115,6 +115,7 @@ export type Outcome =
   | { status: 'INVALID'; validationCode: string }
   | { status: 'UNKNOWN' };
 export interface OrgS {
+  transactionTime?(txId: string): Promise<string | null>;
   readonly identity: string;
   readonly peerAlias: string;
   evaluate(method: Lookup, args: object): Promise<unknown>;

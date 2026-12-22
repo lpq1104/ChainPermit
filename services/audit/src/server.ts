@@ -104,6 +104,9 @@ export function createAuditServer(env: NodeJS.ProcessEnv) {
         if (!up) return fail("DEPENDENCY_UNAVAILABLE", data);
         return reply(200, { ok: true, data });
       }
+      if (req.method === "GET" && path === "/api/v1/audit/orders") {
+        return reply(200, { ok:true, data:await (await session.reader()).orders() });
+      }
       if (verify) {
         const { orderId, evidenceId, content } = await readUpload(req);
         const data = await (await session.reader()).verify(orderId, evidenceId, content);
@@ -113,7 +116,7 @@ export function createAuditServer(env: NodeJS.ProcessEnv) {
       if (req.method !== "GET" || !route) throw new RequestError("NOT_FOUND");
       const orderId = businessId(route[1]);
       const reader = await session.reader();
-      const data = route[2] ? await reader.list(orderId) : await reader.audit(orderId);
+      const data = route[2] ? await reader.list(orderId) : await reader.inspectOrder(orderId);
       reply(200, { ok: true, data });
     } catch (error) {
       req.resume();
