@@ -32,4 +32,11 @@ const realAgentApi: AgentApi = {
   },
 }
 
+export async function latestRun(taskId: string) {
+  if (USE_MOCK) return null
+  const result = await requestJson<{ run: Run | null }>(BASE_URLS.agent,
+    `/api/v1/tasks/${encodeURIComponent(taskId)}/run`, { method: 'GET' }, '比价服务')
+  return result.data.run
+}
+
 export const agentApi: AgentApi = USE_MOCK ? mockAgentApi : realAgentApi

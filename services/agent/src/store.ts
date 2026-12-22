@@ -90,6 +90,12 @@ export class RunStore {
 
   get(runId: string) { return readWork(this.db.prepare('SELECT payload FROM runs WHERE run_id = ?').get(runId)); }
 
+  latestForTask(taskId: string, owner: string) {
+    const row = this.db.prepare(`SELECT payload FROM runs
+      WHERE task_id = ? AND json_extract(payload, '$.owner') = ? ORDER BY rowid DESC LIMIT 1`).get(taskId, owner);
+    return readWork(row)?.run ?? null;
+  }
+
   owned(runId: string, owner: string) {
     const work = this.get(runId);
     if (!work || work.owner !== owner) throw new Fault('NOT_FOUND');

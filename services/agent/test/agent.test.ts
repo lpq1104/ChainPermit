@@ -248,6 +248,9 @@ test('HTTP auth, input, health and ownership follow the common envelope', async 
   assert.equal((await agent.call('/api/v1/runs', { body: start, token: colleague })).status, 404);
   assert.equal((await agent.post()).status, 200);
   assert.equal((await agent.call('/api/v1/runs/test_run/traces', { token: colleague })).status, 404);
+  const lookup = `/api/v1/tasks/${task.taskId}/run`;
+  assert.equal(record(record((await agent.call(lookup)).body.data).run).runId, 'test_run');
+  assert.equal(record((await agent.call(lookup, { token: colleague })).body.data).run, null);
   sources.procurementUnavailable = true;
   const missing = await agent.post('fresh_run', secondTask.taskId);
   assert.equal(missing.status, 503);
@@ -272,6 +275,9 @@ test('concurrent starts share one run and one immutable plan', async (t) => {
   assert.equal(sources.submittedPlans[0]?.planHash, fixture.expected.planHash);
   assert.deepEqual(sources.modelRequests, [{ tools: ['SubmitPlan'], containedDescription: false }]);
   const trace = JSON.stringify(await agent.traces());
+  const list = JSON.parse(trace).find((entry: { output: { quotes?: unknown } }) => entry.output.quotes);
+  assert.ok(list.output.quotes.length > 1);
+  assert.ok(list.output.quotes.every((q: { amount: number }) => q.amount > 0));
   for (const secret of [supervisor, procurementAgent, supplierAgent, modelKey, descriptionMarker]) assert.ok(!trace.includes(secret));
 });
 

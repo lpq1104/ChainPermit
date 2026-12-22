@@ -30,7 +30,8 @@ onMounted(async () => {
     account.value = await loadAccount()
     if (account.value) {
       restoreAccountContext()
-      await router.replace(rolePath.value)
+      await router.isReady()
+      if (router.currentRoute.value.path !== rolePath.value) await router.replace(rolePath.value)
     }
     ready.value = true
   } catch {

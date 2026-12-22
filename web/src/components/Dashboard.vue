@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowRight, ClipboardCheck, FileSignature, CircleAlert, FileText, Plus, RefreshCw, Search, Inbox } from 'lucide-vue-next'
 import { procurementApi } from '../api/procurement'
-import { agentApi } from '../api/client'
+import { latestRun } from '../api/client'
 import { supplierApi } from '../api/supplier'
 import { auditApi } from '../api/audit'
 import { readContext, writeContext, type Account } from '../api/session'
@@ -66,9 +66,17 @@ async function checkTask(task: Recent): Promise<Row> {
     time: task.createdAt, status: '已申请', step: 'request' }
   try {
     if (!task.planId) {
-      const saved = session.confirmed
-      if (saved?.taskId === task.taskId) {
-        const run = (await agentApi.getRun(saved.runId)).data
+      row.step = 'grant'
+      try {
+        const grant = (await procurementApi.getGrant(task.grantId)).data
+        if (grant.status === 'Revoked') return { ...row, status: '授权已撤销' }
+        row.status = '待比价'
+      } catch (err) {
+        if (err instanceof ApiError && err.httpStatus === 404) return row
+        throw err
+      }
+      const run = await latestRun(task.taskId)
+      if (run) {
         row.status = { Running:'比价中', Failed:'执行异常', NoSolution:'无合适报价', WaitingApproval:'待审批', Completed:'已完成' }[run.status]
         row.step = 'compare'
       }
@@ -77,12 +85,20 @@ async function checkTask(task: Recent): Promise<Row> {
     const plan = (await procurementApi.getPlan(task.planId)).data
     row.step = 'review'
     row.approval = plan.approvalId
+    if (!plan.permitId && (await procurementApi.getGrant(task.grantId)).data.status === 'Revoked') {
+      return { ...row, status: '授权已撤销' }
+    }
     if (plan.operationId) row.status = '正在核实'
     else if (plan.status === 'PendingApproval') row.status = '待审批'
     else if (!plan.permitId) row.status = '待签发'
     else {
       const permit = (await procurementApi.getPermit(plan.permitId)).data
       row.status = { Active:'已签发', Revoked:'凭证已撤销', Consumed:'已下单' }[permit.status]
+      if (permit.status === 'Active') {
+        const grant = (await procurementApi.getGrant(task.grantId)).data
+        if (grant.status === 'Revoked') row.status = '授权已撤销'
+        else if ((await latestRun(task.taskId))?.status === 'Failed') row.status = '执行异常'
+      }
       if (permit.executionId) {
         row.execution = permit.executionId
         const { order } = (await procurementApi.getExecution(permit.executionId)).data
@@ -166,7 +182,7 @@ onMounted(() => refresh())
       <button class="btn" @click="detail(session.attempt ? 'compare' : 'review')">查询进度</button>
     </div>
     <template v-if="supervisor && view === 'home'">
-      <div class="section-title"><h2>待处理事项</h2><small>最近 8 笔申请 · 异常仅核对最近保存的比价</small></div>
+      <div class="section-title"><h2>待处理事项</h2><small>最近 8 笔申请</small></div>
       <div class="metrics">
         <button v-for="card in cards" :key="card.label" :class="[card.color, { active: filter === card.label }]"
           :aria-pressed="filter === card.label" @click="filter = filter === card.label ? '' : card.label">
@@ -196,7 +212,7 @@ onMounted(() => refresh())
       <template v-else>
         <div class="record columns"><span>采购内容</span><span>{{ supervisor ? '预算上限' : '订单金额' }}</span><span>状态</span><span>{{ supervisor ? '申请时间' : '核验时间' }}</span><span>操作</span></div>
         <div v-for="row in visible" :key="row.id" class="record">
-          <div class="subject"><FileText /><div><strong>{{ row.name }}</strong><small :title="row.id">{{ row.id }}</small></div></div>
+          <div class="subject"><FileText /><div><strong>{{ row.name }}</strong><small v-if="row.task">{{ row.task.maxDeliveryDays }} 天内交付 · 保修至少 {{ row.task.minWarrantyMonths }} 个月</small><small v-else>{{ row.id }}</small></div></div>
           <span class="amount">{{ formatted.format(row.amount / 100) }}</span>
           <span class="state" :class="{ attention: ['待审批','待签发','待确认接单','正在核实'].includes(row.status), failure: ['核验失败','执行异常'].includes(row.status) }">{{ row.status }}</span>
           <time>{{ date(row.time) }}</time>
@@ -208,7 +224,6 @@ onMounted(() => refresh())
         <button class="btn-link" @click="detail('orders')">{{ supplier ? '订单确认与恢复' : '打开追溯与核验' }}</button>
       </div>
       <div v-if="supervisor && view !== 'home'" class="list-foot">按申请时间显示最近 8 笔
-        <button class="btn-link" @click="detail(view === 'orders' ? 'orders' : view === 'review' ? 'review' : 'request')">按编号查询</button>
       </div>
     </section>
   </div>

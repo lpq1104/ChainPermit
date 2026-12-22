@@ -92,7 +92,11 @@ test('invite, account context, session lifetime, and upstream permissions', asyn
   assert.equal((await request('/gateway/audit/api/v1/audit/orders/k', 'POST', {}, auditor)).status, 403);
   assert.equal((await request('/gateway/supplier/api/v1/orders/k/confirm', 'POST', {}, supplier, { Origin: 'http://localhost:9000' })).status, 403);
   assert.equal((await request('/gateway/procurement/api/v1/tasks', 'POST', { organization: 'OrgA' }, supervisor)).status, 403);
+  assert.equal((await request('/gateway/agent/api/v1/tasks/k/run', 'GET', undefined, supplier)).status, 403);
+  assert.equal((await request('/gateway/agent/api/v1/tasks/k/run', 'GET', undefined, auditor)).status, 403);
   assert.equal(calls.length, 0);
+  assert.equal((await request('/gateway/agent/api/v1/tasks/k/run', 'GET', undefined, supervisor)).status, 200);
+  assert.equal(calls.at(-1).authorization, `Bearer ${credentials.agent}`);
   assert.equal((await request('/gateway/supplier/api/v1/orders/other_order', 'GET', undefined, supplier)).status, 404);
   assert.equal(calls.at(-1).authorization, `Bearer ${credentials.supplier}`);
   assert.equal((await request('/gateway/audit/api/v1/audit/orders/k', 'GET', undefined, auditor)).status, 200);

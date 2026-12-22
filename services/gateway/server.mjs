@@ -10,7 +10,7 @@ export const services = {
     GET: `(?:orders|operations)/${id}`, POST: `orders/${id}/confirm` },
   audit: { role: 'auditor', port: 3103,
     GET: `audit/orders/${id}(?:/evidence)?`, POST: 'audit/verify-evidence' },
-  agent: { role: 'supervisor', port: 3104, GET: `runs/${id}(?:/traces)?`, POST: 'runs' },
+  agent: { role: 'supervisor', port: 3104, GET: `(?:runs/${id}(?:/traces)?|tasks/${id}/run)`, POST: 'runs' },
 };
 
 class Fault extends Error {

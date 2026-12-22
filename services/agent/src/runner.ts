@@ -131,7 +131,7 @@ export class Runner {
     const listed = checkMode(work, await this.gateways.listQuotes(task.productId, task.quantity));
     const { items } = upstreamData(quotesSchema, data(listed));
     const quoteRefs = quoteReferences(items);
-    trace(work, traces, 'GetQuote', listedAt, { productId: task.productId, quantity: task.quantity }, { quoteRefs });
+    trace(work, traces, 'GetQuote', listedAt, { productId: task.productId, quantity: task.quantity }, { quoteRefs, quotes: items.map(quoteFacts) });
     if (!items.length) return noSolution(work, '当前没有该商品和数量的报价', ['quantity']);
     const { selected, unmet } = selectQuote(task, items);
     if (!selected) return noSolution(work, '所有报价均未满足全部采购约束', unmet);
