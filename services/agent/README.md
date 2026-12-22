@@ -1,6 +1,6 @@
 # 6 号 xhy · AI 采购智能体
 
-**12 月 20 日，组长用同济网关和真实 Fabric 跑通了三角色页面流程。** 主管审批并发证后，智能体完成消费，供应商确认订单，OrgA 查到五类历史记录。[本轮预跑](../../docs/closeout-20261220.md)标记为 `formal=false`，不计入正式实验。
+**[正式实验](../../docs/report/6号_xhy.md#正式实验结果)的四组 AI 用例通过 33/33 轮。** 独立健康检查 `CP-HEALTH-001` 的 3 轮断言失败，项目整体为 [173/176 轮通过](../../artifacts/README.md)。
 
 本服务实现 [接口契约 A7](../../docs/api-contract.md#http) 的 Run 和 Trace API。它按 Task 的结构化约束比较报价，把指定报价和可核对的事实交给真实模型解释，再提交带版本和摘要的方案。主管批准并发证后，服务读取已有 Permit，沿用已持久化的请求编号消费和恢复。
 
@@ -18,7 +18,7 @@ npm.cmd start
 
 - `SERVICE_MODE=mock` 使用 mock 响应封套，覆盖询价、方案提交和等待审批。`MODEL_MODE=real` 调用 DeepSeek，`MODEL_MODE=mock` 使用固定解释，后者用于本地开发。
 - `SERVICE_MODE=real` 要求真实采购和供应商服务及 `MODEL_MODE=real`。搭配 `MODEL_MODE=mock` 时智能体会在启动时拒绝配置。SQLite 文件绑定运行模式，切换模式时使用独立的文件，例如 `DATABASE_PATH=./data/agent-real.sqlite`。真实模式的健康检查要求采购服务的 `fabric` 和供应商服务的 `orgS` 均为 `UP`。`PROCUREMENT_BASE_URL` 和 `SUPPLIER_BASE_URL` 可改为联调地址。
-- 默认模型 `deepseek-flash`，非思考模式，`temperature=0`，最多 384 个生成 tokens。正式实验由 6/9 号在 D8 后统一固定模型和采样参数。[DeepSeek 工具调用说明](https://api-docs.deepseek.com/zh-cn/guides/tool_calls/)
+- 默认模型 `deepseek-flash`，非思考模式，`temperature=0`，最多 384 个生成 tokens。`formal-01` 使用下方同济网关参数。[DeepSeek 工具调用说明](https://api-docs.deepseek.com/zh-cn/guides/tool_calls/)
 
 默认地址 `http://127.0.0.1:3104`，开放 `GET /health`。前端用主管会话调用 `POST /api/v1/runs`、`GET /api/v1/runs/:runId` 和 `GET /api/v1/runs/:runId/traces`。跨机器部署设置 `HOST` 和前端的地址；`CORS_ALLOWED_ORIGINS` 接受逗号分隔的 origin。
 
@@ -44,7 +44,7 @@ npm run check:real
 | 供应商会话 | 采购的 `SUPPLIER_AGENT_TOKEN` 与供应商的 `AGENT_TOKEN` 一致。`SUPPLIER_BASE_URL` 指向本机供应商，例如 `http://127.0.0.1:3102`。 |
 | 服务健康 | 两端均报告 `mode=real`，采购 `fabric`、供应商 `orgS` 均为 `UP`。预检不验证业务令牌的实际权限。 |
 
-如需复现 12 月 20 日的同济网关预跑，在 `services/agent/.env` 使用下列参数。获准调用后，将该网关签发的密钥填入本机 `DEEPSEEK_API_KEY`。切换地址时同时更换对应密钥，检查终端是否继承了旧环境变量。密钥只留在后端。正式实验前另行确认模型版本、参数和额度。
+[正式批次](../../artifacts/formal-01/batch-manifest.json)和 12 月 20 日的预跑采用了下列参数。配置文件为 `services/agent/.env`，模型名字段为 `MODEL_ID`，旧任务单中的 `MODEL_NAME` 不生效。获准调用后，将该网关签发的密钥填入本机 `DEEPSEEK_API_KEY`。切换地址时同时更换对应密钥，检查终端是否继承了旧环境变量。密钥只留在后端。无需为查阅既有结果重新发起任务。
 
 ```dotenv
 DEEPSEEK_BASE_URL=https://agi.tongji.edu.cn/v1
@@ -65,6 +65,15 @@ curl http://127.0.0.1:3104/health
 此入口会重做预检，固定服务和模型均为 `real`，仅监听 `127.0.0.1:3104`。会话只在内存中组装，使用本机两服务的 `PORT`（默认 3101、3102），覆盖智能体原来的模式、服务地址、会话与数据库配置。启动时会恢复 `data/agent-real.sqlite` 中未结束的 Run，可能继续调用模型或消费已批准的凭证。仅检查环境时请用 `check:real`。
 
 3104 的健康检查会查询模型列表。确认 HTTP 200、`data.mode=real` 且五项依赖均为 `UP` 后再用新编号跑验收。健康通过不证明已生成方案或订单。CP-AI-001 还须由主管审批并发证，再查原 Execution 和 Order。跨机部署使用上面的手动配置和 `npm start`。
+
+### 查阅已完成的运行
+
+[12 月 20 日页面预跑](../../docs/closeout-20261220.md)的 `runId` 为 `closeout_20261220_03_run`。在保留原运行库的环境中，主管可用原会话只读查询以下路径。
+
+- `GET /api/v1/runs/closeout_20261220_03_run` 查看 `Completed` 状态和执行编号。
+- `GET /api/v1/runs/closeout_20261220_03_run/traces` 查看 `SubmitPlan` 的模型名、耗时与 token 用量。预跑配置见组长复验记录，正式参数见批次清单。
+
+新环境不会自动恢复这笔运行。可直接查看[续验记录](../../artifacts/ai-ui-closeout/closeout_20261220_03-resume-1797780609182/result.json)，无需模型密钥。该轮为 `formal=false`，不计入上方 33 轮。
 
 ### 与 8 号前端联调
 
