@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { readContext, writeContext } from '../api/session'
 import { computed, onMounted, ref } from 'vue'
 import { BASE_URLS, USE_MOCK } from '../api/config'
 import { fetchHealth, type HealthResult } from '../api/health'
@@ -89,7 +90,7 @@ interface SupplierSession {
 
 function readSession(): SupplierSession {
   try {
-    const raw = localStorage.getItem(SESSION_KEY)
+    const raw = readContext(SESSION_KEY)
     return raw ? (JSON.parse(raw) as SupplierSession) : {}
   } catch {
     return {}
@@ -99,7 +100,7 @@ function readSession(): SupplierSession {
 function saveSession() {
   const session: SupplierSession = { orderId: orderId.value.trim() || loadedOrderId.value }
   if (pendingConfirm.value) session.pendingConfirm = pendingConfirm.value
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+  writeContext(SESSION_KEY, JSON.stringify(session))
 }
 
 async function loadOrder(id: string): Promise<{ ok: boolean; order: Order | null }> {

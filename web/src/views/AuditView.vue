@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { readContext, writeContext } from '../api/session'
 import { computed, onMounted, ref } from 'vue'
 import { auditApi } from '../api/audit'
 import { MAX_EVIDENCE_BYTES, decodeStrictBase64 } from '../api/base64'
@@ -88,12 +89,12 @@ function shortHash(value?: string) {
 }
 
 function saveOrderId(id: string) {
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ orderId: id }))
+  writeContext(SESSION_KEY, JSON.stringify({ orderId: id }))
 }
 
 function savedOrderId(): string {
   try {
-    const raw = localStorage.getItem(SESSION_KEY)
+    const raw = readContext(SESSION_KEY)
     const parsed = raw ? (JSON.parse(raw) as { orderId?: string }) : null
     return parsed?.orderId ?? ''
   } catch {
