@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { productName } from '../api/products'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowRight, ClipboardCheck, FileSignature, CircleAlert, FileText, Plus, RefreshCw, Search, Inbox } from 'lucide-vue-next'
@@ -49,7 +50,7 @@ function date(value: string) {
   return new Date(value).toLocaleString('zh-CN', { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false })
 }
 function product(id: string, quantity: number) {
-  return (id === 'keyboard' ? '键盘' : id) + ' × ' + quantity
+  return productName(id) + ' × ' + quantity
 }
 function explain(err: unknown) {
   if (err instanceof ApiError && err.httpStatus === 403) return '当前账号无权查看这条记录'

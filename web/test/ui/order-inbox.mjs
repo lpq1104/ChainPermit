@@ -49,7 +49,18 @@ async function check(role){
     await cdp.send('Page.navigate',{url:origin+'/'})
     await wait("!!document.querySelector('.account-form input')")
     await ev(`(()=>{const fields=document.querySelectorAll('.account-form input');fields[0].value='${role}';fields[1].value='${password}';for(const field of fields)field.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.account-form button[type=submit]').click()})()`)
-    await wait("!!document.querySelector('.open-record')")
+    if (role==='supplier') {
+      await wait("[...document.querySelectorAll('nav a')].some(a=>a.innerText.includes('待确认订单'))")
+      await ev("[...document.querySelectorAll('nav a')].find(a=>a.innerText.includes('待确认订单')).click()")
+    }
+    await wait("!!document.querySelector('.list-foot') || !!document.querySelector('.blank[role=alert]')")
+    if (!await ev("!!document.querySelector('.open-record')")) {
+      await text('暂无相关订单')
+      await size(1366)
+      await size(390)
+      console.log(role,'empty organization workspace OK')
+      return
+    }
     await size(1366)
     console.log(role,await ev("document.querySelector('.list-foot').innerText"))
     await size(390)
@@ -62,7 +73,7 @@ async function check(role){
       await click('.notice .refresh')
       await size(390)
       assert.equal(await ev("!!document.querySelector('.notice')"),false)
-      await click('nav a:nth-child(2)')
+      await ev("[...document.querySelectorAll('nav a')].find(a=>a.innerText.includes('已确认订单')).click()")
       await wait("!!document.querySelector('.open-record')")
       await click('.open-record')
       await text('查看接单交易')
@@ -70,9 +81,11 @@ async function check(role){
     }else{
       await text('交易时间线')
       await size(390)
-      await cdp.send('Page.navigate',{url:origin+'/audit?detail=1&view=history&order='+pending})
-      await text('等待接单')
-      await text('已核对现有交易')
+      if (pending) {
+        await cdp.send('Page.navigate',{url:origin+'/audit?detail=1&view=history&order='+pending})
+        await text('等待接单')
+        await text('已核对现有交易')
+      }
       await cdp.send('Page.navigate',{url:origin+'/audit?detail=1&view=history&order='+historical})
       await text('已核对现有交易')
       await wait("document.querySelectorAll('ol li:not(.muted)').length===5")

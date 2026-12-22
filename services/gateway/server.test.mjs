@@ -99,6 +99,11 @@ test('invite, account context, session lifetime, and upstream permissions', asyn
     assert.equal((await request(path, 'GET', undefined, path.includes('/supplier/') ? auditor : supplier)).status, 403);
   }
   assert.equal(calls.length, 0);
+  assert.equal((await request('/gateway/supplier/api/v1/catalog', 'POST', {}, supervisor)).status, 403);
+  assert.equal((await request('/gateway/supplier/api/v1/catalog', 'GET', undefined, auditor)).status, 403);
+  assert.equal((await request('/gateway/supplier/api/v1/products', 'GET', undefined, auditor)).status, 403);
+  assert.equal((await request('/gateway/supplier/api/v1/products', 'GET', undefined, supervisor)).status, 200);
+  assert.equal((await request('/gateway/supplier/api/v1/catalog', 'POST', {}, supplier)).status, 200);
   assert.equal((await request('/gateway/supplier/api/v1/orders', 'GET', undefined, supplier)).status, 200);
   assert.equal((await request('/gateway/audit/api/v1/audit/orders', 'GET', undefined, auditor)).status, 200);
   assert.equal((await request('/gateway/agent/api/v1/tasks/k/run', 'GET', undefined, supervisor)).status, 200);

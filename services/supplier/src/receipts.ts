@@ -39,6 +39,9 @@ export class Receipts {
     this.db.exec(`
       PRAGMA busy_timeout = 5000;
       PRAGMA foreign_keys = ON;
+      CREATE TABLE IF NOT EXISTS catalog_quotes (
+        quote_id TEXT PRIMARY KEY, payload TEXT NOT NULL
+      ) STRICT;
       CREATE TABLE IF NOT EXISTS operations (
         owner TEXT NOT NULL, operationId TEXT PRIMARY KEY, resourceType TEXT NOT NULL,
         resourceId TEXT NOT NULL, txId TEXT UNIQUE NOT NULL, status TEXT NOT NULL,
@@ -59,6 +62,15 @@ export class Receipts {
         accepted_at TEXT NOT NULL
       ) STRICT;
     `);
+  }
+
+  catalog(): Array<Record<string,unknown>> {
+    return this.db.prepare('SELECT payload FROM catalog_quotes ORDER BY rowid DESC').all()
+      .map(row => JSON.parse(String(row.payload)));
+  }
+
+  addQuote(quote: Record<string,unknown>) {
+    this.db.prepare('INSERT INTO catalog_quotes VALUES (?,?)').run(String(quote.quoteId), JSON.stringify(quote));
   }
 
   accept(event: Confirmation): 'pending' | 'accepted' | 'replayed' {

@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage } from 'node:http';
 import { z } from 'zod';
+import { randomUUID } from 'node:crypto';
 import { id, quotes, codes, Fault, orderSchema, type OrgS } from './contracts.js';
 import { decodeUpload, SupplierService } from './service.js';
 import type { Receipts } from './receipts.js';
@@ -24,6 +25,11 @@ async function body(req: IncomingMessage, max: number) {
   }
 }
 export function supplier(receipts: Receipts, env: NodeJS.ProcessEnv, peer?: OrgS) {
+  const managed = env.MANAGED_CATALOG === 'true';
+  const currentQuotes = () => managed ? z.array(z.object({
+    quoteId:id, quoteVersion:z.string(), supplierId:id, productId:id, quantity:z.number(),
+    unitPrice:z.number(), amount:z.number(), deliveryDays:z.number(), warrantyMonths:z.number(), description:z.string(),
+  })).parse(receipts.catalog()) : quotes;
   const mode = z.enum(['mock', 'real']).parse(env.SERVICE_MODE ?? 'mock');
   if (mode === 'mock' && peer) throw new Error('Mock mode cannot connect to a ledger');
   const service = peer && new SupplierService(receipts, peer);
@@ -93,10 +99,33 @@ export function supplier(receipts: Receipts, env: NodeJS.ProcessEnv, peer?: OrgS
         return up && (mode === 'mock' || ledger) ? ok(data) : fail('DEPENDENCY_UNAVAILABLE', data);
       }
       if (mode === 'real' && !peer) return fail('DEPENDENCY_UNAVAILABLE');
+      if (path === '/api/v1/catalog') {
+        if (role !== 'supplier') return fail('FORBIDDEN');
+        if (q.size) return fail('INVALID_ARGUMENT');
+        if (req.method === 'GET') return ok({items:currentQuotes()});
+        if (req.method !== 'POST' || !managed) return fail('FORBIDDEN');
+        const input = z.strictObject({
+          productName:z.string().trim().min(1).max(40), quantity:z.int().positive(),
+          unitPrice:z.int().positive(), deliveryDays:z.int().nonnegative(), warrantyMonths:z.int().nonnegative(),
+        }).safeParse(await body(req, 4096));
+        if (!input.success) return fail('INVALID_ARGUMENT');
+        const data = input.data;
+        const name = data.productName.normalize('NFKC');
+        const productId = 'p_' + Buffer.from(name).toString('base64url');
+        const amount = data.quantity * data.unitPrice;
+        if (!id.safeParse(productId).success || !Number.isSafeInteger(amount)) return fail('INVALID_ARGUMENT');
+        const quote = {quoteId:'quote_'+randomUUID().replaceAll('-',''), quoteVersion:'v1', supplierId:'supplier_01',
+          productId, quantity:data.quantity, unitPrice:data.unitPrice, amount, deliveryDays:data.deliveryDays,
+          warrantyMonths:data.warrantyMonths, description:name};
+        receipts.addQuote(quote);
+        return ok(quote);
+      }
       if (req.method === 'GET' && path === '/api/v1/products')
         return q.size
           ? fail('INVALID_ARGUMENT')
-          : ok({ items: [{ productId: 'keyboard', name: '键盘' }] });
+          : ok({ items: managed ? Array.from(new Map(currentQuotes().map(item =>
+              [item.productId,{productId:item.productId,name:item.description}])).values())
+            : [{ productId: 'keyboard', name: '键盘' }] });
       if (req.method === 'GET' && path === '/api/v1/quotes') {
         const productId = q.get('productId') ?? '';
         const raw = q.get('quantity') ?? '';
@@ -108,7 +137,7 @@ export function supplier(receipts: Receipts, env: NodeJS.ProcessEnv, peer?: OrgS
         )
           return fail('INVALID_ARGUMENT');
         return ok({
-          items: quotes.filter((item) => item.productId === productId && item.quantity === Number(raw)),
+          items: currentQuotes().filter((item) => item.productId === productId && item.quantity === Number(raw)),
         });
       }
       const match = /^\/api\/v1\/quotes\/([^/]+)$/.exec(path);
@@ -116,7 +145,7 @@ export function supplier(receipts: Receipts, env: NodeJS.ProcessEnv, peer?: OrgS
         const version = q.get('version') ?? '';
         if (q.size !== 1 || !id.safeParse(match[1]).success || !/^[A-Za-z0-9_-]{1,64}$/.test(version))
           return fail('INVALID_ARGUMENT');
-        const quote = quotes.find((item) => item.quoteId === match[1] && item.quoteVersion === version);
+        const quote = currentQuotes().find((item) => item.quoteId === match[1] && item.quoteVersion === version);
         return quote ? ok(quote) : fail('NOT_FOUND');
       }
       if (req.method === 'GET' && path === '/api/v1/orders') {

@@ -5,6 +5,7 @@ import { Boxes, LayoutDashboard, ClipboardList, ClipboardCheck, PackageCheck, Pa
 import type { Account } from '../api/session'
 import Dashboard from './Dashboard.vue'
 import OrderInbox from './OrderInbox.vue'
+import SupplierCatalog from './SupplierCatalog.vue'
 
 const props = defineProps<{ account: Account; busy: boolean; error: string }>()
 defineEmits<{ logout: [] }>()
@@ -19,6 +20,7 @@ const menus = {
     { id: 'orders', label: '订单跟踪', icon: PackageOpen },
   ],
   supplier: [
+    { id: 'catalog', label: '商品报价', icon: ClipboardList },
     { id: 'pending', label: '待确认订单', icon: PackageOpen },
     { id: 'confirmed', label: '已确认订单', icon: PackageCheck },
   ],
@@ -69,6 +71,7 @@ watch(() => route.fullPath, () => {
           <RouterLink class="back-link" :to="{ path, query: { view: current.id } }">← 返回{{ current.label }}</RouterLink>
           <RouterView :key="String(route.query.order || '')" />
         </template>
+        <SupplierCatalog v-else-if="route.path === path && role==='supplier' && current.id==='catalog'" />
         <OrderInbox v-else-if="route.path === path && role !== 'supervisor'" :supplier="role==='supplier'" :view="current.id" :title="current.label" />
         <Dashboard v-else-if="route.path === path" :role="role" :view="current.id" :title="current.label" />
       </main>

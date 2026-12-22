@@ -17,7 +17,7 @@ if (mode === 'real') {
 }
 mkdirSync('data', { recursive: true });
 const store = new Receipts(process.env.DATABASE_PATH || 'data/supplier.sqlite');
-const server = supplier(store, process.env, peer);
+const server = supplier(store, { ...process.env, MANAGED_CATALOG:'true' }, peer);
 let recovery: Promise<void> | undefined;
 server.listen(Number(process.env.PORT ?? 3102), process.env.HOST ?? '127.0.0.1', () => {
   console.log('5号 supplier', mode, server.address());

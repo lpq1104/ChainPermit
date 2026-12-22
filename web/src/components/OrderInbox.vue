@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { productName } from '../api/products'
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowRight, Package, RefreshCw, Search, Inbox, ShieldCheck } from 'lucide-vue-next'
@@ -19,7 +20,7 @@ const status = ref('')
 const page = ref(1)
 const size = 8
 const pending = props.supplier ? JSON.parse(readContext('chainpermit.supplier.session.v1') || '{}').pendingConfirm?.orderId : ''
-function product(o:Entry) { return (o.productId==='keyboard'?'键盘':o.productId)+' × '+o.quantity }
+function product(o:Entry) { return productName(o.productId)+' × '+o.quantity }
 const localDay = (time:string) => new Date(time).toLocaleDateString('sv-SE')
 const visible = computed(()=>rows.value.filter(o=>{
   const label = props.supplier ? (props.view==='confirmed'?'Confirmed':'PendingSupplier') : status.value

@@ -7,7 +7,7 @@ export const services = {
     GET: `tasks|(?:tasks|grants|plans|approvals|permits|operations|executions|orders)/${id}|approvals/${id}/permit`,
     POST: `tasks|grants|approvals|approvals/${id}/permit|(?:grants|permits)/${id}/revoke` },
   supplier: { role: 'supplier', port: 3102,
-    GET: `orders|(?:orders|operations)/${id}`, POST: `orders/${id}/confirm` },
+    GET: `products|catalog|orders|(?:orders|operations)/${id}`, POST: `catalog|orders/${id}/confirm` },
   audit: { role: 'auditor', port: 3103,
     GET: `audit/orders(?:/${id}(?:/evidence)?)?`, POST: 'audit/verify-evidence' },
   agent: { role: 'supervisor', port: 3104, GET: `(?:runs/${id}(?:/traces)?|tasks/${id}/run)`, POST: 'runs' },
@@ -151,7 +151,8 @@ export function createGateway({ db, origin, upstreams, now = Date.now }) {
       action = `${method} ${service}`;
       object = route;
       const rule = services[service][method];
-      if (services[service].role !== account.role || !(method === 'GET' && route === 'health')
+      const productLookup = service === 'supplier' && account.role === 'supervisor' && method === 'GET' && route === 'api/v1/products';
+      if ((!productLookup && services[service].role !== account.role) || !(method === 'GET' && route === 'health')
         && !(rule && new RegExp(`^api/v1/(?:${rule})$`).test(route))) throw denied();
       const { base, token: upstreamToken } = upstreams[service];
       const headers = { Authorization: `Bearer ${upstreamToken}` };

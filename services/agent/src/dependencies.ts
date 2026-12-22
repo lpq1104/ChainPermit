@@ -54,7 +54,7 @@ export class Gateways {
 
   getTask(taskId: string, supervisorToken: string) { return this.procurement(`/tasks/${taskId}`, undefined, supervisorToken); }
   searchProducts() { return this.supplier('/products'); }
-  listQuotes(productId: string, quantity: number) { return this.supplier(`/quotes?productId=${productId}&quantity=${quantity}`); }
+  listQuotes(productId: string, quantity: number) { return this.supplier(`/quotes?productId=${encodeURIComponent(productId)}&quantity=${quantity}`); }
   getQuote(quoteId: string, version: string) { return this.supplier(`/quotes/${quoteId}?version=${version}`); }
   submitPlan(plan: PlanInput) { return this.procurement('/plans', plan); }
   getPlan(planId: string) { return this.procurement(`/plans/${planId}`); }

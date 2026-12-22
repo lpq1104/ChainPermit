@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { productId, productName } from '../api/products'
+import { requestJson } from '../api/http'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { agentApi, latestRun } from '../api/client'
@@ -40,6 +42,9 @@ if (!USE_MOCK && !session.taskId) {
   taskForm.taskId = 'task_' + suffix
   taskForm.grantId = 'grant_' + suffix
 }
+const itemName = ref('')
+const products = ref<Array<{productId:string; name:string}>>([])
+const productsError = ref('')
 const budgetYuan = ref((taskForm.budgetLimit / 100).toFixed(2))
 if (!USE_MOCK && !session.taskId) {
   budgetYuan.value = ''
@@ -324,6 +329,7 @@ function applyTask(taskId: string, data: Task, manual = true): boolean {
       Object.assign(taskForm, data)
       budgetYuan.value = (data.budgetLimit / 100).toFixed(2)
     }
+    itemName.value = productName(data.productId)
     taskForm.taskId = taskId
     taskIdInput.value = taskId
     grantIdInput.value = data.grantId
@@ -1432,11 +1438,18 @@ function go(id: string) {
   if (!USE_MOCK && alive) void router.replace({ query: { ...route.query, step: id } })
 }
 function example() {
+  itemName.value = '键盘'
   Object.assign(taskForm, { quantity: 10, maxDeliveryDays: 3, minWarrantyMonths: 24 })
   budgetYuan.value = '2000'
 }
 async function create() {
-  taskForm.requirementText = `采购键盘 ${taskForm.quantity} 把，总预算 ${budgetYuan.value} 元，${taskForm.maxDeliveryDays} 天内交付，保修至少 ${taskForm.minWarrantyMonths} 个月，优先更快交付。`
+  if (!itemName.value.trim() || productId(itemName.value).length > 96) {
+    taskError.value = '请输入物品名称，最多 20 个汉字或 40 个英文字符'
+    return
+  }
+  const name = itemName.value.trim().normalize('NFKC')
+  taskForm.productId = productId(name)
+  taskForm.requirementText = `采购${name} ${taskForm.quantity} 件，总预算 ${budgetYuan.value} 元，${taskForm.maxDeliveryDays} 天内交付，保修至少 ${taskForm.minWarrantyMonths} 个月，优先更快交付。`
   await onCreateTask()
   if (task.value) go('grant')
 }
@@ -1562,6 +1575,9 @@ async function copyOrder() {
   } catch { copied.value = '请选中订单号手动复制' }
 }
 onMounted(() => {
+  if (!USE_MOCK) void requestJson<{items:Array<{productId:string;name:string}>}>('/gateway/supplier','/api/v1/products',{method:'GET'},'商品目录')
+    .then(res=>{if(alive)products.value=res.data.items})
+    .catch(()=>{if(alive)productsError.value='暂时无法读取供应商商品目录，可填写需求后稍后刷新。'})
   alive = true
   void refresh()
 })
@@ -1638,16 +1654,19 @@ onUnmounted(() => {
       <header><h2>填写采购需求</h2><button type="button" class="refresh" @click="example">填入演示样例</button></header>
       <p>在符合全部条件的报价中优先选择交付最快的一档，同期选择总价较低的一档。</p>
       <div class="fields">
-        <label>采购商品<select v-model="taskForm.productId"><option value="keyboard">键盘</option></select></label>
-        <label>采购数量（把）<input required type="number" min="1" v-model.number="taskForm.quantity"></label>
+        <label>采购物品<input required v-model.trim="itemName" list="products" maxlength="40" placeholder="例如显示器、打印纸"></label>
+        <datalist id="products"><option v-for="p in products" :key="p.productId" :value="p.name"/></datalist>
+        <label>采购数量（件）<input required type="number" min="1" v-model.number="taskForm.quantity"></label>
         <label>总预算（元）<input required inputmode="decimal" v-model.trim="budgetYuan" placeholder="最多两位小数"></label>
         <label>最长交期（天）<input required type="number" min="0" v-model.number="taskForm.maxDeliveryDays"></label>
         <label>最低保修期（个月）<input required type="number" min="0" v-model.number="taskForm.minWarrantyMonths"></label>
       </div>
+      <p v-if="productsError" role="status">{{productsError}}</p>
+      <p v-else>可直接填写物品名称，或选择供应商已报价的物品。比价需要名称与数量匹配的供应商报价。</p>
       <footer><button class="primary" :disabled="locked">{{ taskBusy?'保存中…':'保存需求，设置权限' }}</button></footer>
     </form>
     <template v-else-if="task">
-      <header class="strip"><strong>键盘 × {{ task.quantity }} 把</strong><span>预算 {{ money(task.budgetLimit) }}</span>
+      <header class="strip"><strong>{{ productName(task.productId) }} × {{ task.quantity }} 件</strong><span>预算 {{ money(task.budgetLimit) }}</span>
         <span>{{ task.maxDeliveryDays }} 天内交付</span><span>保修至少 {{ task.minWarrantyMonths }} 个月</span>
         <button class="refresh" :disabled="busy || writeBusy" @click="refresh">刷新进度</button></header>
       <article v-if="step==='request'">
@@ -1689,7 +1708,7 @@ onUnmounted(() => {
       </article>
       <article v-else-if="(step==='review'||step==='issue') && snapshot && plan">
         <h2>{{ step==='review'?'审核推荐方案':permit?'一次性下单凭证':'已批准，待签发' }}</h2>
-        <div class="facts"><span>{{ supplierName(snapshot.supplierId) }} · {{ snapshot.quantity }} 把<strong>{{ money(snapshot.amount) }}</strong></span>
+        <div class="facts"><span>{{ supplierName(snapshot.supplierId) }} · {{ snapshot.quantity }} 件<strong>{{ money(snapshot.amount) }}</strong></span>
           <span>预算结余<strong>{{ money(task.budgetLimit-snapshot.amount) }}</strong></span>
           <span>交付 / 保修<strong>{{ snapshot.deliveryDays }} 天 / {{ snapshot.warrantyMonths }} 个月</strong></span>
           <span>条件核对<strong>{{ failures(snapshot).join('、') || '全部满足' }}</strong></span></div>
@@ -1708,7 +1727,7 @@ onUnmounted(() => {
           <button v-if="order" class="primary" @click="go('orders')">查看订单</button>
         </template>
         <div v-if="decision" class="warn" role="group">
-          <strong>请确认 · {{ supplierName(snapshot.supplierId) }}，键盘 {{ snapshot.quantity }} 把，共 {{ money(snapshot.amount) }}</strong>
+          <strong>请确认 · {{ supplierName(snapshot.supplierId) }}，{{ productName(snapshot.productId) }} {{ snapshot.quantity }} 件，共 {{ money(snapshot.amount) }}</strong>
           <p>{{ decision==='approval'?'本次仅批准方案，不签发凭证。':'确认后智能体可立即下单，已生成的订单无法通过撤销凭证取消。' }}</p>
           <button class="primary" :disabled="locked" @click="confirmDecision">{{ decision==='approval'?'确认批准':'确认签发' }}</button>
           <button @click="decision=''">取消</button>
