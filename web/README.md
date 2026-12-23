@@ -174,6 +174,35 @@ npm.cmd run preview  # 预览构建产物
 - 回归：`npm.cmd --prefix web run build -- --mode v2`（Node v22.24.0）退出码 0；`node --test services/gateway/archive.test.mjs services/gateway/server.test.mjs` 退出码 0，3/3 通过。
 - 未运行：`product-catalog.mjs`、`order-inbox.mjs`（依赖 `services/gateway/.env.v2`、`services/procurement/.env.v2`，本机未配置，留待真实闭环轮次）；真实服务与真实链写入本轮未做。旧冻结版 176 轮统计沿用原归档。
 
+## 答辩版 v2 定向复验（第 3 轮及后续）
+
+本地分支为 `feature/08-web-console`，登录隔离修复提交为 `4c7315a`。以下通过项使用 Node v22.24.0。Edge 用例使用临时浏览器配置、临时账号和本机隔离服务。脱敏日志位于 `%LOCALAPPDATA%\ChainPermit\v2-regression-08\`。
+
+| 命令 | 退出码 | 实测范围 |
+| --- | ---: | --- |
+| `node web/test/ui/session-isolation.mjs` | 0 | 70/70。独立配置核对三角色与未登录跳转，同配置换号后返回旧主管详情历史项。同账号在首条写入挂起时切页，后续写入仍落盘，刷新只按账号记录回读原申请。第 11、12 步的页面刷新请求分别收到上游 200 和 202，网关在退出后拒绝回包，两账号记录与当前工作台均未受影响。供应商待查使用账号中的原操作号。 |
+| `node --test services/gateway/archive.test.mjs services/gateway/server.test.mjs` | 0 | 3/3。邀请席位、会话和角色权限，以及登记待查、回执丢失、审计原件校验和改动内容。 |
+| `npm.cmd --prefix web ci` | 0 | 按锁文件安装。npm 报告 5 项依赖审计告警，本轮未改依赖。 |
+| `npm.cmd --prefix web run build -- --mode v2` | 0 | 类型检查和 v2 生产构建。 |
+| `git diff --check HEAD` | 0 | 登录隔离差异检查。 |
+| `npm.cmd --prefix services/procurement run build`、`npm.cmd --prefix services/supplier run build`、`npm.cmd --prefix services/agent run build` | 各 0 | 构建本地服务测试产物。 |
+| `node tests/rfq.mjs` | 0 | 01/02 分别报价，供应商视图隔离，03 非受邀拒绝。模型替身筛选报价，更新报价后旧推荐版本不能选用，改选须填理由，方案保留所选报价版本。 |
+| `node --test services/agent/dist/test/agent.test.js` | 0 | 16/16。无合格候选时不提交方案或订单，待审批时零消费请求，重启按原编号恢复且只消费一次，并生成三类归档任务。 |
+| 在 `services/procurement` 内运行 `node --test dist/test/authorization.test.js dist/test/executions.test.js dist/test/evidence.test.js` | 0 | 13/13。审批后单独显式签发，签发前查询凭证为 404，按原编号恢复审批和签发，消费与证据登记幂等。链路由采购服务夹具提供。 |
+| `node web/test/ui/product-catalog.mjs` | 0 | 临时采购库、供应商目录及需求分析替身。自定义报价、辅助填写需求、保存刷新、修改删除草稿和 390 px 布局。 |
+| `node web/test/ui/archive-v2.mjs` | 0 | v2 界面使用本地网关与替身。01 接单遇 202，刷新后按原操作号从 UNKNOWN 查到 VALID，仅一次确认提交。审计追溯同一模拟订单的五个交易环节，复读归档等待状态，下载并逐字节核对三类材料，核验未提供文件、原件和改动副本。 |
+| `npm.cmd --prefix web run test:ui` | 1 | 旧入口的构建完成，哨兵和旧注入值断言、旧页面挂载断言失败。这些场景仍依赖旧版页面与接入方式，本次按上面的 v2 专用入口取证。 |
+
+第 3 轮初跑在第 11 步等待刷新请求超时，随后手动终止未退出的脚本进程，终端退出 1。第一次复跑的 200/202 已通过，仅刷新恢复断言失败（69/70、退出 1），改为核对刷新后应用实际发出的原编号 GET。追加采购测试第一次从仓库根目录运行时相对夹具路径错误（退出 1），切换到该服务目录复跑通过。目录用例迭代期间先遇到模拟账本无法查询草稿的 Grant，再遇到 Fastify 启动后追加 hook 被拒绝，均以退出 1 留档，最终用隔离 HTTP 夹具返回草稿应有的 404。归档首次模拟响应遗漏 `CONTENT_NOT_PROVIDED`，补齐后用例通过。
+
+| 供应商席位 | 本地隔离覆盖 | 真实覆盖 |
+| --- | --- | --- |
+| `supplier_01` | 受邀报价、订单查询、确认及原操作号恢复。 | 未验证。 |
+| `supplier_02` | 受邀报价、报价修订与可见性。订单查询和确认未运行。 | 未验证。 |
+| `supplier_03` | 非受邀时列表不可见且提交被拒绝。受邀提交、订单查询和确认未运行。 | 未验证。 |
+
+真实只读预检发现 3100–3104 均不可达，Docker Linux 引擎未启动，工作区缺少六份本机 `.env.v2` 和 `network/organizations/`。未运行依赖这些条件的 `node web/test/ui/order-inbox.mjs` 和 `node tests/multi-supplier.mjs`。真实模型、组织身份和获准写入的开发环境尚未确认。恢复现有开发网络及配置后，先完成服务健康、模型、主管、智能体、OrgA 和三个 OrgS 席位核对，再用专用编号执行一笔采购并留存链上结果。真实写入与新订单彩排证据均待联调。主管浏览器完整询价、改选、审批和签发的连贯点击仍待复验，表中的业务结果来自隔离服务测试。
+
 ## 历史验证记录（2026-12-16，D3–5）
 
 - `cd web; npm.cmd run build`：vue-tsc 类型检查与 vite 构建通过（Node v24.16.0、npm 11.13.0）。

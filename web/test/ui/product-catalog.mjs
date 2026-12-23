@@ -1,10 +1,9 @@
 // Uses temporary databases and accounts. Saves a requirement but never authorizes or writes to Fabric.
 import {launchEdge,makeEval,resolveEdge,waitFor} from './cdp.mjs'
-import {mkdtemp,rm,readFile} from 'node:fs/promises'
+import {mkdtemp,rm} from 'node:fs/promises'
 import {join,resolve} from 'node:path'
 import {tmpdir} from 'node:os'
 import {once} from 'node:events'
-import {parseEnv} from 'node:util'
 import assert from 'node:assert/strict'
 import {createServer} from 'vite'
 import {createServer as httpServer} from 'node:http'
@@ -15,9 +14,12 @@ import {Receipts} from '../../../services/supplier/dist/src/receipts.js'
 import {buildApp} from '../../../services/procurement/dist/src/app.js'
 import {loadConfig} from '../../../services/procurement/dist/src/config.js'
 const root=process.cwd(),dir=await mkdtemp(join(tmpdir(),'cp-catalog-'))
-const live=parseEnv(await readFile('services/gateway/.env.v2','utf8'))
-const env=parseEnv(await readFile('services/procurement/.env.v2','utf8'))
-let procurement,source,gateway,vite
+const buyerToken=secret()
+const sessions=[
+ {token:buyerToken,role:'supervisor',organization:'OrgP',identityAlias:'orgp-supervisor',canonicalIdentity:'mock:orgp-supervisor'},
+ {token:secret(),role:'agent',organization:'OrgP',identityAlias:'orgp-agent-01',canonicalIdentity:'mock:orgp-agent-01'},
+]
+let procurement,procurementSource,source,gateway,vite
 const agent=httpServer((req,res)=>{
  req.resume()
  res.setHeader('Content-Type','application/json')
@@ -30,21 +32,37 @@ const db=openStore(':memory:'),quotes=new Receipts(':memory:')
 const origin='http://127.0.0.1:5191'
 try {
  process.chdir(resolve('services/procurement'))
- const prepared=await buildApp(loadConfig({...process.env,...env,DATABASE_PATH:join(dir,'procurement.sqlite')}))
+ const prepared=await buildApp(loadConfig({
+  SERVICE_MODE:'mock',AUTH_SESSIONS_JSON:JSON.stringify(sessions),DATABASE_PATH:join(dir,'procurement.sqlite'),
+ }))
  procurement=prepared.app
  process.chdir(root)
- await procurement.listen({host:'127.0.0.1',port:0})
+ procurementSource=httpServer(async (req,res)=>{
+  // The test creates only drafts. Model the ledger's 404 for their grants.
+  if(req.method==='GET'&&req.url.startsWith('/api/v1/grants/')){
+   res.writeHead(404,{'Content-Type':'application/json'}).end(JSON.stringify({
+    ok:false,error:{code:'NOT_FOUND',message:'Draft has no grant',retryable:false},
+   }))
+   return
+  }
+  let payload=''
+  for await(const chunk of req)payload+=chunk
+  const result=await procurement.inject({method:req.method,url:req.url,headers:req.headers,payload:payload||undefined})
+  res.writeHead(result.statusCode,result.headers).end(result.payload)
+ })
+ procurementSource.listen(0,'127.0.0.1');await once(procurementSource,'listening')
  const supplierToken=secret()
  source=supplier(quotes,{SERVICE_MODE:'mock',MANAGED_CATALOG:'true',SUPPLIER_TOKEN:supplierToken,
   SUPERVISOR_TOKEN:secret(),AGENT_TOKEN:secret()})
  source.listen(0,'127.0.0.1');await once(source,'listening')
  agent.listen(0,'127.0.0.1');await once(agent,'listening')
  const upstreams={agent:{base:'http://127.0.0.1:'+agent.address().port,token:secret()},supplier:{base:'http://127.0.0.1:'+source.address().port,token:supplierToken},
-  procurement:{base:'http://127.0.0.1:'+procurement.server.address().port,token:live.PROCUREMENT_TOKEN}}
+  procurement:{base:'http://127.0.0.1:'+procurementSource.address().port,token:buyerToken}}
  gateway=createGateway({db,origin,upstreams})
  gateway.listen(0,'127.0.0.1');await once(gateway,'listening')
  const proxy='http://127.0.0.1:'+gateway.address().port
- vite=await createServer({root:'web',mode:'v2',server:{host:'127.0.0.1',port:5191,strictPort:true,proxy:{'/auth':proxy,'/gateway':proxy}}})
+ vite=await createServer({root:'web',mode:'v2',define:{'import.meta.env.VITE_USE_MOCK':'false'},
+  server:{host:'127.0.0.1',port:5191,strictPort:true,proxy:{'/auth':proxy,'/gateway':proxy}}})
  await vite.listen()
  for(const role of ['supplier','supervisor']) {
   const password=secret(),invitation=secret(),{identity,organization}=bindings[role]
@@ -84,7 +102,7 @@ try {
     await click('保存需求，设置权限');await text('确认授权')
     await text('显示器 × 2 件')
     await cdp.send('Page.reload');await text('显示器 × 2 件');await text('确认授权')
-    const result=await procurement.inject({method:'GET',url:'/api/v1/tasks',headers:{authorization:'Bearer '+live.PROCUREMENT_TOKEN}})
+    const result=await procurement.inject({method:'GET',url:'/api/v1/tasks',headers:{authorization:'Bearer '+buyerToken}})
     const task=result.json().data[0]
     assert.equal(task.productId,quotes.catalog()[0].productId)
     assert.ok(task.requirementText.includes('显示器 2 件'))
@@ -115,6 +133,7 @@ try {
  await vite?.close()
  if(gateway)await new Promise(r=>gateway.close(r))
  if(source)await new Promise(r=>source.close(r))
+ if(procurementSource)await new Promise(r=>procurementSource.close(r))
  await procurement?.close()
  db.close();quotes.close()
  await rm(dir,{recursive:true,force:true,maxRetries:6,retryDelay:350})
