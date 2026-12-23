@@ -47,7 +47,7 @@ cd tests && node scripts/selfcheck.js     # npm test / npm run selfcheck 等价
 4. 结果记录结构校验：mock 不得伪造 VALID、mock 不得进正式样本、UNKNOWN 未标 `undetermined` 被拒、INVALID 必须带验证码、凭据字段与 Bearer 令牌被拒、未知顶层字段被拒、A组的 `txIds` 与 `commit.txId` 必须是 `local-` 前缀；A组记录允许无HTTP服务；健康检查轮允许无业务ID，但一旦有 VALID/INVALID 提交必须至少记录一个业务ID；
 5. A组 schema 的一审批一凭证、`(caller_identity, request_id)` 幂等键、唯一接单、`local-` 交易号约束存在；
 6. A组 `schema.sql` 在内存库实际执行成功（11张表），并实测十一条行为：预算与任务不一致、超预算更新、同一审批重复发证、撤销后发证、已消费凭证撤销、订单金额与快照不一致、Confirmed 缺 confirm_tx_id、quote_refs 超20条、凭证金额与审批不一致、凭证身份与授权绑定不一致均被拒绝；`execution` 与 `order` 可在同一事务内互相引用写入（可延迟外键）；
-7. 就绪度漂移检测：`chaincode/` 存在时**不允许**再标“待链码”（缺失时必须有用例标“待链码”）、identity-map 的四个 canonicalIdentity 与 `.env.example` 一致、fixture 摘要未变、`case-index.md` 的就绪度计数与 `cases.json` 一致。
+7. 就绪度漂移检测：`chaincode/` 存在时**不允许**再标“待链码”（缺失时必须有用例标“待链码”）、identity-map 的六个 canonicalIdentity 与 `.env.example` 一致、fixture 摘要未变、`case-index.md` 的就绪度计数与 `cases.json` 一致。
 
 当前就绪度：`ready-local=1, ready-mock=9, ready-real=1, blocked-approval=2, blocked-chaincode=14, blocked-real-orgs=2`。
 
