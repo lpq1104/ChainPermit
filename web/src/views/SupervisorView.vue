@@ -3,6 +3,7 @@ import DemandAssistant, { type Draft } from '../components/DemandAssistant.vue'
 import InquiryReview from '../components/InquiryReview.vue'
 import { productId, productName } from '../api/products'
 import { requestJson } from '../api/http'
+import { invalidateSession } from '../api/session'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { agentApi, latestRun } from '../api/client'
@@ -1698,6 +1699,8 @@ const evidence = computed(() => [
 ].filter(([,value]) => value))
 onUnmounted(() => {
   alive = false
+  // 离页后旧页面仍可能收到晚到响应：使本页会话代际过期，旧数据不得再写页面或账号记录。
+  invalidateSession()
   querySeq++ // 使在途响应过期，离页后不再更新页面
   taskSeq++
   planSeq++

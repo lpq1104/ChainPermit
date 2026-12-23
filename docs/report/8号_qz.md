@@ -1,6 +1,6 @@
 # 8 号 · 前端三角色操作台与浏览器回归
 
-前端用 Vue 3 + Vite 提供主管、供应商、审计三个操作台，共用同一套接口封套与错误展示。主管台按“创建 / 查询 Task → 启动 / 恢复 Run → 只读查看 Plan”组织，供应商台按“核验订单 → 确认接单”，审计台按“查询关联 → 证据清单 → 文件核验”。页面只显示业务状态、交易状态与核验来源，不展示令牌或私钥。
+前端用 Vue 3 + Vite 提供主管、供应商、审计三个操作台，共用同一套接口封套与错误展示。主管台支持 Task、Grant、Run 恢复、Plan 查询、人工审批、显式发证、Grant 与 Permit 撤销，以及执行和订单查询。供应商台负责订单核验与确认接单，审计台展示业务关联、五类历史和材料核验结果。业务状态与交易状态分栏显示。
 
 ## 刷新恢复与不重复写入
 
@@ -14,6 +14,18 @@
 
 截至 2026-12-16，`npm.cmd run test:ui` 用 Edge headless（CDP）驱动真实页面，五个场景全部通过：real 202 待查恢复 22/22、real 待查操作号与重试边界 32/32、real 供应商与审计 79/79、mock 主管主流程 17/17、mock 供应商与审计 30/30。real 场景由本机 HTTP 替身按服务端计数证明确认只发一次、刷新与恢复都不重发；待查期间确认被拦截、Operation 成功但订单回读失败时仍保留原操作号；归属核对与失败语义分支覆盖操作号/资源类型/`resourceId` 不一致、`requestId` 不同不冲突、仅 `409 + COMMIT_INVALID` 与 503 `DEPENDENCY_UNAVAILABLE` 才清除占位、裸 503/缺 `data`/`500 + COMMIT_INVALID`/`COMMIT_INVALID + transaction VALID`/错单 GET（核对、刷新与待查期间切单后刷新）/非法操作状态都保留待查；三角色使用不同占位令牌并由替身核对请求头；审计切单用可控挂起证明旧核验与旧文件读取确实在切单之后才完成且不写回。mock 场景核对刷新前后 `confirmationId` 一致。隔离自检覆盖临时产物目录、`web/dist` 内容未变与静态服务越界拒绝；受控坏配置下总入口退出 1 并清理临时目录。
 
-上述结果均来自 mock 适配器与 HTTP 替身，不证明服务端鉴权、OrgS / OrgA 真实查询或链上 `ConfirmOrder`、摘要登记已生效。真实 Fabric 与真实服务联调仍待 2 号环境、1 号主管会话与 Grant、5 号与 7 号服务就绪；就绪后先用 `VITE_USE_MOCK=false`、`SERVICE_MODE=real`、`MODEL_MODE=mock` 做只读核对，再按受控业务验收，离线与真链证据分开记录。
+2026-12-18 扩展浏览器回归，补齐主管主流程、采购待查与 `INVALID`、Grant 与 Permit 撤销。Node 22.24.0 下 `npm.cmd run build` 和 `npm.cmd run test:ui` 通过，浏览器回归包含隔离自检和 9 个场景。撤销的 HTTP 替身场景 131/131，mock 场景 37/37。撤销待查返回 `INVALID` 后，页面须回读原对象仍为 `Active`，才开放按原参数重试。 [前端自测记录](../../web/README.md)
+
+2026-12-21 在 `a6edaf1` 上用 Node 24.16.0 复跑 `npm.cmd run test:ui` 和 `npm.cmd run build`，均退出 0，9 个浏览器场景全部通过。隔离自检因本机无符号链接权限跳过链接子项。
+
+## 真实结果与证据
+
+| 验证层 | 观察结果 | 证据 |
+|---|---|---|
+| 真实 AI 与三角色页面 | `closeout_20261220_03` 续验 24 项通过。AI 选报价 C（190000 分），主管人工审批后显式发证，Run 为 `Completed`，Permit 为 `Consumed`，预算扣减一次，订单为 `Confirmed`。主管与供应商刷新均无新增 `POST`，OrgA 读到五类历史。 | [浏览器结果及截图](../../artifacts/ai-ui-closeout/closeout_20261220_03-resume-1797780609182/) · [接单唯一性](../../artifacts/ai-ui-closeout/supplier-uniqueness-03.json) |
+| 真实材料核验接口 | 报价快照、智能体轨迹、执行日志三类材料各通过登记回读和 `MATCH` / `MISMATCH` / `MISSING` 三态，共 12 项。浏览器文件选择另有 mock 和 HTTP 替身回归。 | [材料结果](../../artifacts/material-closeout/materials_20261221_01/result.json) |
+| 采购应用离线 | 停止采购应用后，OrgS 仍可读取原已确认订单，OrgA 仍可读取 Grant、Approval、Permit、Execution、Order 历史。5 项检查通过，采购应用已恢复。 | [离线复查结果](../../artifacts/offline-closeout/offline_20261221_01/result.json) |
+
+页面闭环是一次真实预跑（`formal=false`）。材料和离线结果来自接口收尾核验。正式 `formal-01` 共执行 176 轮，173 轮通过，3 轮 `CP-HEALTH-001` 断言失败且因缺少 `commit.json` 归为 `invalid`，两处记录指向同三轮。真实撤销的浏览器复验和面向答辩的全流程彩排仍待执行。 [正式批次汇总](../../artifacts/formal-01/summary.json) · [演示脚本](../demo/rehearsal.md)
 
 [前端说明与复验步骤](../../web/README.md) · [统一接口契约](../api-contract.md)
