@@ -157,6 +157,15 @@ npm.cmd run preview  # 预览构建产物
 - 本轮真实验收范围：仅 **HTTP 替身**（`web/test/ui/servers.mjs` 的主管替身，共享 state 同时监听采购/agent 端口）与前端 **mock**；未连接真实 Fabric，未运行真实模型。真实环境核对结果：本机 `3101–3104` `/health` 探测超时、Docker Desktop Linux 引擎未运行、四个服务及前端无本地 `.env`，因此未做真实服务只读核对与浏览器闭环。
 - 下一项联调依赖：按上方“联调配置与操作单”拿齐四个服务地址、CORS、三角色会话、agent `canonicalIdentity` 与样例编号；就绪后先用 `VITE_USE_MOCK=false`、服务 `SERVICE_MODE=real`、智能体 `MODEL_MODE=mock` 跑操作单 A，再用新编号跑操作单 B，撤销用操作单 C 的独立测试数据，并记录 txId、最终订单状态、OrgS 确认与 OrgA 核验结果。
 
+## 本轮验证记录（2026-12-23，v2 定向复验 · 第 1 轮：回归基线，不改业务代码、不写账本）
+
+- 起点：分支 `feature/08-web-console`，HEAD `1c2ccca`（已合入 v2 基线 `325bb0c`），工作区干净。系统默认 `node` 为 v24.16.0；本轮全部命令使用本机便携版 Node v22.24.0（`%LOCALAPPDATA%\Temp\node22\node-v22.24.0-win-x64`，经 `scripts/use-node22.ps1 -NodeDirectory ...` 前置到 PATH，未改系统安装），npm 10.9.9。仅用 v22.24.0 的结果计作 Node 22 验收。
+- 网关归档与会话测试：`node --test services/gateway/archive.test.mjs services/gateway/server.test.mjs`（Node v22.24.0）退出码 0，3/3 通过（归档重试/原件校验、供应商邀请与身份、邀请与会话权限）。
+- Web 锁定安装：`npm.cmd --prefix web ci --offline`（Node v22.24.0）退出码 1，`ENOTCACHED`（`lucide-vue-next-0.468.0.tgz` 等不在本机 npm 缓存）；改用 `npm.cmd --prefix web ci --prefer-offline` 退出码 0，按 `package-lock.json` 完成安装（有 5 项 npm audit 提示：4 moderate、1 critical，未处理）。
+- v2 构建：`npm.cmd --prefix web run build -- --mode v2`（Node v22.24.0）退出码 0，`vue-tsc -b` 与 `vite build` 通过，产物写入 `web/dist`（已忽略，不入库）。
+- 旧 `test:ui`（`web/test/ui/run-all.mjs`）对 v2 的适用范围：脚本是 v1 冻结版回归，面向独立角色令牌与四服务地址，不含同源登录网关 `/auth/*`、`X-ChainPermit-Session`、邀请注册和退出换号；real 场景只连 `web/test/ui/servers.mjs` 的 HTTP 替身（端口 4197–4199），mock 场景验证本地演示流程，均不连接真实 v2 服务。v2 可复用的是 `node web/test/ui/product-catalog.mjs`（临时库保存需求，不授权、不写链）和 `node web/test/ui/order-inbox.mjs`（真实只读组织查询，不提交订单），本轮未运行，留待真实闭环轮次。
+- 本轮未运行 `tests/rfq.mjs`、真实服务与浏览器闭环，未写入账本或业务数据库；旧冻结版 176 轮统计沿用原归档。
+
 ## 历史验证记录（2026-12-16，D3–5）
 
 - `cd web; npm.cmd run build`：vue-tsc 类型检查与 vite 构建通过（Node v24.16.0、npm 11.13.0）。
