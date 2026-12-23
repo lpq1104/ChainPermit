@@ -87,6 +87,9 @@ export class PlanService {
           true,
         );
       }
+      if (task.preference==="AI_REVIEW" && (result.data.inquiryId!==task.taskId ||
+          (ref.quoteId===p.quoteId && !result.data.chosen)))
+        throw new AppError("PLAN_MISMATCH", "Quote does not match the supervisor selection.");
       if (ref.quoteId === p.quoteId && ref.quoteVersion === p.quoteVersion) {
         for (const key of [
           "supplierId",

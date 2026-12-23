@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T15:07:57.336Z",
+  "generatedAt": "2026-12-23T01:08:53.385Z",
   "channel": "chainpermit",
   "source": "chaincode cpnetcheck WhoAmI (ClientIdentity.getID)",
   "note": "canonicalIdentity 由证书 DN 决定，重新生成证书后仍保持一致；私钥不入库。",
@@ -49,6 +49,36 @@
       "certificatePath": "organizations/peerOrganizations/orgs.example.com/users/orgs-supplier-01@orgs.example.com/msp/signcerts/cert.pem",
       "privateKeyDir": "organizations/peerOrganizations/orgs.example.com/users/orgs-supplier-01@orgs.example.com/msp/keystore",
       "certificateSha256": "71e6906a3f5a47c7ad8fd5189b65af95c4f5a7d1fdd979695a1c4dbd725db68d"
+    },
+    {
+      "alias": "orgs-supplier-02",
+      "org": "orgs",
+      "mspId": "OrgSMSP",
+      "role": "supplier",
+      "supplierId": "supplier_02",
+      "canonicalIdentity": "x509::/O=OrgS/OU=client/CN=orgs-supplier-02::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgs.example.com",
+      "certificateAttributes": {
+        "cp.role": "supplier",
+        "cp.supplierId": "supplier_02"
+      },
+      "certificatePath": "organizations/peerOrganizations/orgs.example.com/users/orgs-supplier-02@orgs.example.com/msp/signcerts/cert.pem",
+      "privateKeyDir": "organizations/peerOrganizations/orgs.example.com/users/orgs-supplier-02@orgs.example.com/msp/keystore",
+      "certificateSha256": "11d79774c571d478edb911a581b0c788fce4ee02b9b24995dfec3a44e3aa795a"
+    },
+    {
+      "alias": "orgs-supplier-03",
+      "org": "orgs",
+      "mspId": "OrgSMSP",
+      "role": "supplier",
+      "supplierId": "supplier_03",
+      "canonicalIdentity": "x509::/O=OrgS/OU=client/CN=orgs-supplier-03::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgs.example.com",
+      "certificateAttributes": {
+        "cp.role": "supplier",
+        "cp.supplierId": "supplier_03"
+      },
+      "certificatePath": "organizations/peerOrganizations/orgs.example.com/users/orgs-supplier-03@orgs.example.com/msp/signcerts/cert.pem",
+      "privateKeyDir": "organizations/peerOrganizations/orgs.example.com/users/orgs-supplier-03@orgs.example.com/msp/keystore",
+      "certificateSha256": "796f16dac75425b2361ca587fdc5d034b0cddd7871f6925edb7a15fb1d118d36"
     },
     {
       "alias": "orga-auditor",

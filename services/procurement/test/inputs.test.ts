@@ -58,6 +58,46 @@ function setup() {
   return { ...f, shared, grant, model, writeModel, input };
 }
 
+test("only the owner can edit a saved task before grant submission", async () => {
+  const f = setup();
+  const service = await buildApp(f.config);
+  try {
+    const task = f.shared.task;
+    const post = (url: string, payload: TaskInput, actor = 0) =>
+      service.app.inject({method: "POST", url, headers: f.authorization(actor), payload});
+    assert.equal((await post("/api/v1/tasks", task)).statusCode, 200);
+    const url = "/api/v1/tasks/" + task.taskId + "/edit";
+    const remove = (actor = 0) => service.app.inject({
+      method: "POST", url: "/api/v1/tasks/"+task.taskId+"/delete", headers: f.authorization(actor), payload: {},
+    });
+    assert.equal((await remove(2)).statusCode,404);
+    assert.equal((await remove()).json().data.archived,false);
+    assert.equal((await remove()).statusCode,404);
+    assert.equal((await post("/api/v1/tasks", task)).statusCode,200);
+    assert.equal((await post(url, task, 2)).statusCode, 404);
+    assert.equal((await post(url, {...task, quantity: 11})).json().data.quantity, 11);
+    const db = openStorage(f.config.databasePath);
+    try {
+      db.prepare(`INSERT INTO operations(operation_id,owner_identity,action,business_key,parameter_hash,status,created_at,updated_at)
+        VALUES('op','mock:supervisor','CreateGrant',?,'hash','PENDING','now','now')`).run(task.grantId);
+      assert.equal((await post(url, task)).statusCode, 409);
+      assert.equal((await remove()).statusCode,409);
+      db.prepare(`INSERT INTO operations(operation_id,owner_identity,action,business_key,parameter_hash,status,tx_id,validation_code,created_at,updated_at)
+        VALUES('rev','mock:supervisor','RevokeGrant',?,'hash','VALID','tx','VALID','now','now')`).run(task.grantId);
+      assert.equal((await remove()).json().data.archived,true);
+      assert.equal(db.prepare("SELECT count(*) n FROM tasks").get()!.n,1);
+      const list = await service.app.inject({url:"/api/v1/tasks",headers:f.authorization(0)});
+      assert.deepEqual(list.json().data,[]);
+      assert.throws(() => db.prepare("UPDATE tasks SET input_json=?").run(JSON.stringify(task)), /immutable/);
+    } finally {
+      db.close();
+    }
+  } finally {
+    await service.app.close();
+    f.cleanup();
+  }
+});
+
 test("Task creation is strict, identity-bound, immutable and idempotent across restart", async () => {
   const f = setup();
   let service = await buildApp(f.config);

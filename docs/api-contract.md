@@ -2,7 +2,7 @@
 
 版本：v1.0；定稿：2026-12-13。本文是全团队唯一接口基线，涵盖四个HTTP服务、公共对象、链码调用、身份及状态规则。已作出设计决定，未代表代码实现或验收通过。
 
-阅读入口：[开发对接与验收](development-handoff.md) · [成员工作要求](成员工作要求/成员工作要求索引.md) · [共享样例](../shared/fixtures/procurement-v1.json)。接口变更须先更新本文并由1号同步受影响成员；同版本不静默更名、删字段或改变权限。无“待组长确认”的API事项。
+阅读入口：[答辩版计划](defense-v2.md#original-plan) · [v2 Web 网关契约](defense-v2.md) · [共享样例](../shared/fixtures/procurement-v1.json)。本文保留 v1 四服务业务接口。
 
 - [A. HTTP接口与类型](#http)
 - [B. 业务对象与链码契约](#chaincode)
@@ -1082,4 +1082,4 @@ HTTP400：
 - 默认agent alias=orgp-agent-01；主管orgp-supervisor；供应商orgs-supplier-01；审计orga-auditor。alias不是canonicalIdentity，后者由实际证书解析；采购配置DEFAULT_AGENT_ALIAS。Grant请求的agentIdentity必须与该绑定一致。
 - 主管启动Run时，AI控制层使用原会话向采购验证任务归属；该凭据不传给模型/工具、不进入轨迹。执行工具使用独立agent凭据，AI不能因启动者是主管获得主管操作能力。
 - v1不要求OpenAPI文件；本文为唯一手工维护接口源，避免Markdown与未维护的YAML相互冲突。实现后允许从真实路由生成OpenAPI，但不得变更本文语义。
-- 协作、技术基线、各成员目录及验收标准统一见[开发对接与验收](development-handoff.md)。实际IP、证书、镜像摘要、模型可用性是运行事实，模块实测填写，不是待定API事项。
+- 答辩版由一人实施，开发顺序见[改造计划](defense-v2.md#original-plan)，技术基线和应用账号配置见 [v2 文档](defense-v2.md)。

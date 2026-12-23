@@ -1,3 +1,5 @@
+import { selectedBid } from './inquiries.js';
+import { z } from 'zod';
 import type { Configuration } from './config.js';
 import { payloadHash } from './generated/chainpermit.js';
 import {
@@ -121,6 +123,21 @@ export class Runner {
   private async plan(work: Work, traces: TraceEntry[]) {
     const { task, run } = work;
     const searchedAt = new Date().toISOString();
+    if (task.preference==='AI_REVIEW') {
+      const {decision,selected,items,rationale,modelId}=await selectedBid(this.gateways,task);
+      const snapshot=quoteSnapshot(task,selected);
+      const ref=reference(selected);
+      const exact=upstreamData(quoteSchema,data(checkMode(work,await this.gateways.getQuote(ref.quoteId,ref.quoteVersion))));
+      if(planDigest(quoteSnapshot(task,exact))!==planDigest(snapshot)) throw new Fault('PLAN_MISMATCH');
+      trace(work,traces,'GetQuote',searchedAt,{taskId:task.taskId},{quotes:items.map(quoteFacts),selected:ref});
+      work.decision=decision;
+      work.model={mode:'real',modelId};
+      work.plan={planId:planIdFor(run.runId,run.taskId),planSnapshot:snapshot,planHash:planDigest(snapshot),
+        rationale,quoteRefs:quoteReferences(items)};
+      work.phase='submitting';
+      work.nextAt=Date.now();
+      return;
+    }
     const productsReply = checkMode(work, await this.gateways.searchProducts());
     const { items: products } = upstreamData(productsSchema, data(productsReply));
     const found = products.some((item) => item.productId === task.productId);
@@ -129,10 +146,19 @@ export class Runner {
 
     const listedAt = new Date().toISOString();
     const listed = checkMode(work, await this.gateways.listQuotes(task.productId, task.quantity));
-    const { items } = upstreamData(quotesSchema, data(listed));
+    let { items } = upstreamData(quotesSchema, data(listed));
+    if (work.mode === 'real') {
+      const reply = checkMode(work, await this.gateways.getGrant(task.grantId));
+      const grant = upstreamData(z.object({
+        taskId: id, grantId: id, status: z.string(), allowedSuppliers: z.array(id).min(1),
+      }), data(reply));
+      if (grant.taskId !== task.taskId || grant.grantId !== task.grantId || grant.status !== 'Active')
+        throw new Fault('PLAN_MISMATCH');
+      items = items.filter(q => grant.allowedSuppliers.includes(q.supplierId));
+    }
     const quoteRefs = quoteReferences(items);
-    trace(work, traces, 'GetQuote', listedAt, { productId: task.productId, quantity: task.quantity }, { quoteRefs });
-    if (!items.length) return noSolution(work, '当前没有该商品和数量的报价', ['quantity']);
+    trace(work, traces, 'GetQuote', listedAt, { productId: task.productId, quantity: task.quantity }, { quoteRefs, quotes: items.map(quoteFacts) });
+    if (!items.length) return noSolution(work, '授权范围内没有该商品和数量的报价', ['quantity']);
     const { selected, unmet } = selectQuote(task, items);
     if (!selected) return noSolution(work, '所有报价均未满足全部采购约束', unmet);
 
@@ -235,6 +261,7 @@ export class Runner {
         order.planHash !== expected.planHash || planDigest(order.planSnapshot) !== expected.planHash ||
         order.amount !== expected.amount || order.supplierId !== expected.supplierId ||
         (work.consumeTxId && execution.consumeTxId !== work.consumeTxId)) return undefined;
+    work.execution = execution;
     work.run.executionId = execution.executionId;
     work.run.status = 'Completed';
     delete work.run.reason;

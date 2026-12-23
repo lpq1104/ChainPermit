@@ -34,6 +34,27 @@ export function registerInputRoutes(
       };
     },
   );
+  app.post<{ Params: { taskId: string } }>(
+    "/api/v1/tasks/:taskId/edit",
+    { config: { roles: ["supervisor"] } },
+    async (request) => ({
+      ok: true,
+      data: inputs.editTask(request.params.taskId, parseInput(taskInputSchema, request.body), request.principal!),
+    }),
+  );
+  app.post<{ Params: { taskId: string } }>(
+    "/api/v1/tasks/:taskId/delete",
+    { config: { roles: ["supervisor"] }, schema: { body: { type: "object", maxProperties: 0 } } },
+    async (request) => ({
+      ok: true,
+      data: inputs.deleteTask(request.params.taskId, request.principal!),
+    }),
+  );
+  app.get(
+    "/api/v1/tasks",
+    { config: { roles: ["supervisor"] } },
+    async (request) => ({ ok: true, data: inputs.recentTasks(request.principal!) }),
+  );
   app.get<{ Params: { taskId: string } }>(
     "/api/v1/tasks/:taskId",
     { config: { roles: ["supervisor", "agent"] } },

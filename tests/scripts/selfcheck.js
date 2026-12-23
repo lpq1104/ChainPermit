@@ -659,16 +659,19 @@ check('就绪度与仓库现状一致：chaincode/ 存在时不得再标“待�
     assert(stale.length > 0, 'chaincode/ 缺失却没有任何用例标待链码');
   }
 });
-check('identity-map 的4个 canonicalIdentity 与本目录 .env.example 一致', () => {
+check('identity-map 的6个 canonicalIdentity 与本目录 .env.example 一致', () => {
   const mapPath = join(REPO_ROOT, 'network', 'identities', 'identity-map.json');
   const map = JSON.parse(readFileSync(mapPath, 'utf8'));
   const envExample = readText(join(TESTS_ROOT, '.env.example'));
   const byAlias = new Map(map.identities.map((item) => [item.alias, item]));
-  assertEqual(byAlias.size, 4, '业务身份数');
+  assertEqual(map.identities.length, 6, '业务身份数');
+  assertEqual(byAlias.size, 6, '唯一业务身份数');
   const expected = [
     ['orgp-supervisor', 'CANONICAL_SUPERVISOR'],
     ['orgp-agent-01', 'CANONICAL_AGENT'],
     ['orgs-supplier-01', 'CANONICAL_SUPPLIER'],
+    ['orgs-supplier-02', 'CANONICAL_SUPPLIER_02'],
+    ['orgs-supplier-03', 'CANONICAL_SUPPLIER_03'],
     ['orga-auditor', 'CANONICAL_AUDITOR'],
   ];
   for (const [alias, envKey] of expected) {

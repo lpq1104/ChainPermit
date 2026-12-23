@@ -20,7 +20,7 @@ const orgs = {
 const identities = [
   { alias: 'orgp-supervisor', org: 'orgp', role: 'supervisor', supplierId: '' },
   { alias: 'orgp-agent-01', org: 'orgp', role: 'agent', supplierId: '' },
-  { alias: 'orgs-supplier-01', org: 'orgs', role: 'supplier', supplierId: 'supplier_01' },
+  ...['01','02','03'].map(n => ({ alias: 'orgs-supplier-'+n, org: 'orgs', role: 'supplier', supplierId: 'supplier_'+n })),
   { alias: 'orga-auditor', org: 'orga', role: 'auditor', supplierId: '' },
 ];
 
@@ -36,6 +36,8 @@ const items = identities.map((id) => {
   const keyDir = `${base}/keystore`;
   const actual = whoami[id.alias];
   if (!actual) throw new Error(`缺少 ${id.alias} 的 WhoAmI 结果`);
+  if (actual.cpRole !== id.role || (actual.cpSupplierId ?? '') !== id.supplierId)
+    throw new Error('证书属性与身份配置不一致 '+id.alias);
   return {
     alias: id.alias,
     org: id.org,

@@ -39,6 +39,18 @@ export class Receipts {
     this.db.exec(`
       PRAGMA busy_timeout = 5000;
       PRAGMA foreign_keys = ON;
+      CREATE TABLE IF NOT EXISTS inquiries (
+        task_id TEXT PRIMARY KEY, payload TEXT NOT NULL
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS inquiry_quotes (
+        quote_id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES inquiries(task_id), payload TEXT NOT NULL
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS catalog_quotes (
+        quote_id TEXT PRIMARY KEY, payload TEXT NOT NULL
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS withdrawn_quotes (
+        quote_id TEXT PRIMARY KEY REFERENCES catalog_quotes(quote_id)
+      ) STRICT;
       CREATE TABLE IF NOT EXISTS operations (
         owner TEXT NOT NULL, operationId TEXT PRIMARY KEY, resourceType TEXT NOT NULL,
         resourceId TEXT NOT NULL, txId TEXT UNIQUE NOT NULL, status TEXT NOT NULL,
@@ -59,6 +71,84 @@ export class Receipts {
         accepted_at TEXT NOT NULL
       ) STRICT;
     `);
+  }
+
+  catalog(): Array<Record<string,unknown>> {
+    return this.db.prepare('SELECT payload FROM catalog_quotes WHERE quote_id NOT IN (SELECT quote_id FROM withdrawn_quotes) ORDER BY rowid DESC').all()
+      .map(row => JSON.parse(String(row.payload)));
+  }
+
+  inquiries() {
+    return this.db.prepare('SELECT payload FROM inquiries ORDER BY rowid DESC').all()
+      .map(row => JSON.parse(String(row.payload)) as unknown);
+  }
+
+  inquiry(taskId: string): unknown {
+    const row = this.db.prepare('SELECT payload FROM inquiries WHERE task_id=?').get(taskId);
+    return row && JSON.parse(String(row.payload));
+  }
+
+  changeInquiry(taskId: string, change: (prior: unknown) => object, quote?: {quoteId:string}) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const next = change(this.inquiry(taskId));
+      this.db.prepare('INSERT INTO inquiries VALUES(?,?) ON CONFLICT(task_id) DO UPDATE SET payload=excluded.payload')
+        .run(taskId, JSON.stringify(next));
+      if (quote) this.db.prepare('INSERT INTO inquiry_quotes VALUES(?,?,?)').run(quote.quoteId,taskId,JSON.stringify(quote));
+      this.db.exec('COMMIT');
+      return next;
+    } finally {
+      if (this.db.isTransaction) this.db.exec('ROLLBACK');
+    }
+  }
+
+  bidBinding(id:string) {
+    const row=this.db.prepare(`SELECT b.task_id,json_extract(i.payload,'$.choice.quoteId') chosen
+      FROM inquiry_quotes b JOIN inquiries i ON b.task_id=i.task_id WHERE b.quote_id=?`).get(id);
+    return row?.chosen ? {inquiryId:row.task_id,chosen:row.chosen===id} : undefined;
+  }
+
+  // A quantity-specific ID lets the legacy quote API and historical checks
+  // reconstruct the exact amount without mutating the catalog entry.
+  rangeQuote(id:string, activeOnly:boolean) {
+    const m=/^range_([1-9]\d*)_(quote_[a-f0-9]{32})$/.exec(id);
+    if(!m) return undefined;
+    const n=Number(m[1]);
+    const row=this.db.prepare(`SELECT payload FROM catalog_quotes WHERE quote_id=?
+      AND (?=0 OR quote_id NOT IN (SELECT quote_id FROM withdrawn_quotes))`).get(m[2]!,Number(activeOnly));
+    if(!row) return undefined;
+    const {minQuantity,...q}=JSON.parse(String(row.payload));
+    if(!minQuantity || n<minQuantity || n>q.quantity || !Number.isSafeInteger(n*q.unitPrice)) return undefined;
+    return {...q,quoteId:id,quantity:n,amount:n*q.unitPrice};
+  }
+
+  historicalQuote(id: string) {
+    if(id.startsWith('range_')) return this.rangeQuote(id,false);
+    if (id.startsWith('bid_')) {
+      const row = this.db.prepare('SELECT payload FROM inquiry_quotes WHERE quote_id=?').get(id);
+      return row ? JSON.parse(String(row.payload)) as Record<string,unknown> : undefined;
+    }
+    const row = this.db.prepare('SELECT payload FROM catalog_quotes WHERE quote_id=?').get(id);
+    return row ? JSON.parse(String(row.payload)) as Record<string,unknown> : undefined;
+  }
+
+  withdraw(id: string, replacement?: Record<string,unknown>, owner = 'supplier_01') {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = this.db.prepare(
+        'INSERT OR IGNORE INTO withdrawn_quotes SELECT quote_id FROM catalog_quotes WHERE quote_id=? AND payload->>\'supplierId\'=?'
+      ).run(id, owner);
+      if (!result.changes) return false;
+      if (replacement) this.addQuote(replacement);
+      this.db.exec('COMMIT');
+      return true;
+    } finally {
+      if (this.db.isTransaction) this.db.exec('ROLLBACK');
+    }
+  }
+
+  addQuote(quote: Record<string,unknown>) {
+    this.db.prepare('INSERT INTO catalog_quotes VALUES (?,?)').run(String(quote.quoteId), JSON.stringify(quote));
   }
 
   accept(event: Confirmation): 'pending' | 'accepted' | 'replayed' {

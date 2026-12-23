@@ -18,7 +18,8 @@ export const taskSchema = z.object({
   budgetLimit: positiveInt,
   maxDeliveryDays: nonnegativeInt,
   minWarrantyMonths: nonnegativeInt,
-  preference: z.literal('FASTEST_DELIVERY'),
+  preference: z.enum(['FASTEST_DELIVERY','AI_REVIEW']),
+  specification:z.string().max(800).optional(), priorities:z.string().max(800).optional(),
   createdAt: z.iso.datetime(),
 });
 const quoteFields = {

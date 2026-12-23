@@ -20,7 +20,7 @@ if (resolve(outDir) === resolve(fileURLToPath(new URL('../../dist', import.meta.
 mkdirSync(outDir, { recursive: true })
 mkdirSync(envDir, { recursive: true })
 
-export default mergeConfig(base, defineConfig({
+export default defineConfig((configEnv) => mergeConfig(base(configEnv), {
   envDir,
   build: { outDir, emptyOutDir: true },
 }))

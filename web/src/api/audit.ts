@@ -2,7 +2,7 @@
 // 只读查询 OrgA；核验只上传本地文件字节，由服务端比较登记摘要。
 
 import { BASE_URLS, USE_MOCK } from './config'
-import { auditorHeaders, requestJson } from './http'
+import { requestJson } from './http'
 import { mockAuditApi } from './mockAudit'
 import type { ApiSuccess, AuditEvidenceList, AuditOrder, EvidenceVerifyResult } from './types'
 
@@ -17,7 +17,7 @@ const realAuditApi: AuditApi = {
     return requestJson<AuditOrder>(
       BASE_URLS.audit,
       `/api/v1/audit/orders/${encodeURIComponent(orderId)}`,
-      { method: 'GET', headers: auditorHeaders() },
+      { method: 'GET', },
       '审计服务',
     )
   },
@@ -25,7 +25,7 @@ const realAuditApi: AuditApi = {
     return requestJson<AuditEvidenceList>(
       BASE_URLS.audit,
       `/api/v1/audit/orders/${encodeURIComponent(orderId)}/evidence`,
-      { method: 'GET', headers: auditorHeaders() },
+      { method: 'GET', },
       '审计服务',
     )
   },
@@ -35,7 +35,7 @@ const realAuditApi: AuditApi = {
       '/api/v1/audit/verify-evidence',
       {
         method: 'POST',
-        headers: auditorHeaders({ 'Content-Type': 'application/json' }),
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(contentBase64 === undefined ? { orderId, evidenceId } : { orderId, evidenceId, contentBase64 }),
       },
       '审计服务',

@@ -1,6 +1,6 @@
 # tests / artifacts：9号跨模块验收与实验记录
 
-2026-12-21最新状态：`scripts/formal-plan.mjs`已适配全部29条用例（176轮），默认只规划，`--execute`才运行；启动检查由`scripts/formal-preflight.mjs`执行。formal-01已执行176轮，173条通过、3条HEALTH断言失败；这3条同时缺少失败路径的commit.json，统计归为invalid，不是另加3条失败，不能宣称全部通过。下面较早的“正式尚未执行”等描述为历史记录。结果与本地原始归档说明见[实验记录](../artifacts/README.md)。三类材料核验12项、采购停机独立审计已通过，人工操作见[人工检查指南](../docs/manual-check.md)。
+2026-12-21最新状态：`scripts/formal-plan.mjs`已适配全部29条用例（176轮），默认只规划，`--execute`才运行；启动检查由`scripts/formal-preflight.mjs`执行。formal-01已执行176轮，173条通过、3条HEALTH断言失败；这3条同时缺少失败路径的commit.json，统计归为invalid，不是另加3条失败，不能宣称全部通过。下面较早的“正式尚未执行”等描述为历史记录。结果与本地原始归档说明见[实验记录](../artifacts/README.md)。三类材料核验12项、采购停机独立审计已通过，人工操作见[人工检查指南](../docs/defense-v2.md#阶段-4-供应商接单与独立审计)。
 
 **真实AI页面最新复验通过**：`closeout_20261220_03` 在60000ms模型超时配置下完成真实模型、审批发证、消费、OrgS确认和OrgA五类历史。最后续验24项通过，供应商本地确认/接单各1条。成功证据在 `artifacts/ai-ui-closeout/closeout_20261220_03-resume-1797780609182/`，均formal=false。正式176轮尚未执行。[收尾记录](../docs/closeout-20261220.md)。
 
@@ -47,7 +47,7 @@ cd tests && node scripts/selfcheck.js     # npm test / npm run selfcheck 等价
 4. 结果记录结构校验：mock 不得伪造 VALID、mock 不得进正式样本、UNKNOWN 未标 `undetermined` 被拒、INVALID 必须带验证码、凭据字段与 Bearer 令牌被拒、未知顶层字段被拒、A组的 `txIds` 与 `commit.txId` 必须是 `local-` 前缀；A组记录允许无HTTP服务；健康检查轮允许无业务ID，但一旦有 VALID/INVALID 提交必须至少记录一个业务ID；
 5. A组 schema 的一审批一凭证、`(caller_identity, request_id)` 幂等键、唯一接单、`local-` 交易号约束存在；
 6. A组 `schema.sql` 在内存库实际执行成功（11张表），并实测十一条行为：预算与任务不一致、超预算更新、同一审批重复发证、撤销后发证、已消费凭证撤销、订单金额与快照不一致、Confirmed 缺 confirm_tx_id、quote_refs 超20条、凭证金额与审批不一致、凭证身份与授权绑定不一致均被拒绝；`execution` 与 `order` 可在同一事务内互相引用写入（可延迟外键）；
-7. 就绪度漂移检测：`chaincode/` 存在时**不允许**再标“待链码”（缺失时必须有用例标“待链码”）、identity-map 的四个 canonicalIdentity 与 `.env.example` 一致、fixture 摘要未变、`case-index.md` 的就绪度计数与 `cases.json` 一致。
+7. 就绪度漂移检测：`chaincode/` 存在时**不允许**再标“待链码”（缺失时必须有用例标“待链码”）、identity-map 的六个 canonicalIdentity 与 `.env.example` 一致、fixture 摘要未变、`case-index.md` 的就绪度计数与 `cases.json` 一致。
 
 当前就绪度：`ready-local=1, ready-mock=9, ready-real=1, blocked-approval=2, blocked-chaincode=14, blocked-real-orgs=2`。
 

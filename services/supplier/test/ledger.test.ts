@@ -39,6 +39,24 @@ const base = {
   createTxId: 'test-consume',
 };
 const sampleFile = { evidenceId: 'proof1', kind: 'EXECUTION_LOG', contentBase64: 'e30=' };
+test('managed orders require a matching stored quote, including after edit and deletion', async () => {
+  const db = new Receipts(':memory:');
+  try {
+    const svc = new SupplierService(db, new TestPeer(), true);
+    await assert.rejects(svc.order(orderId), Fault);
+    db.addQuote(fx.planSnapshot);
+    await svc.order(orderId);
+    const next = { ...fx.planSnapshot, quoteId: 'replacement', deliveryDays: 20 };
+    assert.ok(db.withdraw(fx.planSnapshot.quoteId, next));
+    assert.deepEqual(db.catalog(), [next]);
+    assert.equal(db.withdraw(fx.planSnapshot.quoteId), false);
+    assert.ok(db.withdraw(next.quoteId));
+    assert.deepEqual(db.catalog(), []);
+    await svc.order(orderId);
+  } finally {
+    db.close();
+  }
+});
 class TestPeer implements OrgS {
   identity = 'x509::CN=orgs-supplier-01::CN=orgs-ca';
   peerAlias = 'unit-orgs';
@@ -463,6 +481,11 @@ test('5号 A5 HTTP order, operation and evidence routes with injected test peer'
     return (await r.json()) as any;
   };
   const path = 'orders/' + orderId;
+  await req('orders', 403, undefined, env.AGENT_TOKEN);
+  await req('orders', 403, undefined, env.SUPERVISOR_TOKEN);
+  const list = (await req('orders', 200)).data;
+  assert.equal(list.source.org, 'OrgS');
+  assert.deepEqual(list.items.map((item: {orderId:string}) => item.orderId), [orderId]);
   await req(path, 403, undefined, env.AGENT_TOKEN);
   await req(path + '?role=supplier', 400);
   await req(path + '/confirm', 400, { txId: 'client' });
@@ -474,6 +497,7 @@ test('5号 A5 HTTP order, operation and evidence routes with injected test peer'
   });
   assert.equal((await req(path, 200)).data.verification.sourceOrg, 'OrgS');
   const done = await req(path + '/confirm', 200, {});
+  assert.equal((await req('orders', 200)).data.items[0].status, 'Confirmed');
   assert.equal(done.data.status, 'Confirmed');
   assert.equal((await req('operations/' + done.operationId, 200)).data.resourceId, orderId);
   assert.equal((await req(path + '/confirm', 200, {})).replayed, true);

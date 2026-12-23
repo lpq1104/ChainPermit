@@ -2,7 +2,7 @@
 // 确认属于业务写操作，按钮与查询分离；页面不展示令牌或私钥。
 
 import { BASE_URLS, USE_MOCK } from './config'
-import { requestJson, supplierHeaders } from './http'
+import { requestJson } from './http'
 import { mockSupplierApi } from './mockSupplier'
 import { ApiError, isOrderStatus, type ApiSuccess, type Operation, type Order, type SupplierOrderView } from './types'
 
@@ -38,7 +38,7 @@ const realSupplierApi: SupplierApi = {
     const res = await requestJson<SupplierOrderView>(
       BASE_URLS.supplier,
       `/api/v1/orders/${encodeURIComponent(orderId)}`,
-      { method: 'GET', headers: supplierHeaders() },
+      { method: 'GET', },
       '供应商服务',
     )
     assertOrderOf(res.data?.order, orderId, false)
@@ -48,7 +48,7 @@ const realSupplierApi: SupplierApi = {
     const res = await requestJson<Order>(
       BASE_URLS.supplier,
       `/api/v1/orders/${encodeURIComponent(orderId)}/confirm`,
-      { method: 'POST', headers: supplierHeaders({ 'Content-Type': 'application/json' }), body: '{}' },
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' },
       '供应商服务',
     )
     assertOrderOf(res.data as Order | undefined, orderId, true)
@@ -58,7 +58,7 @@ const realSupplierApi: SupplierApi = {
     return requestJson<Operation>(
       BASE_URLS.supplier,
       `/api/v1/operations/${encodeURIComponent(operationId)}`,
-      { method: 'GET', headers: supplierHeaders() },
+      { method: 'GET', },
       '供应商服务',
     )
   },
