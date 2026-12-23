@@ -19,13 +19,7 @@ const day = ref('')
 const status = ref('')
 const page = ref(1)
 const size = 8
-const pending = ref('')
-const pendingDetail = computed(() => router.currentRoute.value.query.detail === '1')
-function syncPending() {
-  const confirm = props.supplier ? JSON.parse(readContext('chainpermit.supplier.session.v1') || '{}').pendingConfirm : null
-  pending.value = confirm?.orderId ?? ''
-  return confirm
-}
+const pending = props.supplier ? JSON.parse(readContext('chainpermit.supplier.session.v1') || '{}').pendingConfirm?.orderId : ''
 function product(o:Entry) { return productName(o.productId)+' × '+o.quantity }
 const localDay = (time:string) => new Date(time).toLocaleDateString('sv-SE')
 const visible = computed(()=>rows.value.filter(o=>{
@@ -36,14 +30,7 @@ const visible = computed(()=>rows.value.filter(o=>{
 const pages = computed(()=>Math.max(1,Math.ceil(visible.value.length/size)))
 const current = computed(()=>visible.value.slice((page.value-1)*size,page.value*size))
 function open(order:string) {
-  if (!BUSINESS_ID_RE.test(order)) return
-  if (props.supplier && pending.value && order === pending.value) {
-    const confirm = syncPending()
-    if (confirm?.operationId) void router.push({query:{view:props.view,detail:'1',order,operationId:confirm.operationId}})
-    else void router.push({query:{view:props.view,detail:'1',order}})
-    return
-  }
-  void router.push({query:{view:props.view,detail:'1',order}})
+  if (BUSINESS_ID_RE.test(order)) void router.push({query:{view:props.view,detail:'1',order}})
 }
 async function refresh(){
   if(busy.value) return
@@ -59,21 +46,18 @@ async function refresh(){
       .sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''))
     source.value=new Date(data.source.checkedAt).toLocaleTimeString('zh-CN')
     page.value=1
-    syncPending()
   }catch(e){
     error.value=e instanceof ApiError && e.httpStatus===403?'当前账号无权读取订单':'暂时无法读取本组织账本，请刷新重试。'
   }finally{busy.value=false}
 }
 watch([search,day,status],()=>page.value=1)
 watch(()=>props.view,()=>{search.value='';day.value='';status.value='';page.value=1;void refresh()})
-watch(()=>router.currentRoute.value.query.detail,()=>{syncPending()})
-watch(()=>router.currentRoute.value.query.operationId,()=>{syncPending()})
-onMounted(()=>{syncPending();void refresh()})
+onMounted(refresh)
 </script>
 <template>
   <div class="dashboard">
     <div class="view-title"><h1>{{ title }}</h1><button class="refresh" :disabled="busy" @click="refresh"><RefreshCw :class="{spinning:busy}"/>刷新</button></div>
-    <div v-if="pending && !pendingDetail" class="banner banner-pending">有一笔接单结果待核实。<button class="btn-link" @click="open(pending)">查询原结果</button></div>
+    <div v-if="pending" class="banner banner-pending">有一笔接单结果待核实。<button class="btn-link" @click="open(pending)">查询原结果</button></div>
     <section class="records">
       <div class="list-head">
         <h2>{{ supplier?'采购机构来单':'采购订单' }}</h2>

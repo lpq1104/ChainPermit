@@ -1,7 +1,7 @@
 // 公共 HTTP 封套解析（契约 A3）：AI 服务与采购服务共用。
 // 202 / COMMIT_TIMEOUT 映射为 pending，不得当作成功；错误信息不包含令牌或堆栈。
 
-import { flushContext, sessionEpoch, sessionFetch } from './session'
+import { flushContext, sessionEpoch, sessionFetch, sessionPageEpoch, sessionStale } from './session'
 import { ApiError, type ApiFailure, type ApiSuccess } from './types'
 
 export async function parseEnvelope<T>(res: Response, service: string): Promise<ApiSuccess<T>> {
@@ -26,14 +26,18 @@ export async function parseEnvelope<T>(res: Response, service: string): Promise<
 export async function requestJson<T>(base: string, path: string, init: RequestInit, service: string): Promise<ApiSuccess<T>> {
   let res: Response
   const epoch = sessionEpoch()
+  const page = sessionPageEpoch()
+  const ensureCurrent = () => {
+    if (sessionStale(epoch, page)) {
+      throw new ApiError({ code: 'SESSION_CHANGED', message: '页面或登录状态已变化，请刷新后查看', httpStatus: 401, retryable: false })
+    }
+  }
   try {
     if (init.method === 'POST') await flushContext()
-    if (epoch !== sessionEpoch()) {
-      // 等待账号记录落盘期间已退出或换号：不再以旧会话发送业务请求。
-      throw new ApiError({ code: 'SESSION_CHANGED', message: '登录状态已变化，请重新登录后查看', httpStatus: 401, retryable: false })
-    }
+    ensureCurrent()
     res = await sessionFetch(`${base}${path}`, init)
   } catch (err) {
+    ensureCurrent()
     if (err instanceof ApiError) throw err
     throw new ApiError({
       code: 'NETWORK_ERROR',
@@ -42,10 +46,11 @@ export async function requestJson<T>(base: string, path: string, init: RequestIn
       retryable: true,
     })
   }
-  const result = await parseEnvelope<T>(res, service)
-  if (epoch !== sessionEpoch()) {
-    // 响应在退出或换号之后才到达：旧页面的数据不得落地。
-    throw new ApiError({ code: 'SESSION_CHANGED', message: '登录状态已变化，请重新登录后查看', httpStatus: 401, retryable: false })
+  try {
+    ensureCurrent()
+    return await parseEnvelope<T>(res, service)
+  } finally {
+    // JSON 解析期间也可能离页，旧成功和失败封套均须丢弃。
+    ensureCurrent()
   }
-  return result
 }
