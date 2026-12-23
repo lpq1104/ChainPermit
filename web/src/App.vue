@@ -31,7 +31,8 @@ onMounted(async () => {
     if (account.value) {
       restoreAccountContext()
       await router.isReady()
-      if (router.currentRoute.value.path !== rolePath.value) await router.replace(rolePath.value)
+      // 未登录直达任意业务页（含他人的旧地址）时，先回到登录页，登录后再进入本角色工作台。
+      if (router.currentRoute.value.path !== rolePath.value) await router.replace({ path: '/', query: router.currentRoute.value.fullPath === '/' ? {} : { from: router.currentRoute.value.fullPath } })
     }
     ready.value = true
   } catch {

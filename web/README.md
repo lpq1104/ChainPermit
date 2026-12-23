@@ -166,6 +166,14 @@ npm.cmd run preview  # 预览构建产物
 - 旧 `test:ui`（`web/test/ui/run-all.mjs`）对 v2 的适用范围：脚本是 v1 冻结版回归，面向独立角色令牌与四服务地址，不含同源登录网关 `/auth/*`、`X-ChainPermit-Session`、邀请注册和退出换号；real 场景只连 `web/test/ui/servers.mjs` 的 HTTP 替身（端口 4197–4199），mock 场景验证本地演示流程，均不连接真实 v2 服务。v2 可复用的是 `node web/test/ui/product-catalog.mjs`（临时库保存需求，不授权、不写链）和 `node web/test/ui/order-inbox.mjs`（真实只读组织查询，不提交订单），本轮未运行，留待真实闭环轮次。
 - 本轮未运行 `tests/rfq.mjs`、真实服务与浏览器闭环，未写入账本或业务数据库；旧冻结版 176 轮统计沿用原归档。
 
+## 本轮验证记录（2026-12-23，v2 定向复验 · 第 2 轮：登录与会话隔离，不写账本）
+
+- 聚焦用例：新增 `web/test/ui/session-isolation.mjs`（Node v22.24.0，Edge headless + CDP）。临时内存网关库 + 三个临时邀请账号 + Vite v2 页面，业务接口由脚本内 HTTP 替身应答，不连接真实服务、不写账本或业务数据库。覆盖 45 项：未登录访问 `/supervisor`、`/supplier`、`/audit`、`/supplier?view=confirmed` 引导登录且不渲染业务菜单；三个独立浏览器配置（清空存储与 Cookie 后）逐个登录，核对主管（工作台/采购申请/待我审批/订单跟踪）、供应商（商品报价/询价大厅/待确认订单/已确认订单）、审计员（订单追溯/材料核验）的菜单、工作台首屏、身份与打开他人地址回到本角色；同一配置主管退出后供应商登录；返回旧主管页；旧标签页换号后请求 401 并重载；挂起的主管请求在换号为审计员后才放行；网关账号记录按账号隔离；重新登录按原编号恢复；刷新保持当前账号与未登录停留登录页。
+- 修复前复现（HEAD `5ed8259` 源码在临时目录跑同一用例）：45 项中 1 项失败——退出换号后 `localStorage` 残留上一账号写入的演示数据键（`chainpermit.leak_canary`），44/45。另逐项回退核对：把 `api/session.ts` 换回 `HEAD` 版本后为 45/45，说明会话代际与退出清理由该文件承担、其余页面改动不单独构成回归断言（待查横幅与离页过期属防御性加固，不改变正常流程）。修复后 45/45 通过，退出码 0。
+- 修复内容（仅 `web/src/`）：`api/session.ts` 增加会话代际 `sessionEpoch()`/`invalidateSession()`，退出、换号、跨标签页会话变更时递增并清空内存账号与记录，退出时清除本 origin 的 `localStorage`（仅保留会话变更信号）；`writeContext` 在代际或账号变化后丢弃旧页面写入；`api/http.ts` 在发送前与响应落地前核对代际，过期响应按 `SESSION_CHANGED` 拒绝；`App.vue` 已登录访问非本角色地址先回 `/` 登录页并带 `from`；`SupervisorView.vue`、`Dashboard.vue` 离页时使在途请求过期；`SupplierView.vue`、`OrderInbox.vue` 待查恢复先按原 `operationId` 核对、只读回读原订单，详情页不重复显示“查询原结果”横幅。
+- 回归：`npm.cmd --prefix web run build -- --mode v2`（Node v22.24.0）退出码 0；`node --test services/gateway/archive.test.mjs services/gateway/server.test.mjs` 退出码 0，3/3 通过。
+- 未运行：`product-catalog.mjs`、`order-inbox.mjs`（依赖 `services/gateway/.env.v2`、`services/procurement/.env.v2`，本机未配置，留待真实闭环轮次）；真实服务与真实链写入本轮未做。旧冻结版 176 轮统计沿用原归档。
+
 ## 历史验证记录（2026-12-16，D3–5）
 
 - `cd web; npm.cmd run build`：vue-tsc 类型检查与 vite 构建通过（Node v24.16.0、npm 11.13.0）。

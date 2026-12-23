@@ -18,6 +18,17 @@ let account: Account | null = null
 let context: Record<string, string> = {}
 let pending: Promise<void> = Promise.resolve()
 let changingSession = false
+/** 会话代际：退出、换号或登出时递增。旧页面以旧代际发出的请求晚到后不得再写页面数据或账号记录。 */
+let epoch = 0
+
+export function sessionEpoch() {
+  return epoch
+}
+
+/** 离页时调用：使旧页面发出的在途请求与晚到响应过期，不改变当前登录账号。 */
+export function invalidateSession() {
+  epoch++
+}
 
 export async function sessionFetch(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers)
@@ -31,7 +42,12 @@ export async function loadAccount(): Promise<Account | null> {
   if (USE_MOCK) return null
   for (const key of contextKeys) localStorage.removeItem(key)
   window.addEventListener('storage', (event) => {
-    if (event.key === sessionEvent && !changingSession) location.reload()
+    if (event.key === sessionEvent && !changingSession) {
+      epoch++
+      account = null
+      context = {}
+      location.reload()
+    }
   })
   const result = await sessionFetch('/auth/me')
   if (result.status === 401) return null
@@ -66,8 +82,16 @@ export async function submitAuth(action: 'login' | 'register' | 'logout', input:
       throw new Error('暂时无法连接登录服务')
     }
     if (action !== 'register') {
+      // 先递增代际并清空内存会话：旧页面已发出的请求不再带旧 browserId，其晚到响应也不会写回账号记录。
+      epoch++
       account = null
       context = {}
+      pending = Promise.resolve()
+      // 退出时清理本页业务上下文缓存与演示数据（含 mock 记录）：只保留会话变更信号，换号后不残留上一账号数据。
+      for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+        const key = localStorage.key(i)
+        if (key !== null && key !== sessionEvent) localStorage.removeItem(key)
+      }
       localStorage.setItem(sessionEvent, crypto.randomUUID())
       location.replace('/')
     }
@@ -90,7 +114,11 @@ export function writeContext(key: string, value: string | null) {
   if (value === null) delete context[key]
   else context[key] = value
   const body = JSON.stringify(context)
+  const mine = epoch
+  const writer = account
   pending = pending.catch(() => {}).then(async () => {
+    // 退出或换号后丢弃旧页面的写入：不得把前一账号的业务编号保存到当前会话。
+    if (mine !== epoch || writer !== account) return
     const saved = await sessionFetch('/auth/context', {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body,
     })

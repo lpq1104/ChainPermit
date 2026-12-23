@@ -270,9 +270,20 @@ onUnmounted(()=>{ alive=false; orderSeq++ })
 onMounted(() => {
   const session = readSession()
   pendingConfirm.value = session.pendingConfirm ?? null
+  // 待查订单的原操作号保存在账号记录中；从列表“查询原结果”带入同一订单与操作号，只做查询。
+  const operationId = String(route.query.operationId || '')
+  if (pendingConfirm.value && pendingConfirm.value.orderId === route.query.order && operationId) {
+    pendingConfirm.value = { ...pendingConfirm.value, operationId }
+  }
   const target = String(route.query.order || session.pendingConfirm?.orderId || session.orderId || '')
   if (!target) return
   orderId.value = target
+  if (pendingConfirm.value) {
+    // 待查恢复：先按原操作号核对确认结果，再按原订单号只读回读，不自动重发确认。
+    // 已有订单详情（刷新页面）时不重复查询操作号。
+    if (!order.value || order.value.orderId !== pendingConfirm.value.orderId) void onResolvePending()
+    return
+  }
   // 刷新恢复只做查询：不重复确认，也不自动重发待查的确认请求。
   void loadOrder(target)
 })

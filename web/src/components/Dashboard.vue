@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { productName } from '../api/products'
-import { computed, onMounted, ref, watch } from 'vue'
+import { invalidateSession } from '../api/session'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowRight, ClipboardCheck, FileSignature, CircleAlert, FileText, Plus, RefreshCw, Search, Inbox } from 'lucide-vue-next'
 import { procurementApi } from '../api/procurement'
@@ -151,6 +152,7 @@ function create() {
 }
 watch(() => props.view, () => { filter.value = ''; query.value = '' })
 onMounted(() => refresh())
+onUnmounted(() => invalidateSession())
 </script>
 
 <template>
