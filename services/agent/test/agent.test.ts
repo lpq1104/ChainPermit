@@ -42,6 +42,7 @@ class Dependencies {
   procurementUnavailable = false;
   approve = false;
   permitIssued = true;
+  draft:unknown;
   modelQuote = 'quote_C';
   modelRequests: { tools: string[]; containedDescription: boolean }[] = [];
   budget = task.budgetLimit;
@@ -80,6 +81,10 @@ class Dependencies {
       if (pathname === '/models') return json(200, { data: [{ id: 'deepseek-flash' }] });
       assert.equal(pathname, '/chat/completions');
       const body = JSON.parse(String(init?.body)) as { tools: { function: { name: string } }[] };
+      if(body.tools[0]?.function.name==='ExtractDemand') return json(200,{
+        id:'test-demand',model:'deepseek-flash',choices:[{finish_reason:'stop',message:{tool_calls:[
+          {function:{name:'ExtractDemand',arguments:JSON.stringify(this.draft)}}]}}],
+      });
       this.modelRequests.push({ tools: body.tools.map(({ function: tool }) => tool.name),
         containedDescription: String(init?.body).includes(descriptionMarker) });
       return json(200, {
@@ -109,6 +114,10 @@ class Dependencies {
     if (pathname === `/api/v1/tasks/${secondTask.taskId}` && authorization === `Bearer ${colleague}`) return ok(secondTask);
     if (pathname.startsWith('/api/v1/tasks/')) return error(404, 'NOT_FOUND');
     assert.equal(authorization, `Bearer ${procurementAgent}`);
+    for (const current of [task, secondTask]) {
+      if (pathname === `/api/v1/grants/${current.grantId}`)
+        return ok({taskId:current.taskId, grantId:current.grantId, status:'Active', allowedSuppliers:['supplier_01']});
+    }
     if (pathname === '/api/v1/plans' && init?.method === 'POST') {
       const plan = JSON.parse(String(init.body)) as PlanInput;
       this.submittedPlans.push(plan);
@@ -201,6 +210,25 @@ async function until<T>(read: () => T | Promise<T>, done: (value: T) => boolean)
   } while (Date.now() < deadline);
   assert.fail('Timed out waiting for the expected run state.');
 }
+
+test('demand extraction keeps unknown limits blank and never submits a plan',async t=>{
+  const sources=new Dependencies();
+  sources.mode='real';
+  const agent=await startServer(t,sources);
+  const path='/api/v1/demand-draft';
+  const body={text:'购买37把有线键盘，希望安静'};
+  const draft={itemName:'键盘',quantity:37,budgetYuan:null,maxDeliveryDays:null,minWarrantyMonths:null,
+    specification:'有线',priorities:'安静',questions:['总预算是多少？']};
+  sources.draft=draft;
+  assert.equal((await agent.call(path,{body,token:null})).status,401);
+  assert.equal((await agent.call(path,{body:{text:' '}})).status,400);
+  assert.deepEqual((await agent.call(path,{body})).body.data,draft);
+  for(const bad of [{quantity:-1},{budgetYuan:'3.123'},{supplierId:'fake'}]){
+    sources.draft={...draft,...bad};
+    assert.equal((await agent.call(path,{body})).body.ok,false);
+  }
+  assert.equal(sources.submittedPlans.length,0);
+});
 
 test('agent accepts a mock model only with mock services', () => {
   for (const [service, model] of [['mock', 'mock'], ['mock', 'real'], ['real', 'real']] as const) {
@@ -345,6 +373,17 @@ test('UNKNOWN persists through restart and queries the same original request', a
     sources.commit = 'VALID';
     const complete = await until(after.run, (run) => run.status === 'Completed');
     assert.equal(complete.executionId, 'example_execution');
+    const queue='/api/v1/archives';
+    for(const kind of ['QUOTE_SNAPSHOT','AGENT_TRACE','EXECUTION_LOG']){
+      const job=record(record((await after.call(queue)).body.data).job);
+      assert.equal(job.kind,kind);
+      const raw=Buffer.from(String(job.contentBase64),'base64').toString();
+      assert.equal(JSON.parse(raw).orderId,job.orderId);
+      assert.ok(!raw.includes(procurementAgent));
+      if(kind==='AGENT_TRACE') assert.match(raw,/QueryExecution/);
+      await after.call(queue,{body:{evidenceId:job.evidenceId,error:null}});
+    }
+    assert.equal(record((await after.call(queue)).body.data).job,null);
     assert.equal(sources.consumptionRequests.length, 1);
     assert.ok(sources.recoveryReads.every((value) => value === pending.requestId));
     assert.match(JSON.stringify(await after.traces()), /QueryExecution/);

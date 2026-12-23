@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -14,6 +14,8 @@ export type Work = {
   nextAt: number | null;
   approvalDeadline?: number;
   plan?: PlanInput;
+  execution?: {orderId:string};
+  decision?: object;
   model?: ModelEvidence;
   consumption?: Consumption;
   consumeTxId?: string;
@@ -52,6 +54,12 @@ export class RunStore {
       CREATE UNIQUE INDEX IF NOT EXISTS one_active_run_per_task ON runs(task_id)
         WHERE status IN ('Running', 'WaitingApproval');
       CREATE INDEX IF NOT EXISTS due_runs ON runs(next_at) WHERE next_at IS NOT NULL;
+      CREATE TABLE IF NOT EXISTS archives (
+        evidenceId TEXT PRIMARY KEY, owner TEXT NOT NULL, orderId TEXT NOT NULL,
+        kind TEXT NOT NULL, contentBase64 TEXT NOT NULL, nextAt INTEGER,
+        error TEXT, UNIQUE(orderId,kind)
+      );
+      CREATE INDEX IF NOT EXISTS due_archives ON archives(owner,nextAt);
       CREATE TABLE IF NOT EXISTS traces (
         run_id TEXT NOT NULL REFERENCES runs(run_id),
         sequence INTEGER NOT NULL,
@@ -165,12 +173,42 @@ export class RunStore {
         WHERE run_id = ? AND lease = ?
       `).run(run.status, work.nextAt, JSON.stringify(work), Number(release), Number(release), run.runId, token);
       if (saved.changes !== 1) throw new Error('Run lease expired');
-      if (traces.length === 0) return;
+      if (!traces.length && !work.execution) return;
       const last = this.db.prepare('SELECT COALESCE(MAX(sequence), 0) AS last FROM traces WHERE run_id = ?').get(run.runId);
       let sequence = Number(last?.last ?? 0);
       const insert = this.db.prepare('INSERT INTO traces (run_id, sequence, payload) VALUES (?, ?, ?)');
       for (const trace of traces) insert.run(run.runId, ++sequence, JSON.stringify(trace));
+      // Freeze the exact bytes in the same transaction as the verified final run.
+      if (work.mode==='real' && run.status==='Completed' && work.execution && work.plan) {
+        const {orderId}=work.execution;
+        const common={version:1,orderId,runId:run.runId,planId:run.planId,planHash:work.plan.planHash,completedAt:run.updatedAt};
+        const files={
+          QUOTE_SNAPSHOT:{planSnapshot:work.plan.planSnapshot, inquiry:work.decision},
+          AGENT_TRACE:{task:work.task,model:work.model,rationale:work.plan.rationale,traces:this.traces(run.runId)},
+          EXECUTION_LOG:{execution:work.execution,consumption:work.consumption},
+        };
+        const queue=this.db.prepare('INSERT INTO archives VALUES (?,?,?,?,?,?,NULL)');
+        for(const [kind,body] of Object.entries(files)){
+          const evidenceId='auto_'+createHash('sha256').update(orderId+'/'+kind).digest('hex');
+          const bytes=Buffer.from(JSON.stringify({...common,kind,...body},null,2)+'\n');
+          queue.run(evidenceId,work.owner,orderId,kind,bytes.toString('base64'),Date.now());
+        }
+      }
     });
+  }
+
+  pendingArchive(owner:string) {
+    return this.db.prepare('SELECT evidenceId,orderId,kind,contentBase64 FROM archives WHERE owner=? AND nextAt<=? ORDER BY nextAt,rowid LIMIT 1')
+      .get(owner,Date.now()) ?? null;
+  }
+
+  archiveStatus(owner:string,orderId:string) {
+    return this.db.prepare('SELECT kind,error,nextAt FROM archives WHERE owner=? AND orderId=?').all(owner,orderId);
+  }
+
+  archiveResult(owner:string,evidenceId:string,error:string|null) {
+    this.db.prepare('UPDATE archives SET nextAt=?,error=? WHERE owner=? AND evidenceId=? AND nextAt IS NOT NULL')
+      .run(error ? Date.now()+60000 : null,error,owner,evidenceId);
   }
 
   traces(runId: string): Trace[] {

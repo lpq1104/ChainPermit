@@ -5,6 +5,7 @@ import { Boxes, LayoutDashboard, ClipboardList, ClipboardCheck, PackageCheck, Pa
 import type { Account } from '../api/session'
 import Dashboard from './Dashboard.vue'
 import OrderInbox from './OrderInbox.vue'
+import InquiryInbox from './InquiryInbox.vue'
 import SupplierCatalog from './SupplierCatalog.vue'
 
 const props = defineProps<{ account: Account; busy: boolean; error: string }>()
@@ -21,6 +22,7 @@ const menus = {
   ],
   supplier: [
     { id: 'catalog', label: '商品报价', icon: ClipboardList },
+    { id: 'inquiries', label: '询价大厅', icon: ClipboardCheck },
     { id: 'pending', label: '待确认订单', icon: PackageOpen },
     { id: 'confirmed', label: '已确认订单', icon: PackageCheck },
   ],
@@ -69,9 +71,10 @@ watch(() => route.fullPath, () => {
         <p v-if="error" class="banner banner-error" role="alert">{{ error }}</p>
         <template v-if="detail && route.path === path">
           <RouterLink class="back-link" :to="{ path, query: { view: current.id } }">← 返回{{ current.label }}</RouterLink>
-          <RouterView :key="String(route.query.order || '')" />
+          <RouterView :key="String(route.query.order || route.query.copy || '')" />
         </template>
         <SupplierCatalog v-else-if="route.path === path && role==='supplier' && current.id==='catalog'" />
+        <InquiryInbox v-else-if="route.path === path && role==='supplier' && current.id==='inquiries'" />
         <OrderInbox v-else-if="route.path === path && role !== 'supervisor'" :supplier="role==='supplier'" :view="current.id" :title="current.label" />
         <Dashboard v-else-if="route.path === path" :role="role" :view="current.id" :title="current.label" />
       </main>

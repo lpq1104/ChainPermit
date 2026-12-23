@@ -43,7 +43,9 @@ register_business() {
 
 register_business orgp orgp-supervisor "cp.role=supervisor:ecert"
 register_business orgp orgp-agent-01 "cp.role=agent:ecert"
-register_business orgs orgs-supplier-01 "cp.role=supplier:ecert,cp.supplierId=supplier_01:ecert"
+for n in 01 02 03; do
+  register_business orgs "orgs-supplier-$n" "cp.role=supplier:ecert,cp.supplierId=supplier_$n:ecert"
+done
 register_business orga orga-auditor "cp.role=auditor:ecert"
 
 log "业务身份登记完成"

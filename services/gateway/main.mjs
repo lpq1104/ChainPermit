@@ -1,4 +1,5 @@
-import { bindings, digest, openStore, secret } from './store.mjs';
+import { startArchiving } from './archive.mjs';
+import { bindings, issueInvite, openStore } from './store.mjs';
 import { createGateway, services } from './server.mjs';
 
 const [command, argument, duration = '24'] = process.argv.slice(2);
@@ -7,15 +8,9 @@ const database = process.env.GATEWAY_DATABASE || 'services/gateway/data/gateway.
 if (command === 'invite' && Object.hasOwn(bindings, argument)) {
   const hours = Number(duration);
   if (!Number.isInteger(hours) || hours < 1 || hours > 168) throw new Error('Invite validity must be 1–168 hours');
-  const { identity, organization } = bindings[argument];
   const db = openStore(database);
-  if (db.prepare('SELECT 1 FROM accounts WHERE identity = ? AND enabled = 1').get(identity))
-    throw new Error('This identity already has an active account');
-  const invitation = secret();
-  db.prepare('INSERT INTO invites VALUES (?, ?, ?, ?, ?, NULL)')
-    .run(digest(invitation), argument, identity, organization, Date.now() + hours * 3600_000);
-  db.close();
-  console.log(invitation);
+  try { console.log(issueInvite(db, argument, hours, process.argv[5])); }
+  finally { db.close(); }
 } else if (command === 'disable' && argument) {
   const db = openStore(database);
   db.exec('BEGIN IMMEDIATE');
@@ -44,8 +39,9 @@ if (command === 'invite' && Object.hasOwn(bindings, argument)) {
     throw new Error('Procurement and agent must share the supervisor token; supplier and audit must use distinct tokens');
   const port = Number(process.env.GATEWAY_PORT || 3100);
   createGateway({ db: openStore(database), origin: origin.origin, upstreams }).listen(port, '127.0.0.1', () => {
+    startArchiving(upstreams);
     console.log(`ChainPermit gateway listening on 127.0.0.1:${port}`);
   });
 } else {
-  throw new Error('Usage: main.mjs [invite <supervisor|supplier|auditor> [hours] | disable <username>]');
+  throw new Error('Usage: main.mjs [invite <supervisor|supplier|auditor> [hours] [identity] | disable <username>]');
 }

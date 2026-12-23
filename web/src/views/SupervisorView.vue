@@ -1,23 +1,25 @@
 <script setup lang="ts">
+import DemandAssistant, { type Draft } from '../components/DemandAssistant.vue'
+import InquiryReview from '../components/InquiryReview.vue'
 import { productId, productName } from '../api/products'
 import { requestJson } from '../api/http'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { agentApi, latestRun } from '../api/client'
 import { AGENT_IDENTITY, USE_MOCK } from '../api/config'
-import { procurementApi } from '../api/procurement'
+import { deleteTask, procurementApi } from '../api/procurement'
 import {
   ApiError, BUSINESS_ID_RE,
   type ApiSuccess, type Approval, type Execution, type Grant, type GrantInput, type Operation, type Order, type Permit, type Plan, type Run, type Task, type TaskInput, type Trace,
 } from '../api/types'
 import {
-  clearPendingWrite, confirmRun, discardAttempt, isUnconfirmedAttempt, recordAttemptOperation,
+  clearSession, clearPendingWrite, confirmRun, discardAttempt, isUnconfirmedAttempt, recordAttemptOperation,
   restoreIds, saveApproval, saveAttempt, saveExecution, saveGrant, saveOrder, savePlan, saveTask, session,
   setPendingWrite, updatePendingWrite, type PendingWrite, type PendingWriteKind,
 } from '../stores/session'
 
 // 共享 fixture（shared/fixtures/procurement-v1.json）的 Task 默认值，用于 mock 演示。
-// 金额单位为分；preference 固定 FASTEST_DELIVERY（契约 A4）。
+// 金额单位为分。历史申请继续使用原有评审策略。
 const DEFAULT_TASK: TaskInput = {
   taskId: 'demo01_task',
   grantId: 'demo01_grant',
@@ -43,6 +45,14 @@ if (!USE_MOCK && !session.taskId) {
   taskForm.grantId = 'grant_' + suffix
 }
 const itemName = ref('')
+function applyDemand(d: Draft) {
+  itemName.value=d.itemName ?? ''
+  budgetYuan.value=d.budgetYuan ?? ''
+  Object.assign(taskForm,{
+    quantity:d.quantity ?? '',maxDeliveryDays:d.maxDeliveryDays ?? '',
+    minWarrantyMonths:d.minWarrantyMonths ?? '',specification:d.specification,priorities:d.priorities,
+  })
+}
 const products = ref<Array<{productId:string; name:string}>>([])
 const productsError = ref('')
 const budgetYuan = ref((taskForm.budgetLimit / 100).toFixed(2))
@@ -65,7 +75,8 @@ const planError = ref('')
 
 // Grant：grantId 与预算沿用当前 Task；agentIdentity 只取本地 canonicalIdentity 配置。
 const grantIdInput = ref('')
-const allowedSuppliersInput = ref('supplier_01')
+const supplierOptions = USE_MOCK ? ['supplier_01'] : ['supplier_01','supplier_02','supplier_03']
+const selectedSuppliers = ref([...supplierOptions])
 const grant = ref<Grant | null>(null)
 const grantBusy = ref(false)
 const grantError = ref('')
@@ -310,7 +321,8 @@ function readTaskInput(): TaskInput | null {
     budgetLimit,
     maxDeliveryDays,
     minWarrantyMonths,
-    preference: 'FASTEST_DELIVERY',
+    preference: USE_MOCK?'FASTEST_DELIVERY':'AI_REVIEW',
+    ...(USE_MOCK?{}:{specification:taskForm.specification??'',priorities:taskForm.priorities??''}),
   }
 }
 
@@ -348,6 +360,37 @@ function applyTask(taskId: string, data: Task, manual = true): boolean {
   return true
 }
 
+const editingTask = ref(false)
+const deletingTask = ref(false)
+const revokeBox = ref<HTMLElement>()
+const draft = computed(()=>!!task.value && !grant.value && !session.grantId && !plan.value && !run.value)
+function copyTask() {
+  if (!task.value || locked.value || session.attempt) return
+  const copy = task.value.taskId
+  clearSession()
+  void router.push({query:{view:'requests',detail:'1',step:'request',copy}})
+}
+async function removeTask() {
+  if (!task.value || locked.value || session.attempt || (!draft.value && grant.value?.status!=='Revoked')) return
+  const id=task.value.taskId
+  taskBusy.value=true
+  try {
+    const result=await deleteTask(id)
+    if (!alive || result.data.taskId!==id) return
+    if (session.taskId===id) clearSession()
+    await router.replace({query:{view:'requests'}})
+  } catch {
+    taskError.value='删除未完成，请刷新并核对授权状态。'
+  } finally { taskBusy.value=false }
+}
+function editTask() {
+  if (!task.value || !draft.value || locked.value) return
+  deletingTask.value=false
+  Object.assign(taskForm, task.value)
+  budgetYuan.value = (task.value.budgetLimit / 100).toFixed(2)
+  itemName.value = productName(task.value.productId)
+  editingTask.value = true
+}
 async function onCreateTask() {
   if (taskBusy.value) return
   taskError.value = ''
@@ -356,10 +399,10 @@ async function onCreateTask() {
   const seq = ++taskSeq
   taskBusy.value = true
   try {
-    const res = await procurementApi.createTask(input)
+    const res = await procurementApi.createTask(input, editingTask.value)
     if (seq !== taskSeq) return
     noteMode(res)
-    applyTask(input.taskId, res.data)
+    if (applyTask(input.taskId, res.data)) editingTask.value = false
   } catch (err) {
     if (seq !== taskSeq) return
     taskError.value = describeError(err, '采购服务')
@@ -542,7 +585,7 @@ function readGrantInput(): GrantInput | null {
     grantError.value = '未配置 VITE_AGENT_IDENTITY（1 号提供的 agent canonicalIdentity），不能猜证书身份'
     return null
   }
-  const suppliers = allowedSuppliersInput.value.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
+  const suppliers = [...selectedSuppliers.value].sort()
   if (suppliers.length < 1 || suppliers.length > 20 || suppliers.some((id) => !BUSINESS_ID_RE.test(id))
     || new Set(suppliers).size !== suppliers.length) {
     grantError.value = 'INVALID_ARGUMENT：allowedSuppliers 需为 1—20 个不重复业务 ID（逗号分隔）'
@@ -1439,6 +1482,8 @@ function go(id: string) {
 }
 function example() {
   itemName.value = '键盘'
+  taskForm.specification='有线键盘，供实验室使用，请说明型号及售后服务。'
+  taskForm.priorities='夜间自习场景，重视静音和上门换新，兼顾总价。'
   Object.assign(taskForm, { quantity: 10, maxDeliveryDays: 3, minWarrantyMonths: 24 })
   budgetYuan.value = '2000'
 }
@@ -1449,12 +1494,21 @@ async function create() {
   }
   const name = itemName.value.trim().normalize('NFKC')
   taskForm.productId = productId(name)
-  taskForm.requirementText = `采购${name} ${taskForm.quantity} 件，总预算 ${budgetYuan.value} 元，${taskForm.maxDeliveryDays} 天内交付，保修至少 ${taskForm.minWarrantyMonths} 个月，优先更快交付。`
+  taskForm.requirementText = [`采购${name} ${taskForm.quantity} 件，总预算 ${budgetYuan.value} 元，${taskForm.maxDeliveryDays} 天内交付，保修至少 ${taskForm.minWarrantyMonths} 个月。`,
+    taskForm.specification,taskForm.priorities].filter(Boolean).join('\n')
   await onCreateTask()
-  if (task.value) go('grant')
+  if (task.value && !editingTask.value) go('grant')
 }
 async function authorize() {
   await onCreateGrant()
+  if (active.value && task.value?.preference==='AI_REVIEW') {
+    taskBusy.value=true
+    try {
+      await requestJson('/gateway/agent','/api/v1/tasks/'+task.value.taskId+'/publish',
+        {method:'POST',headers:{'Content-Type':'application/json'},body:'{}'},'发布询价')
+    } catch { taskError.value='已授权，请刷新并在智能比价页核对询价是否发布。' }
+    finally { taskBusy.value=false }
+  }
   if (grant.value) go('compare')
 }
 async function confirmDecision() {
@@ -1558,6 +1612,12 @@ watch(() => run.value?.planId, id => {
 watch(() => run.value?.executionId, id => {
   if (id && !restoring.value && approval.value) void loadPermitByApproval(approval.value.approvalId, false)
 })
+watch(()=>grant.value?.status, status=>{
+  if(status==='Revoked' && task.value?.preference==='AI_REVIEW')
+    void requestJson('/gateway/agent','/api/v1/tasks/'+task.value.taskId+'/close',
+      {method:'POST',headers:{'Content-Type':'application/json'},body:'{}'},'关闭询价')
+      .catch(()=>{taskError.value='授权已撤销，未能确认询价关闭，请重新进入申请。'})
+})
 watch(order, value => {
   if (value) {
     checked.value = new Date().toLocaleString('zh-CN')
@@ -1579,9 +1639,30 @@ onMounted(() => {
     .then(res=>{if(alive)products.value=res.data.items})
     .catch(()=>{if(alive)productsError.value='暂时无法读取供应商商品目录，可填写需求后稍后刷新。'})
   alive = true
-  void refresh()
+  const { copy, action } = route.query
+  if (!USE_MOCK && typeof copy==='string' && !session.taskId) {
+    restoring.value=true
+    void procurementApi.getTask(copy).then(({data:t})=>{
+      if (!alive || t.taskId!==copy) return
+      itemName.value=productName(t.productId)
+      budgetYuan.value=(t.budgetLimit/100).toFixed(2)
+      taskForm.specification=t.specification
+      taskForm.priorities=t.priorities
+      taskForm.quantity=t.quantity
+      taskForm.maxDeliveryDays=t.maxDeliveryDays
+      taskForm.minWarrantyMonths=t.minWarrantyMonths
+    }).catch(()=>{taskError.value='无法读取原需求，请返回申请列表重试。'})
+      .finally(()=>{restoring.value=false})
+    return
+  }
+  void refresh().then(()=>{
+    if (!alive || locked.value || !task.value || session.attempt) return
+    if (action==='edit') editTask()
+    if (action==='delete') deletingTask.value=true
+    if (action) void router.replace({query:{...route.query,action:undefined}})
+  })
 })
-function supplierName(id: string) { return id === 'supplier_01' ? '供应商一' : '其他供应商' }
+function supplierName(id: string) { return id.replace(/^supplier_/, '供应商 ') }
 function matches(q: Quote) { return q.quoteId === snapshot.value?.quoteId && q.quoteVersion === snapshot.value.quoteVersion }
 const constraints = computed(() => {
   const names: Record<string,string> = { productId:'商品',quantity:'数量',budgetLimit:'预算',maxDeliveryDays:'交期',minWarrantyMonths:'保修期' }
@@ -1590,10 +1671,10 @@ const constraints = computed(() => {
 })
 const rationale = computed(() => {
   const q = snapshot.value
-  if (!q) return ''
-  const text = plan.value?.rationale.replaceAll(q.quoteId, '推荐报价').replaceAll(q.supplierId, supplierName(q.supplierId))
-  return text && !/[a-zA-Z]{3}/.test(text) ? text :
-    '按交期优先、同交期总价优先的规则选出，预计 ' + q.deliveryDays + ' 天交付，保修 ' + q.warrantyMonths + ' 个月。'
+  const full = plan.value?.rationale?.trim() ?? ''
+  if (!q) return full
+  const prefix = `推荐 ${q.quoteId} ${q.quoteVersion}，总价 ${q.amount} 分，${q.deliveryDays} 天到货，保修 ${q.warrantyMonths} 个月。`
+  return full.startsWith(prefix) ? full.slice(prefix.length).trim() : full
 })
 const verified = computed(() => {
   const g = grant.value, a = approval.value, p = permit.value, e = execution.value, o = order.value
@@ -1650,9 +1731,11 @@ onUnmounted(() => {
     </div>
     <p v-if="writeBusy" role="status">正在核实交易结果，请勿重复提交…</p>
     <p v-if="restoring">正在核对需求、授权与办理进度…</p>
-    <form v-else-if="!task && !session.taskId" @submit.prevent="create">
-      <header><h2>填写采购需求</h2><button type="button" class="refresh" @click="example">填入演示样例</button></header>
-      <p>在符合全部条件的报价中优先选择交付最快的一档，同期选择总价较低的一档。</p>
+    <form v-else-if="editingTask || (!task && !session.taskId)" @submit.prevent="create">
+      <p v-if="route.query.copy && !editingTask">已复制原需求。保存后生成新的申请，原授权和订单不受影响。</p>
+      <header><h2>{{ editingTask?'修改采购需求':'填写采购需求' }}</h2><button type="button" class="refresh" @click="example">填入演示样例</button></header>
+      <p>可直接填写需求，无需等待供应商上架。先保存草稿，确认邀请范围后再发布。</p>
+      <DemandAssistant v-if="!USE_MOCK" @apply="applyDemand"/>
       <div class="fields">
         <label>采购物品<input required v-model.trim="itemName" list="products" maxlength="40" placeholder="例如显示器、打印纸"></label>
         <datalist id="products"><option v-for="p in products" :key="p.productId" :value="p.name"/></datalist>
@@ -1661,37 +1744,62 @@ onUnmounted(() => {
         <label>最长交期（天）<input required type="number" min="0" v-model.number="taskForm.maxDeliveryDays"></label>
         <label>最低保修期（个月）<input required type="number" min="0" v-model.number="taskForm.minWarrantyMonths"></label>
       </div>
+      <div v-if="!USE_MOCK" class="fields">
+        <label>公开规格与使用要求<textarea maxlength="800" v-model.trim="taskForm.specification" placeholder="受邀供应商可见，例如型号、接口、售后要求。请勿填写预算。"></textarea></label>
+        <label>内部采购偏好<textarea maxlength="800" v-model.trim="taskForm.priorities" placeholder="仅用于评审。例如夜间自习室优先考虑静音，愿意为上门服务适当增加成本。"></textarea></label>
+      </div>
       <p v-if="productsError" role="status">{{productsError}}</p>
-      <p v-else>可直接填写物品名称，或选择供应商已报价的物品。比价需要名称与数量匹配的供应商报价。</p>
-      <footer><button class="primary" :disabled="locked">{{ taskBusy?'保存中…':'保存需求，设置权限' }}</button></footer>
+      <p v-else>供应商可见物品、数量、交付和保修要求、公开规格。预算与内部偏好不向供应商展示。</p>
+      <footer><button type="button" v-if="editingTask" :disabled="locked" @click="editingTask=false;taskError=''">取消修改</button><button class="primary" :disabled="locked">{{ taskBusy?'保存中…':editingTask?'保存修改':'保存需求，设置权限' }}</button></footer>
     </form>
     <template v-else-if="task">
       <header class="strip"><strong>{{ productName(task.productId) }} × {{ task.quantity }} 件</strong><span>预算 {{ money(task.budgetLimit) }}</span>
         <span>{{ task.maxDeliveryDays }} 天内交付</span><span>保修至少 {{ task.minWarrantyMonths }} 个月</span>
+        <template v-if="!USE_MOCK && !session.attempt">
+          <button v-if="draft" class="refresh" :disabled="locked" @click="editTask">修改需求</button>
+          <button v-else class="refresh" :disabled="locked" @click="copyTask">复制修改</button>
+          <button v-if="!order && !execution" class="remove-task" :disabled="locked" @click="deletingTask=true">删除需求</button>
+        </template>
         <button class="refresh" :disabled="busy || writeBusy" @click="refresh">刷新进度</button></header>
+      <article v-if="deletingTask && !order && !execution" class="warn">
+        <h3>删除需求 · {{ productName(task.productId) }} × {{ task.quantity }}</h3>
+        <template v-if="draft || grant?.status==='Revoked'">
+          <p>{{ draft?'删除后无法恢复这份未授权的需求。':'该授权已撤销。此操作从申请列表移除需求，保留历史记录供审计。' }}</p>
+          <button class="remove-task" :disabled="locked" @click="removeTask">确认删除</button>
+        </template>
+        <template v-else>
+          <p>已授权的需求不能直接删除。请先在下方「许可链核对」撤销授权，核实后再确认删除。</p>
+          <button v-if="active" :disabled="locked" @click="onAskRevokeGrant(); $nextTick(()=>revokeBox?.scrollIntoView({block:'center'}))">前往撤销授权</button>
+        </template>
+        <button :disabled="locked" @click="deletingTask=false;onCancelRevokeGrant()">取消删除</button>
+      </article>
       <article v-if="step==='request'">
         <h2>需求已保存</h2><p>{{ task.requirementText }}</p><button class="primary" @click="go(stage)">继续办理</button>
       </article>
       <article v-else-if="step==='grant'">
         <h2>{{ grant ? '采购授权' : '设置采购权限' }}</h2>
-        <p>采购主管授权给指定智能体。授权限定可执行的范围，每笔下单还需单独审批和签发凭证。</p>
+        <p>默认邀请全部准入供应商，可按需取消勾选。授权后将发布询价，下单仍需主管审批和签发凭证。</p>
         <div class="facts">
-          <span>供应商范围<strong>{{ grant ? grant.allowedSuppliers.map(supplierName).join('、') : '供应商一' }}</strong></span>
+          <span>供应商范围<strong>{{ (grant?.allowedSuppliers ?? selectedSuppliers).map(supplierName).join('、') || '请选择供应商' }}</strong></span>
           <span>授权上限 · 沿用预算<strong>{{ money(grant?.budgetLimit ?? task.budgetLimit) }}</strong></span>
           <span>允许动作<strong>仅创建订单</strong></span><span>绑定身份<strong>采购组织 · 采购智能体</strong></span>
         </div>
-        <p>当前演示仅接入一家供应商，比价对照该供应商的不同报价。</p>
-        <button v-if="!grant" class="primary" :disabled="locked || !!grantError && !!session.grantId" @click="authorize">确认授权</button>
+        <fieldset v-if="!grant" :disabled="locked" class="supplier-options">
+          <legend>允许参与比价和下单的供应商</legend>
+          <label v-for="id in supplierOptions" :key="id"><input type="checkbox" v-model="selectedSuppliers" :value="id"> {{ supplierName(id) }}</label>
+        </fieldset>
+        <button v-if="!grant" class="primary" :disabled="!selectedSuppliers.length || locked || !!grantError && !!session.grantId" @click="authorize">{{task.preference==='AI_REVIEW'?'确认授权并发布询价':'确认授权'}}</button>
         <button v-else-if="active" class="primary" @click="go('compare')">查看智能比价</button>
       </article>
       <article v-else-if="step==='compare'">
-        <header><h2>智能比价</h2><span v-if="tracesLoading">正在读取报价…</span></header>
-        <template v-if="!run">
+        <InquiryReview v-if="task.preference==='AI_REVIEW' && active && !plan" :task="task" :locked="locked" :ready="!!run&&run.status!=='Failed'" @submit="onStart"/>
+        <header v-else><h2>智能比价</h2><span v-if="tracesLoading">正在读取报价…</span></header>
+        <template v-if="!run && task.preference!=='AI_REVIEW'">
           <p>开始比价将调用真实模型。系统先按需求筛选并排序，再由模型说明推荐理由。此步骤不会下单。</p>
           <button v-if="hasAttempt" :disabled="busy" @click="onRestore">查询原比价结果</button>
           <button class="primary" :disabled="locked || !active || !!session.planId || (hasAttempt && !triedLookup)" @click="onStart">{{ busy?'正在启动…':hasAttempt?'按原参数重试':'开始比价' }}</button>
         </template>
-        <p v-else-if="run.status==='Running' && !plan" role="status">正在查询报价并生成推荐理由，页面会自动更新。刷新可恢复进度。</p>
+        <p v-else-if="run?.status==='Running' && !plan" role="status">正在核对报价并提交方案，页面会自动更新。</p>
         <p v-if="run?.status==='NoSolution'" class="warn">没有符合全部条件的报价。{{ constraints }} 请返回工作台新建申请调整需求。</p>
         <p v-if="run?.status==='Failed'" class="warn">智能体运行异常，请刷新核对结果后再处理。</p>
         <div v-if="quotes.length" class="scroll"><table>
@@ -1699,21 +1807,21 @@ onUnmounted(() => {
           <tbody><tr v-for="(q,i) in quotes" :key="i" :class="{chosen:matches(q)}">
             <td>{{ supplierName(q.supplierId) }} · {{ i+1 }}</td><td>{{ money(q.unitPrice) }}</td><td>{{ money(q.amount) }}</td>
             <td>{{ q.deliveryDays }} 天</td><td>{{ q.warrantyMonths }} 个月</td>
-            <td>{{ failures(q).join('、') || (matches(q)?'推荐 · 全部满足':'全部满足') }}</td>
+            <td>{{ failures(q).join('、') || (matches(q)?'已选 · 全部满足':'全部满足') }}</td>
           </tr></tbody>
         </table></div>
         <p v-else-if="plan && !tracesLoading">此记录没有完整报价明细，仅展示已保存的方案。</p>
-        <p v-if="plan">{{ rationale }}</p>
-        <button v-if="plan" class="primary" @click="go('review')">核对推荐方案</button>
+
+        <button v-if="plan" class="primary" @click="go('review')">核对所选方案</button>
       </article>
       <article v-else-if="(step==='review'||step==='issue') && snapshot && plan">
-        <h2>{{ step==='review'?'审核推荐方案':permit?'一次性下单凭证':'已批准，待签发' }}</h2>
+        <h2>{{ step==='review'?'审核所选方案':permit?'一次性下单凭证':'已批准，待签发' }}</h2>
         <div class="facts"><span>{{ supplierName(snapshot.supplierId) }} · {{ snapshot.quantity }} 件<strong>{{ money(snapshot.amount) }}</strong></span>
           <span>预算结余<strong>{{ money(task.budgetLimit-snapshot.amount) }}</strong></span>
           <span>交付 / 保修<strong>{{ snapshot.deliveryDays }} 天 / {{ snapshot.warrantyMonths }} 个月</strong></span>
           <span>条件核对<strong>{{ failures(snapshot).join('、') || '全部满足' }}</strong></span></div>
         <template v-if="step==='review'">
-          <p>{{ rationale }}</p><p>批准只确认当前报价版本、数量和金额。此时智能体仍不能下单。</p>
+          <p>批准只确认当前报价版本、数量和金额。此时智能体仍不能下单。</p>
           <button v-if="approval" class="primary" @click="go('issue')">查看凭证状态</button>
           <button v-else-if="!decision" class="primary" :disabled="locked || !active || !canApprove || !!plan.approvalId" @click="decision='approval'">批准方案</button>
         </template>
@@ -1741,6 +1849,13 @@ onUnmounted(() => {
         <p>最近查询时间 {{ checked }} · 供应商接单后点击刷新进度。交易时间以审计历史为准。</p>
       </article>
       <p v-else>正在核实关联记录，请刷新进度。</p>
+      <article v-if="plan && ['compare','review','issue','orders'].includes(step)" class="reason">
+        <h2>{{ USE_MOCK?'方案说明':'AI 推荐理由' }}</h2>
+        <p v-if="task.preference==='AI_REVIEW'">模型比较合格报价，主管确认最终选择，审批和签发仍需分别办理。</p>
+        <p v-else>历史方案按交期、总价依次排序，模型仅解释排序结果。</p>
+        <div v-if="rationale" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8">{{ rationale }}</div>
+        <p v-else>此方案没有保存额外的模型解释。</p>
+      </article>
       <article v-if="grant" class="proof">
         <header><h3>许可链核对</h3><strong>{{ active?'授权有效':'授权已撤销' }}</strong></header>
         <p>采购组织的主管负责授权与审批，智能体使用自己的身份提交订单。</p>
@@ -1758,7 +1873,7 @@ onUnmounted(() => {
         <template v-if="!order && permit?.status!=='Consumed'">
           <button v-if="active && !grantRevokeConfirm" :disabled="locked" @click="onAskRevokeGrant">撤销授权</button>
           <button v-if="permit?.status==='Active' && !permitRevokeConfirm" :disabled="locked" @click="onAskRevokePermit">撤销未使用凭证</button>
-          <div v-if="grantRevokeConfirm" class="warn">撤销后将阻止此授权下的新执行，已生成订单不受影响。
+          <div v-if="grantRevokeConfirm" ref="revokeBox" class="warn">撤销后将阻止此授权下的新执行，已生成订单不受影响。
             <button :disabled="locked" @click="onConfirmRevokeGrant">确认撤销授权</button><button @click="onCancelRevokeGrant">取消</button></div>
           <div v-if="permitRevokeConfirm" class="warn">撤销后此凭证无法再下单，若已被使用则无法撤回订单。
             <button :disabled="locked" @click="onConfirmRevokePermit">确认撤销凭证</button><button @click="onCancelRevokePermit">取消</button></div>
@@ -1769,6 +1884,9 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+textarea{display:block;width:100%;min-height:95px;resize:vertical;border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:8px;font:inherit}
+.supplier-options{display:flex;gap:18px;flex-wrap:wrap;border:1px solid var(--border);border-radius:10px;padding:16px;margin:16px 0}
+.supplier-options input{display:inline;width:auto;margin:0;accent-color:#2454aa}
 .wizard {display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr);line-height:1.65;overflow-wrap:anywhere}
 nav,article,form,.strip{background:white;border:1px solid var(--border);border-radius:14px}
 nav,.strip,header,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}

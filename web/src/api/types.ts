@@ -37,9 +37,9 @@ export interface RunTracePage {
   items: Trace[]
 }
 
-// 契约 A4：TaskInput / Task。金额单位为分；preference 固定 FASTEST_DELIVERY。
+// 契约 A4：TaskInput / Task。金额单位为分；FASTEST_DELIVERY 用于历史申请。
 // 主管与绑定 agent 由采购服务按会话确定，TaskInput 不包含身份字段。
-export type TaskPreference = 'FASTEST_DELIVERY'
+export type TaskPreference = 'FASTEST_DELIVERY' | 'AI_REVIEW'
 
 export interface TaskInput {
   taskId: string
@@ -50,6 +50,8 @@ export interface TaskInput {
   budgetLimit: number
   maxDeliveryDays: number
   minWarrantyMonths: number
+  specification?: string
+  priorities?: string
   preference: TaskPreference
 }
 

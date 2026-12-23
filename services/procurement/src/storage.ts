@@ -108,6 +108,26 @@ const migrations = [
         WHEN OLD.prepared_transaction IS NOT NULL AND NEW.prepared_transaction IS NOT OLD.prepared_transaction
         BEGIN SELECT RAISE(ABORT,'Prepared transaction is immutable'); END;`,
   },
+  {
+    version: 7,
+    sql: `DROP TRIGGER tasks_immutable;
+      CREATE TRIGGER tasks_immutable BEFORE UPDATE ON tasks
+      WHEN NEW.task_id IS NOT OLD.task_id OR NEW.grant_id IS NOT OLD.grant_id
+        OR NEW.owner_identity IS NOT OLD.owner_identity OR NEW.agent_identity IS NOT OLD.agent_identity
+        OR NEW.created_at IS NOT OLD.created_at
+        OR json_extract(NEW.input_json,'$.taskId') IS NOT OLD.task_id
+        OR json_extract(NEW.input_json,'$.grantId') IS NOT OLD.grant_id
+        OR EXISTS(SELECT 1 FROM operations WHERE action='CreateGrant' AND business_key=OLD.grant_id)
+        OR EXISTS(SELECT 1 FROM plans WHERE task_id=OLD.task_id)
+      BEGIN SELECT RAISE(ABORT,'Task inputs are immutable'); END;`,
+  },
+  {
+    version: 8,
+    sql: `CREATE TABLE archived_tasks (
+      task_id TEXT PRIMARY KEY REFERENCES tasks(task_id),
+      archived_at TEXT NOT NULL
+    ) STRICT;`,
+  },
 ];
 
 export function openStorage(path: string): DatabaseSync {

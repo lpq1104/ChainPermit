@@ -7,6 +7,7 @@ import {once} from 'node:events'
 import {parseEnv} from 'node:util'
 import assert from 'node:assert/strict'
 import {createServer} from 'vite'
+import {createServer as httpServer} from 'node:http'
 import {createGateway} from '../../../services/gateway/server.mjs'
 import {openStore,bindings,digest,secret} from '../../../services/gateway/store.mjs'
 import {supplier} from '../../../services/supplier/dist/src/server.js'
@@ -17,6 +18,14 @@ const root=process.cwd(),dir=await mkdtemp(join(tmpdir(),'cp-catalog-'))
 const live=parseEnv(await readFile('services/gateway/.env.v2','utf8'))
 const env=parseEnv(await readFile('services/procurement/.env.v2','utf8'))
 let procurement,source,gateway,vite
+const agent=httpServer((req,res)=>{
+ req.resume()
+ res.setHeader('Content-Type','application/json')
+ res.end(JSON.stringify({ok:true,data:req.url==='/api/v1/demand-draft'?{
+   itemName:'显示器',quantity:2,budgetYuan:'2500',maxDeliveryDays:3,minWarrantyMonths:null,
+   specification:'高清',priorities:'节能',questions:['最低保修期是多少？']
+ }:{run:null}}))
+})
 const db=openStore(':memory:'),quotes=new Receipts(':memory:')
 const origin='http://127.0.0.1:5191'
 try {
@@ -29,7 +38,8 @@ try {
  source=supplier(quotes,{SERVICE_MODE:'mock',MANAGED_CATALOG:'true',SUPPLIER_TOKEN:supplierToken,
   SUPERVISOR_TOKEN:secret(),AGENT_TOKEN:secret()})
  source.listen(0,'127.0.0.1');await once(source,'listening')
- const upstreams={supplier:{base:'http://127.0.0.1:'+source.address().port,token:supplierToken},
+ agent.listen(0,'127.0.0.1');await once(agent,'listening')
+ const upstreams={agent:{base:'http://127.0.0.1:'+agent.address().port,token:secret()},supplier:{base:'http://127.0.0.1:'+source.address().port,token:supplierToken},
   procurement:{base:'http://127.0.0.1:'+procurement.server.address().port,token:live.PROCUREMENT_TOKEN}}
  gateway=createGateway({db,origin,upstreams})
  gateway.listen(0,'127.0.0.1');await once(gateway,'listening')
@@ -64,7 +74,13 @@ try {
     await text('新建采购');await click('新建采购')
     await wait("!!document.querySelector('datalist option')")
     assert.equal(await ev("document.querySelector('datalist option').value"),'显示器')
-    await ev(`(()=>{const f=document.querySelectorAll('.fields input');for(const [i,value] of ['显示器','2','2500','3','24'].entries()){f[i].value=value;f[i].dispatchEvent(new Event('input',{bubbles:true}))}})()`)
+    await ev("document.querySelector('.assistant summary').click()")
+    await ev("(()=>{const el=document.querySelector('.assistant textarea');el.value='两台高清显示器，预算共2500元，3天内交货，最好节能';el.dispatchEvent(new Event('input',{bubbles:true}))})()")
+    await click('分析需求');await text('最低保修期是多少？')
+    assert.equal(await ev("document.querySelector('.fields input').value"),'')
+    await click('替换表单内容并继续编辑');await text('已填入')
+    assert.deepEqual(await ev("Array.from(document.querySelectorAll('.fields input'),x=>x.value)"),['显示器','2','2500','3',''])
+    await ev("(()=>{const el=document.querySelectorAll('.fields input')[4];el.value='24';el.dispatchEvent(new Event('input',{bubbles:true}))})()")
     await click('保存需求，设置权限');await text('确认授权')
     await text('显示器 × 2 件')
     await cdp.send('Page.reload');await text('显示器 × 2 件');await text('确认授权')
@@ -73,6 +89,14 @@ try {
     assert.equal(task.productId,quotes.catalog()[0].productId)
     assert.ok(task.requirementText.includes('显示器 2 件'))
     assert.equal(task.budgetLimit,250000)
+    await click('修改需求')
+    await text('修改采购需求')
+    await ev("(()=>{const q=document.querySelectorAll('.fields input')[1];q.value='3';q.dispatchEvent(new Event('input',{bubbles:true}))})()")
+    await click('保存修改');await text('显示器 × 3 件')
+    await cdp.send('Page.navigate',{url:origin+'/supervisor?view=requests'})
+    await text('最近申请');await click('修改需求');await text('修改采购需求')
+    await click('取消修改');await click('删除需求');await click('确认删除')
+    await text('最近申请中暂无对应记录')
    }
    await cdp.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false})
    await new Promise(r=>setTimeout(r,300))
@@ -87,6 +111,7 @@ try {
  }
 } finally {
  process.chdir(root)
+ agent.close()
  await vite?.close()
  if(gateway)await new Promise(r=>gateway.close(r))
  if(source)await new Promise(r=>source.close(r))

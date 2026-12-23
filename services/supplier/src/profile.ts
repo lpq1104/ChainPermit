@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { createHash, createPrivateKey, X509Certificate } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 
@@ -24,30 +25,48 @@ const mapping = z.object({
       role: text,
       supplierId: z.string().optional(),
       canonicalIdentity: text,
+      certificatePath: text.optional(), privateKeyDir: text.optional(), certificateSha256: text.optional(),
     }),
   ),
 });
 
-export function orgSettings(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+export function orgSettings(env: NodeJS.ProcessEnv, supplierId = 'supplier_01'): NodeJS.ProcessEnv {
   const base = env.ORGS_NETWORK_DIR?.trim();
-  if (!base) return env;
+  if (!base) {
+    if (supplierId !== 'supplier_01') throw new Error('Missing OrgS network directory');
+    return env;
+  }
   const read = (file: string) => JSON.parse(readFileSync(join(base, file), 'utf8'));
   const profile = connection.parse(read('connections/orgs.json'));
   const identities = mapping.parse(read('identities/identity-map.json'));
   const supplier = profile.identities.supplier;
-  const matches = identities.identities.filter((x) => x.alias === supplier.alias);
+  const alias = supplierId === 'supplier_01' ? supplier.alias : 'orgs-'+supplierId.replace('_','-');
+  const matches = identities.identities.filter((x) => x.alias === alias);
   const current = matches[0];
   if (
     matches.length !== 1 ||
     !current ||
     current.role !== 'supplier' ||
-    current.supplierId !== 'supplier_01' ||
+    current.supplierId !== supplierId ||
     current.mspId !== profile.mspId ||
     supplier.mspId !== profile.mspId ||
     identities.channel !== profile.channel ||
     !current.canonicalIdentity.startsWith('x509::')
   )
     throw new Error('OrgS identity mapping mismatch');
+  if (supplierId !== 'supplier_01') {
+    if (!current.certificatePath || !current.privateKeyDir) throw new Error('Missing supplier files');
+    const certPath = join(base,current.certificatePath);
+    const dir = join(base,current.privateKeyDir);
+    const keys = readdirSync(dir).filter(k=>k.endsWith('_sk'));
+    const cert = readFileSync(certPath);
+    if (keys.length !== 1 || createHash('sha256').update(cert).digest('hex') !== current.certificateSha256)
+      throw new Error('Invalid supplier credentials');
+    const keyPath = join(dir,keys[0]!);
+    if (!new X509Certificate(cert).checkPrivateKey(createPrivateKey(readFileSync(keyPath))))
+      throw new Error('Supplier key mismatch');
+    env = {...env, ORGS_CERT_PATH:certPath, ORGS_KEY_PATH:keyPath, ORGS_CANONICAL_IDENTITY:current.canonicalIdentity};
+  }
   const mapped: Record<string, string> = {
     ORGS_CANONICAL_IDENTITY: current.canonicalIdentity,
     ORGS_PEER_ALIAS: profile.peerHostAlias,

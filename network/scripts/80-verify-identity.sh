@@ -30,7 +30,7 @@ check() {
 
 check orgp orgp-supervisor
 check orgp orgp-agent-01
-check orgs orgs-supplier-01
+for n in 01 02 03; do check orgs "orgs-supplier-$n"; done
 check orga orga-auditor
 
 echo "" >>"$OUT"

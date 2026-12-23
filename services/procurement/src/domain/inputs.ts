@@ -23,7 +23,9 @@ export const taskInputSchema = z.strictObject({
   budgetLimit: positive,
   maxDeliveryDays: integer,
   minWarrantyMonths: integer,
-  preference: z.literal("FASTEST_DELIVERY"),
+  preference: z.enum(["FASTEST_DELIVERY","AI_REVIEW"]),
+  specification: z.string().max(800).optional(),
+  priorities: z.string().max(800).optional(),
 });
 const version = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const quoteFields = {
@@ -56,7 +58,7 @@ const safeAmount = (value: {
   );
 };
 export const quoteSchema = z
-  .strictObject({ ...quoteFields, description: text(0, 4000) })
+  .strictObject({ ...quoteFields, description: text(0, 4000), inquiryId:businessId.optional(), chosen:z.boolean().optional() })
   .refine(safeAmount);
 export const snapshotSchema = z
   .strictObject({

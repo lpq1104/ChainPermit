@@ -20,6 +20,7 @@ async function copy(){
     </div>
     <div class="facts">
       <span>采购方<b>采购机构</b></span>
+      <span>供应商<b>{{order.supplierId.replace('supplier_','供应商 ')}}</b></span>
       <span>商品单价<b>{{money(order.planSnapshot.unitPrice)}}</b></span>
       <span>交付周期<b>{{order.planSnapshot.deliveryDays}} 天</b></span>
       <span>保修期<b>{{order.planSnapshot.warrantyMonths}} 个月</b></span>

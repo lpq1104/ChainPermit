@@ -66,14 +66,14 @@ async function checkTask(task: Recent): Promise<Row> {
       try {
         const grant = (await procurementApi.getGrant(task.grantId)).data
         if (grant.status === 'Revoked') return { ...row, status: '授权已撤销' }
-        row.status = '待比价'
+        row.status = task.preference==='AI_REVIEW'?'询价与评审':'待比价'
       } catch (err) {
         if (err instanceof ApiError && err.httpStatus === 404) return row
         throw err
       }
       const run = await latestRun(task.taskId)
       if (run) {
-        row.status = { Running:'比价中', Failed:'执行异常', NoSolution:'无合适报价', WaitingApproval:'待审批', Completed:'已完成' }[run.status]
+        row.status = { Running: '比价中', Failed:'执行异常', NoSolution:'无合适报价', WaitingApproval:'待审批', Completed:'已完成' }[run.status]
         row.step = 'compare'
       }
       return row
@@ -125,7 +125,12 @@ async function refresh() {
 function detail(step: string, order?: string) {
   void router.push({ query: { view: props.view, detail: '1', step, order } })
 }
-function select(row: Row) {
+function select(row: Row, action?: 'edit'|'delete'|'copy') {
+  if (action === 'copy' && !pending.value) {
+    clearSession()
+    void router.push({query:{view:props.view,detail:'1',step:'request',copy:row.id}})
+    return
+  }
   if (row.task) {
     if (pending.value) return detail(session.write ? 'review' : 'compare')
     if (session.taskId !== row.id) clearSession()
@@ -136,7 +141,8 @@ function select(row: Row) {
     if (row.execution) saveExecution(row.execution)
     if (row.order) saveOrder(row.order)
   }
-  detail(row.step, row.task ? undefined : row.id)
+  if (action) void router.push({query:{view:props.view,detail:'1',step:row.step,action}})
+  else detail(row.step, row.task ? undefined : row.id)
 }
 function create() {
   if (pending.value) return
@@ -197,7 +203,13 @@ onMounted(() => refresh())
           <span class="amount">{{ formatted.format(row.amount / 100) }}</span>
           <span class="state" :class="{ attention: ['待审批','待签发','待确认接单','正在核实'].includes(row.status), failure: ['核验失败','执行异常'].includes(row.status) }">{{ row.status }}</span>
           <time>{{ date(row.time) }}</time>
-          <button class="open-record" @click="select(row)">{{ supervisor && pending ? '恢复待查' : view === 'materials' ? '核验材料' : row.status === '待审批' ? '去审批' : '查看详情' }} <ArrowRight /></button>
+          <div class="task-actions">
+            <button class="open-record" @click="select(row)">{{ supervisor && pending ? '恢复待查' : view === 'materials' ? '核验材料' : row.status === '待审批' ? '去审批' : '查看详情' }} <ArrowRight /></button>
+            <template v-if="!pending && row.task && (view==='requests'||view==='home') && row.status!=='核验失败'">
+              <button class="btn-link" @click="select(row,row.status==='已申请'?'edit':'copy')">{{ row.status==='已申请'?'修改需求':'复制修改' }}</button>
+              <button v-if="!row.order && !row.execution" class="remove-task" @click="select(row,'delete')">删除需求</button>
+            </template>
+          </div>
         </div>
       </template>
 

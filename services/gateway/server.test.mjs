@@ -3,7 +3,23 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { createGateway } from './server.mjs';
-import { bindings, digest, openStore, secret } from './store.mjs';
+import { bindings, digest, openStore, secret, issueInvite, register } from './store.mjs';
+
+test('supplier invitations reserve separate identities and replacement invalidates the old code', () => {
+  const db = openStore(':memory:');
+  try {
+    const codes = [1,2,3].map(()=>issueInvite(db,'supplier',24));
+    assert.throws(()=>issueInvite(db,'supplier',24));
+    const replacement = issueInvite(db,'supplier',24,'orgs-supplier-02');
+    const use = (username,invitation) => register(db,{username,invitation,salt:secret(),hash:secret()});
+    assert.equal(use('stale',codes[1]),false);
+    assert.equal(use('two',replacement),true);
+    assert.equal(use('one',codes[0]),true);
+    assert.equal(use('three',codes[2]),true);
+    assert.throws(()=>issueInvite(db,'supplier',24,'orgs-supplier-02'));
+    assert.equal(db.prepare('SELECT count(distinct identity) n FROM accounts').get().n,3);
+  } finally { db.close(); }
+});
 
 async function listen(server) {
   server.listen(0, '127.0.0.1');
