@@ -1,10 +1,22 @@
 # 6 号 xhy · AI 采购智能体
 
-**[正式实验](../../docs/report/6号_xhy.md#正式实验结果)的四组 AI 用例通过 33/33 轮。** 独立健康检查 `CP-HEALTH-001` 的 3 轮断言失败，项目整体为 [173/176 轮通过](../../artifacts/README.md)。
+**冻结版 [formal-01](../../docs/report/6号_xhy.md#正式实验结果) 的四组 AI 用例通过 33/33 轮。** 独立健康检查 `CP-HEALTH-001` 的 3 轮断言失败，项目整体为 [173/176 轮通过](../../artifacts/README.md)。这些统计不覆盖后续的答辩版 v2。
 
 本服务实现 [接口契约 A7](../../docs/api-contract.md#http) 的 Run 和 Trace API。它按 Task 的结构化约束比较报价，把指定报价和可核对的事实交给真实模型解释，再提交带版本和摘要的方案。主管批准并发证后，服务读取已有 Permit，沿用已持久化的请求编号消费和恢复。
 
-## 启动与复验
+## 答辩版 v2
+
+按[答辩版运行说明](../../docs/defense-v2.md)准备网络、四个后端、登录网关和前端。以下命令从仓库根目录执行。
+
+1. **首次配置**。先准备四个后端各自的 `.env` 和真实身份。模型地址、模型名和对应密钥放在 `services/agent/.env`。运行 `node services/gateway/prepare-v2.mjs` 生成六份本机配置。已有任一 `.env.v2` 时脚本会拒绝覆盖。
+2. **启动或更换密钥**。构建各服务后，在已有配置的环境运行 `node scripts/start-v2.mjs`。智能体使用 `services/agent/.env.v2`，修改原 `.env` 不会同步到这个文件。更换模型密钥时更新智能体的 `.env.v2`，再重启智能体。脚本会复用已运行的服务，切换版本时先停掉旧进程，避免同库双开。密钥和角色令牌都留在后端。
+3. **现场查看**。主管登录后，从工作台打开已有申请即可回看进度。页面经网关只读查询 `GET /gateway/agent/api/v1/tasks/:taskId/run`。服务按主管别名和任务编号返回最近创建的运行，没有可见记录时返回 `data.run=null`。查进度无需重新点击「开始比价」。新比价找到可行报价后会调用真实模型。
+
+新运行的 `GetQuote` 列表轨迹在 `output.quotes` 保留金额、交期和保修等比价字段，省略供应商自由文本。旧运行可能没有完整快照，演示时以已保存的方案为准。
+
+## v1 单服务开发与冻结版复验
+
+以下 `npm start`、`npm run check:real` 和 `npm run start:real` 读取旧版 `.env`。v2 网关使用单独生成的会话，不能混用两套启动方式。
 
 在 `services/agent` 目录使用 Node.js 22 和 npm。实测版本为 Node.js 22.24.0、npm 10.9.9、TypeScript 5.9.3 和 Zod 4.6.7。
 
@@ -75,7 +87,7 @@ curl http://127.0.0.1:3104/health
 
 新环境不会自动恢复这笔运行。可直接查看[续验记录](../../artifacts/ai-ui-closeout/closeout_20261220_03-resume-1797780609182/result.json)，无需模型密钥。该轮为 `formal=false`，不计入上方 33 轮。
 
-### 与 8 号前端联调
+### 与 8 号前端联调（v1）
 
 前端设置 `VITE_USE_MOCK=false` 后通过 HTTP 访问服务。按[前端操作单](../../web/README.md)选择测试范围。
 
