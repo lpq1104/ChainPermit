@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { productName } from '../api/products'
 import {ref} from 'vue'
 import { ShieldCheck, Copy } from 'lucide-vue-next'
 import type { Order } from '../api/types'
@@ -13,12 +14,13 @@ async function copy(){
 <template>
   <article class="sheet">
     <div class="tools">
-      <h2>{{order.planSnapshot.productId==='keyboard'?'键盘':order.planSnapshot.productId}} × {{order.planSnapshot.quantity}}</h2>
+      <h2>{{productName(order.planSnapshot.productId)}} × {{order.planSnapshot.quantity}}</h2>
       <span class="state" :class="{attention:order.status!=='Confirmed'}">{{order.status==='Confirmed'?'已确认接单':'待确认接单'}}</span>
       <strong class="total">{{money(order.amount)}}</strong>
     </div>
     <div class="facts">
       <span>采购方<b>采购机构</b></span>
+      <span>供应商<b>{{order.supplierId.replace('supplier_','供应商 ')}}</b></span>
       <span>商品单价<b>{{money(order.planSnapshot.unitPrice)}}</b></span>
       <span>交付周期<b>{{order.planSnapshot.deliveryDays}} 天</b></span>
       <span>保修期<b>{{order.planSnapshot.warrantyMonths}} 个月</b></span>

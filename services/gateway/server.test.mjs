@@ -3,7 +3,23 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { createGateway } from './server.mjs';
-import { bindings, digest, openStore, secret } from './store.mjs';
+import { bindings, digest, openStore, secret, issueInvite, register } from './store.mjs';
+
+test('supplier invitations reserve separate identities and replacement invalidates the old code', () => {
+  const db = openStore(':memory:');
+  try {
+    const codes = [1,2,3].map(()=>issueInvite(db,'supplier',24));
+    assert.throws(()=>issueInvite(db,'supplier',24));
+    const replacement = issueInvite(db,'supplier',24,'orgs-supplier-02');
+    const use = (username,invitation) => register(db,{username,invitation,salt:secret(),hash:secret()});
+    assert.equal(use('stale',codes[1]),false);
+    assert.equal(use('two',replacement),true);
+    assert.equal(use('one',codes[0]),true);
+    assert.equal(use('three',codes[2]),true);
+    assert.throws(()=>issueInvite(db,'supplier',24,'orgs-supplier-02'));
+    assert.equal(db.prepare('SELECT count(distinct identity) n FROM accounts').get().n,3);
+  } finally { db.close(); }
+});
 
 async function listen(server) {
   server.listen(0, '127.0.0.1');
@@ -99,6 +115,11 @@ test('invite, account context, session lifetime, and upstream permissions', asyn
     assert.equal((await request(path, 'GET', undefined, path.includes('/supplier/') ? auditor : supplier)).status, 403);
   }
   assert.equal(calls.length, 0);
+  assert.equal((await request('/gateway/supplier/api/v1/catalog', 'POST', {}, supervisor)).status, 403);
+  assert.equal((await request('/gateway/supplier/api/v1/catalog', 'GET', undefined, auditor)).status, 403);
+  assert.equal((await request('/gateway/supplier/api/v1/products', 'GET', undefined, auditor)).status, 403);
+  assert.equal((await request('/gateway/supplier/api/v1/products', 'GET', undefined, supervisor)).status, 200);
+  assert.equal((await request('/gateway/supplier/api/v1/catalog', 'POST', {}, supplier)).status, 200);
   assert.equal((await request('/gateway/supplier/api/v1/orders', 'GET', undefined, supplier)).status, 200);
   assert.equal((await request('/gateway/audit/api/v1/audit/orders', 'GET', undefined, auditor)).status, 200);
   assert.equal((await request('/gateway/agent/api/v1/tasks/k/run', 'GET', undefined, supervisor)).status, 200);

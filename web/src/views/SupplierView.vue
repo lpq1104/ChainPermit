@@ -35,6 +35,7 @@ const canConfirm = computed(() => order.value?.status === 'PendingSupplier'
 function describeError(err: unknown) {
   if (err instanceof ApiError && err.httpStatus === 403) return '当前身份无权查看这笔订单。'
   if (err instanceof ApiError && err.httpStatus === 404) return '本组织节点未找到对应记录。'
+  if (err instanceof ApiError && err.code === 'PLAN_MISMATCH') return '订单与报价或链上审批记录不一致，请核对原始报价。'
   return '暂时无法核验，请稍后重试。'
 }
 

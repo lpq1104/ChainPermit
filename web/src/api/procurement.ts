@@ -9,7 +9,7 @@ import type {
 } from './types'
 
 export interface ProcurementApi {
-  createTask(input: TaskInput): Promise<ApiSuccess<Task>>
+  createTask(input: TaskInput, edit?: boolean): Promise<ApiSuccess<Task>>
   getTask(taskId: string): Promise<ApiSuccess<Task>>
   createGrant(input: GrantInput): Promise<ApiSuccess<Grant>>
   getGrant(grantId: string): Promise<ApiSuccess<Grant>>
@@ -27,8 +27,8 @@ export interface ProcurementApi {
 }
 
 const realProcurementApi: ProcurementApi = {
-  async createTask(input) {
-    return requestJson<Task>(BASE_URLS.procurement, '/api/v1/tasks', {
+  async createTask(input, edit = false) {
+    return requestJson<Task>(BASE_URLS.procurement, '/api/v1/tasks' + (edit ? '/'+encodeURIComponent(input.taskId)+'/edit' : ''), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
@@ -114,6 +114,12 @@ const realProcurementApi: ProcurementApi = {
       method: 'GET',
     }, '采购服务')
   },
+}
+
+export function deleteTask(id: string) {
+  return requestJson<{taskId:string;archived:boolean}>(BASE_URLS.procurement,
+    '/api/v1/tasks/'+encodeURIComponent(id)+'/delete',
+    {method:'POST',headers:{'Content-Type':'application/json'},body:'{}'},'采购服务')
 }
 
 export const procurementApi: ProcurementApi = USE_MOCK ? mockProcurementApi : realProcurementApi

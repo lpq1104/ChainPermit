@@ -31,3 +31,10 @@ AC-06关闭；AC-08新交易恢复场景关闭，旧UNKNOWN缺原交易原文仍
 ## 复查入口
 
 `freeze-inventory.mjs`采集摘要；设置DOCKER_PATH后运行`freeze-runtime.mjs`，加`--isolated`比对隔离文件。`prepare-ac06-isolation.mjs`仅首次准备，目录存在时拒绝覆盖。在WSL运行隔离目录run-isolated.sh部署；设置DOCKER_PATH、NODE22_PATH后运行`verify-ac06-isolation.mjs`验证空账本和临时HTTP服务。
+
+
+## 冻结前检查归档
+
+原 freeze-check-20261221.md 的最终核验入口与结果已由本文及 artifacts/freeze-20261221/ 接续。完整冻结前检查原文可在 Git 提交 1d7c3d5 中读取。旧报告中的该文件名属于历史引用。
+
+`node tests/scripts/freeze-inventory.mjs` 采集源码与配置摘要，`node tests/scripts/freeze-runtime.mjs` 核对运行包，后者需要配置 DOCKER_PATH。两者均不自动授权部署或冻结。

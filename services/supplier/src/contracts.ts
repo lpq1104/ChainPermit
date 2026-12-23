@@ -126,9 +126,9 @@ export interface OrgS {
 }
 
 // Supplier-local checks of B2.4 and B5.1. No dependency on the procurement service.
-export async function verifyOrder(peer: OrgS, orderId: string): Promise<Order> {
+export async function verifyOrder(peer: OrgS, orderId: string, lookup?: (id: string) => Record<string,unknown> | undefined, supplierId = 'supplier_01'): Promise<Order> {
   const o = orderSchema.parse(await peer.evaluate('QueryOrder', { orderId }));
-  requireThat(o.orderId === orderId && o.supplierId === 'supplier_01', 'NOT_FOUND');
+  requireThat(o.orderId === orderId && o.supplierId === supplierId, 'NOT_FOUND');
   const pair = z
     .strictObject({ execution: executionSchema, order: orderSchema })
     .parse(await peer.evaluate('QueryExecutionById', { executionId: o.executionId }));
@@ -138,7 +138,7 @@ export async function verifyOrder(peer: OrgS, orderId: string): Promise<Order> {
   );
   const a = approvalSchema.parse(await peer.evaluate('QueryApproval', { approvalId: e.approvalId }));
   const s = o.planSnapshot;
-  const q = quotes.find((x) => x.quoteId === s.quoteId && x.quoteVersion === s.quoteVersion);
+  const q = lookup ? lookup(s.quoteId) : quotes.find((x) => x.quoteId === s.quoteId && x.quoteVersion === s.quoteVersion);
   requireThat(
     q &&
       Object.keys(quoteFields).every(

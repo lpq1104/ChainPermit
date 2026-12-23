@@ -1,7 +1,9 @@
+import { z } from 'zod';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { Configuration } from './config.js';
 import { Fault, id, runRequest, taskSchema, upstreamData, type Mode } from './contracts.js';
 import { data, DeepSeek, Gateways, type Fetch, type PlannerModel } from './dependencies.js';
+import { inquiryAction } from './inquiries.js';
 import { Runner } from './runner.js';
 import { RunStore } from './store.js';
 
@@ -107,6 +109,40 @@ export function createAgent(config: Configuration, options: { fetch?: Fetch; mod
     if (!token || !session) throw new Fault('UNAUTHENTICATED');
     if (session.role !== 'supervisor') throw new Fault('FORBIDDEN');
 
+    if (req.method==='POST' && path==='/api/v1/demand-draft') {
+      const input=z.strictObject({text:z.string().trim().min(1).max(2000)}).safeParse(await jsonBody(req));
+      if(!input.success) throw new Fault('INVALID_ARGUMENT');
+      if(config.mode!=='real'||!model.extract) throw new Fault('DEPENDENCY_UNAVAILABLE');
+      send(res,200,{ok:true,data:await model.extract(input.data.text)},config.mode);
+      return;
+    }
+    // Internal supervisor routes. The browser gateway never proxies the queue.
+    if(config.mode==='real' && path==='/api/v1/archives' && req.method==='GET'){
+      send(res,200,{ok:true,data:{job:store.pendingArchive(session.alias)}},config.mode);
+      return;
+    }
+    if(config.mode==='real' && path==='/api/v1/archives' && req.method==='POST'){
+      const result=z.strictObject({evidenceId:id,error:z.string().regex(/^[A-Z_]{1,64}$/).nullable()}).safeParse(await jsonBody(req));
+      if(!result.success) throw new Fault('INVALID_ARGUMENT');
+      store.archiveResult(session.alias,result.data.evidenceId,result.data.error);
+      send(res,200,{ok:true,data:{}},config.mode);
+      return;
+    }
+    const status=/^\/api\/v1\/archives\/([A-Za-z0-9_-]{1,96})$/.exec(path??'');
+    if(status && req.method==='GET'){
+      send(res,200,{ok:true,data:{items:store.archiveStatus(session.alias,status[1]!)}},config.mode);
+      return;
+    }
+    const rfq=/^\/api\/v1\/tasks\/([A-Za-z0-9_-]{1,96})\/(inquiry|publish|recommend|choose|close)$/.exec(path??'');
+    if (rfq && config.mode==='real' && req.method===(rfq[2]==='inquiry'?'GET':'POST')) {
+      const input=req.method==='POST'?await jsonBody(req):undefined;
+      const reply=await gateways.getTask(rfq[1]!,token);
+      const task=upstreamData(taskSchema,data(reply));
+      if(reply.mode!=='real'||task.taskId!==rfq[1]) throw new Fault('PLAN_MISMATCH');
+      const inquiry=await inquiryAction(gateways,task,rfq[2]!,model,input);
+      send(res,200,{ok:true,data:{inquiry}},config.mode);
+      return;
+    }
     if (req.method === 'POST' && path === '/api/v1/runs') {
       const parsed = runRequest.safeParse(await jsonBody(req));
       if (!parsed.success) throw new Fault('INVALID_ARGUMENT');

@@ -1,16 +1,18 @@
+import { auditArchive } from './archive.mjs';
 import { createServer } from 'node:http';
-import { bindings, checkPassword, digest, passwordHash, register, secret } from './store.mjs';
+import { createHmac } from 'node:crypto';
+import { suppliers, bindings, checkPassword, digest, passwordHash, register, secret } from './store.mjs';
 
 const id = '[A-Za-z0-9_-]{1,96}';
 export const services = {
   procurement: { role: 'supervisor', port: 3101,
     GET: `tasks|(?:tasks|grants|plans|approvals|permits|operations|executions|orders)/${id}|approvals/${id}/permit`,
-    POST: `tasks|grants|approvals|approvals/${id}/permit|(?:grants|permits)/${id}/revoke` },
+    POST: `tasks(?:/${id}/(?:edit|delete))?|grants|approvals|approvals/${id}/permit|(?:grants|permits)/${id}/revoke` },
   supplier: { role: 'supplier', port: 3102,
-    GET: `orders|(?:orders|operations)/${id}`, POST: `orders/${id}/confirm` },
+    GET: `inquiries|products|catalog|orders|(?:orders|operations)/${id}`, POST: `inquiries/${id}/bid|catalog(?:/${id}/(?:edit|delete))?|orders/${id}/confirm` },
   audit: { role: 'auditor', port: 3103,
     GET: `audit/orders(?:/${id}(?:/evidence)?)?`, POST: 'audit/verify-evidence' },
-  agent: { role: 'supervisor', port: 3104, GET: `(?:runs/${id}(?:/traces)?|tasks/${id}/run)`, POST: 'runs' },
+  agent: { role: 'supervisor', port: 3104, GET: `(?:runs/${id}(?:/traces)?|tasks/${id}/(?:run|inquiry))`, POST: `demand-draft|runs|tasks/${id}/(?:publish|recommend|choose|close)` },
 };
 
 class Fault extends Error {
@@ -122,7 +124,8 @@ export function createGateway({ db, origin, upstreams, now = Date.now }) {
       if (!account) throw unauthorized();
       if (/^\/auth\/(me|logout|context)$/.test(path ?? '')) action = `${method} ${path}`;
       const binding = bindings[account.role];
-      if (!binding || binding.identity !== account.identity || binding.organization !== account.organization) throw denied();
+      if (!binding || binding.organization !== account.organization ||
+        !(account.role === 'supplier' ? suppliers.includes(account.identity) : binding.identity === account.identity)) throw denied();
       if (method === 'GET' && path === '/auth/me') {
         const { id, username, role, organization, browser_id } = account;
         return ok(res, { id, username, role, organization, browserId: browser_id });
@@ -145,16 +148,30 @@ export function createGateway({ db, origin, upstreams, now = Date.now }) {
         return ok(res, {});
       }
 
+      const archive=/^\/gateway\/audit\/api\/v1\/archives\/([A-Za-z0-9_-]{1,96})(?:\/(auto_[a-f0-9]{64}))?$/.exec(path??'');
+      if(archive){
+        if(account.role!=='auditor'||method!=='GET') throw denied();
+        action='GET archive';
+        object=archive[1];
+        let result;
+        try { result=await auditArchive(upstreams,archive[1],archive[2]); }
+        catch { throw new Fault(502,'DEPENDENCY_UNAVAILABLE'); }
+        if(!authenticated.get(token,now())) throw unauthorized();
+        return ok(res,result);
+      }
       const match = /^\/gateway\/(procurement|supplier|audit|agent)\/(health|api\/v1\/[A-Za-z0-9_/-]+)$/.exec(path ?? '');
       if (!match) throw new Fault(404, 'NOT_FOUND');
       const [, service, route] = match;
       action = `${method} ${service}`;
       object = route;
       const rule = services[service][method];
-      if (services[service].role !== account.role || !(method === 'GET' && route === 'health')
+      const productLookup = service === 'supplier' && account.role === 'supervisor' && method === 'GET' && route === 'api/v1/products';
+      if ((!productLookup && services[service].role !== account.role) || !(method === 'GET' && route === 'health')
         && !(rule && new RegExp(`^api/v1/(?:${rule})$`).test(route))) throw denied();
       const { base, token: upstreamToken } = upstreams[service];
-      const headers = { Authorization: `Bearer ${upstreamToken}` };
+      const signerToken = service === 'supplier' && account.role === 'supplier' && account.identity !== bindings.supplier.identity
+        ? createHmac('sha256',upstreamToken).update(account.identity).digest('base64url') : upstreamToken;
+      const headers = { Authorization: `Bearer ${signerToken}` };
       let body;
       if (method === 'POST') {
         const data = await readJson(req, service === 'audit' ? 8 * 1024 * 1024 : 1024 * 1024);

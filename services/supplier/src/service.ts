@@ -62,13 +62,18 @@ export class SupplierService {
   constructor(
     private db: Receipts,
     private peer: OrgS,
+    private managed = false,
+    private supplierId = 'supplier_01',
   ) {}
+  private verify(orderId: string) {
+    return verifyOrder(this.peer, orderId, this.managed ? id => this.db.historicalQuote(id) : undefined, this.supplierId);
+  }
   private get owner() {
     return this.peer.identity;
   }
 
   async order(orderId: string) {
-    const order = await verifyOrder(this.peer, orderId);
+    const order = await this.verify(orderId);
     // On reload the console reads the order and clears its pending marker on Confirmed.
     // Finish only a confirmation this identity already submitted. Never submit from a read.
     if (order.status === 'Confirmed') {
@@ -124,7 +129,7 @@ export class SupplierService {
   async content(evidenceId: string) {
     const file = this.db.file(this.owner, evidenceId);
     requireThat(file, 'NOT_FOUND');
-    await verifyOrder(this.peer, file.orderId);
+    await this.verify(file.orderId);
     await this.evidence(file);
     return success({
       evidenceId,
@@ -144,7 +149,7 @@ export class SupplierService {
     }
     try {
       if (op.resourceType === 'Order') {
-        const order = await verifyOrder(this.peer, op.resourceId);
+        const order = await this.verify(op.resourceId);
         const c = order.supplierConfirmation;
         requireThat(order.status === 'Confirmed' && c, 'DEPENDENCY_UNAVAILABLE');
         // A simultaneous confirmation may have won. Bind the receipt to the original transaction.
@@ -215,7 +220,7 @@ export class SupplierService {
   async confirm(orderId: string) {
     const active = this.db.active(this.owner, 'Order', orderId);
     if (active && active.status !== 'VALID') return pending(active);
-    const order = await verifyOrder(this.peer, orderId);
+    const order = await this.verify(orderId);
     if (order.status === 'Confirmed') {
       await this.accept(order);
       return success(order, { replayed: true, originalTxId: order.supplierConfirmation!.confirmTxId });
@@ -235,7 +240,7 @@ export class SupplierService {
       const op = this.db.active(this.owner, 'Evidence', file.evidenceId);
       if (op && op.status !== 'VALID') return pending(op);
     }
-    await verifyOrder(this.peer, file.orderId);
+    await this.verify(file.orderId);
     const stored = existing ?? this.db.save(this.owner, file);
     requireThat(stored, 'NOT_FOUND');
     requireThat(
@@ -278,7 +283,7 @@ export class SupplierService {
       for (const item of page.items) {
         if (item.status !== 'Confirmed') continue;
         try {
-          await this.accept(await verifyOrder(this.peer, item.orderId));
+          await this.accept(await this.verify(item.orderId));
         } catch {
           deferred++;
         }

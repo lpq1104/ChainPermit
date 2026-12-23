@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { readContext, writeContext } from '../api/session'
 import { computed, onMounted, ref, onUnmounted } from 'vue'
+import { requestJson } from '../api/http'
 import { auditApi } from '../api/audit'
 import { MAX_EVIDENCE_BYTES, decodeStrictBase64 } from '../api/base64'
 import { useRoute } from 'vue-router'
@@ -70,8 +71,42 @@ function resetEvidenceForm() {
   readingFile.value = false
 }
 
+type ArchiveState={kind:keyof typeof kinds,error:string|null,nextAt:number|null}
+const archive=ref<ArchiveState[]>([])
+const archiveUnavailable=ref(false)
+function archiveLabel(kind:ArchiveState['kind']){
+  const job=archive.value.find(j=>j.kind===kind)
+  if(!job)return '尚未登记'
+  if(job.error)return '等待重试 · '+job.error
+  return job.nextAt===null?'等待节点同步':'正在归档'
+}
+async function downloadOriginal(){
+  const target=evidenceId.value
+  const seq=++verifySeq
+  verifying.value=true
+  verifyError.value=''
+  verifyResult.value=null
+  try{
+    const {data}=await requestJson<{contentBase64:string}>('/gateway/audit',
+      '/api/v1/archives/'+loadedOrderId.value+'/'+target,{method:'GET'},'材料归档')
+    if(seq!==verifySeq)return
+    const bytes=Uint8Array.from(atob(data.contentBase64),c=>c.charCodeAt(0))
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(new Blob([bytes],{type:'application/json'}))
+    link.download=registered.value!.kind+'_'+loadedOrderId.value+'.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  }catch{
+    if(seq===verifySeq) verifyError.value='无法获取与登记摘要一致的原件，请检查采购服务或联系管理员。'
+  }finally{if(seq===verifySeq)verifying.value=false}
+}
 async function loadEvidence(id: string) {
   const seq = ++evidenceSeq
+  archive.value=[]
+  archiveUnavailable.value=false
+  if(!USE_MOCK)void requestJson<{items:ArchiveState[]}>('/gateway/audit','/api/v1/archives/'+id,{method:'GET'},'材料归档')
+    .then(({data})=>{if(seq===evidenceSeq)archive.value=data.items})
+    .catch(()=>{if(seq===evidenceSeq)archiveUnavailable.value=true})
 
   evidenceError.value = ''
   try {
@@ -310,12 +345,13 @@ onUnmounted(()=>{orderSeq++;evidenceSeq++;fileSeq++;verifySeq++})
       <article v-else class="sheet">
         <div class="tools"><h2>登记材料</h2><RouterLink class="switch-view" :to="{query:{...route.query,view:'history'}}">查看交易时间线 →</RouterLink></div>
         <p v-if="evidenceError" role="alert">{{evidenceError}}</p>
-        <p v-else-if="!evidence?.items.length">未找到本单的材料登记。</p>
+        <p v-else-if="evidence && !evidence.items.some(i=>i.result==='REGISTERED')">本单暂未查到登记。新订单在智能体确认下单后异步归档，请稍后重新读取。历史订单可能没有材料。</p>
+        <p v-if="archiveUnavailable">暂时无法读取归档进度，以下登记结果以审计节点为准。</p>
         <div class="choices">
           <button v-for="item in evidence?.items" :key="item.evidenceId||item.kind"
             :disabled="!item.evidenceId || item.result!=='REGISTERED' || verifying" :aria-pressed="!!item.evidenceId && evidenceId===item.evidenceId"
             @click="choose(item.evidenceId!)">
-            <b>{{kinds[item.kind]}}</b><small>{{item.result==='REGISTERED'?'已登记':'未找到登记'}}</small>
+            <b>{{kinds[item.kind]}}</b><small>{{item.result==='REGISTERED'?'已登记':archiveLabel(item.kind)}}</small>
           </button>
         </div>
         <template v-if="registered">
@@ -323,6 +359,7 @@ onUnmounted(()=>{orderSeq++;evidenceSeq++;fileSeq++;verifySeq++})
             <dl><dt>登记身份</dt><dd>{{registered.registrantIdentity}}</dd><dt>登记交易</dt><dd>{{registered.createTxId}}</dd>
             <dt>材料编号</dt><dd>{{registered.evidenceId}}</dd><dt>登记摘要</dt><dd>{{registered.expectedHash}}</dd></dl>
           </details>
+          <button v-if="!USE_MOCK && registered.evidenceId?.startsWith('auto_')" class="refresh" :disabled="verifying" @click="downloadOriginal">下载归档原件</button>
           <p>选择对应原件，最多 5 MB。审计服务将计算并比对文件摘要，内容一致仅表示字节相符。</p>
           <div class="tools">
             <input :key="evidenceId" type="file" aria-label="选择材料原件" :disabled="verifying" @change="onFile"/>
