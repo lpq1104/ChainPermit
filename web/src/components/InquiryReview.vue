@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { computed,onMounted,ref } from 'vue'
+import { computed,ref,watch } from 'vue'
 import type {Task} from '../api/types'
 import {requestJson} from '../api/http'
 
 type Bid={quoteId:string;supplierId:string;description:string;amount:number;unitPrice:number;deliveryDays:number;warrantyMonths:number}
-type Inquiry={revision:number;items:Bid[];suppliers:string[];closed:boolean;review?:{quoteId:string;modelId:string;rationale:string};choice?:{quoteId:string;reason:string}}
+type Inquiry={taskId:string;revision:number;items:Bid[];suppliers:string[];closed:boolean;review?:{quoteId:string;modelId:string;rationale:string};choice?:{quoteId:string;reason:string}}
 const props=defineProps<{task:Task;locked:boolean;ready:boolean}>()
 const emit=defineEmits<{submit:[]}>()
 const state=ref<Inquiry|null>(null),loading=ref(''),error=ref('')
-const selected=ref(''),reason=ref('')
+const selected=ref(''),reason=ref(''),notice=ref('')
 const money=(n:number)=>(n/100).toFixed(2)+' 元'
 const label=(b?:Bid)=>b?.supplierId.replace('supplier_','供应商 ')??''
 const bid=computed(()=>state.value?.items.find(q=>q.quoteId===selected.value))
@@ -18,23 +18,44 @@ function issues(q:Bid){
     q.warrantyMonths<props.task.minWarrantyMonths?'保修不足':''].filter(Boolean).join('、')
 }
 const eligible=computed(()=>state.value?.items.filter(q=>!issues(q))??[])
+const validBid=computed(()=>!!bid.value && !issues(bid.value))
+const canChoose=computed(()=>!!state.value?.review && !state.value.closed && validBid.value &&
+  !props.locked && !loading.value && !error.value && (!alternative.value || !!reason.value))
+function applyInquiry(next:Inquiry|null,refresh:boolean){
+  const previous=state.value
+  state.value=next
+  if(refresh && previous?.review && !previous.closed && !next?.closed && !next?.choice){
+    // 供应商更新报价和重新评审都会递增版本。仅保留同一版本中仍合格的选择。
+    if(next && previous.taskId===next.taskId && previous.revision===next.revision &&
+      previous.review.quoteId===next.review?.quoteId && validBid.value)return
+    notice.value='报价或推荐已更新，请重新确认'
+  }
+  selected.value=next?.choice?.quoteId??next?.review?.quoteId??''
+  reason.value=next?.choice?.reason??''
+}
+let requestId=0
 async function act(action='inquiry'){
-  if(loading.value)return
-  loading.value=action;error.value=''
+  if(loading.value || (action==='choose' && !canChoose.value))return
+  const id=++requestId
+  loading.value=action;error.value='';notice.value=''
   try{
-    const input=action==='choose'?{revision:state.value?.revision,quoteId:selected.value,reason:reason.value}:{}
+    const input=action==='choose'?{revision:state.value?.revision,quoteId:selected.value,reason:alternative.value?reason.value:''}:{}
     const res=await requestJson<{inquiry:Inquiry|null}>('/gateway/agent','/api/v1/tasks/'+props.task.taskId+'/'+action,
       action==='inquiry'?{method:'GET'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)},'采购询价')
-    state.value=res.data.inquiry
-    selected.value=state.value?.choice?.quoteId??state.value?.review?.quoteId??''
-    reason.value=state.value?.choice?.reason??''
+    if(id!==requestId)return
+    applyInquiry(res.data.inquiry,action==='inquiry')
     if(action==='choose' && state.value?.choice)emit('submit')
   }catch{
+    if(id!==requestId)return
     error.value=action==='recommend'?'评审未完成。请刷新核对报价，若未变化请检查模型服务。':
       '未能核实询价状态，可能有供应商更新了报价。请先刷新报价。'
-  }finally{loading.value=''}
+  }finally{if(id===requestId)loading.value=''}
 }
-onMounted(()=>act())
+watch(()=>props.task.taskId,()=>{
+  applyInquiry(null,false)
+  loading.value=''
+  void act()
+},{immediate:true})
 </script>
 <template>
 <div class="review">
@@ -42,6 +63,7 @@ onMounted(()=>act())
   <p v-if="task.specification">公开规格 · {{task.specification}}</p>
   <p>内部偏好 · {{task.priorities||'综合考虑总成本、交付和售后'}}</p>
   <p role="alert" v-if="error">{{error}}</p>
+  <p role="status" v-if="notice">{{notice}}</p>
   <p role="status" v-if="loading">{{loading==='recommend'?'模型正在比较合格报价与采购偏好…':'正在核对询价…'}}</p>
   <template v-if="state">
     <p>已响应 {{state.items.length}} / {{state.suppliers.length}} 家 · 合格 {{eligible.length}} 家</p>
@@ -49,7 +71,7 @@ onMounted(()=>act())
     <p v-else-if="!eligible.length">暂时没有合格报价，可以等待供应商补充或修改报价。</p>
     <div class="bids">
       <label v-for="q in state.items" :key="q.quoteId" :class="{picked:selected===q.quoteId}">
-        <span><input type="radio" v-if="state.review" v-model="selected" :value="q.quoteId"
+        <span><input type="radio" v-if="state.review" v-model="selected" :value="q.quoteId" @change="reason=''"
           :disabled="!!issues(q)||state.closed||!!loading||locked">{{label(q)}}
           <b v-if="state.review?.quoteId===q.quoteId"> · AI 首选</b>
           <b v-else-if="state.review&&!issues(q)"> · 备选</b></span>
@@ -68,9 +90,9 @@ onMounted(()=>act())
     </div>
     <template v-if="state.review && bid && !state.closed">
       <h3>主管拟选 · {{label(bid)}} · {{money(bid.amount)}}</h3>
-      <label v-if="alternative">改选理由（必填）<textarea v-model.trim="reason" maxlength="500"></textarea></label>
+      <label v-if="alternative">改选理由（必填）<textarea v-model.trim="reason" :disabled="!!loading||locked" maxlength="500"></textarea></label>
       <p>点击上方合格报价可改选。确认后将结束询价、锁定报价并生成待审批方案，此时不会下单。</p>
-      <button class="primary" :disabled="!!loading||locked||!!error||(alternative&&!reason)" @click="act('choose')">结束询价并提交所选方案</button>
+      <button class="primary" :disabled="!canChoose" @click="act('choose')">结束询价并提交所选方案</button>
     </template>
     <template v-if="state.choice">
       <p>已锁定 {{label(bid)}} · {{state.choice.reason||'采纳推荐'}}</p>

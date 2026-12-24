@@ -150,7 +150,11 @@ function create() {
   clearSession()
   detail('request')
 }
-watch(() => props.view, () => { filter.value = ''; query.value = '' })
+function clearFilters() {
+  filter.value = ''
+  query.value = ''
+}
+watch(() => props.view, clearFilters)
 onMounted(() => refresh())
 onUnmounted(() => invalidateSession())
 </script>
@@ -185,7 +189,7 @@ onUnmounted(() => invalidateSession())
     <section class="records">
       <div class="list-head">
         <h2>{{ filter || '最近申请' }}</h2>
-        <button v-if="filter" class="btn-link" @click="filter = ''">查看全部</button>
+        <button v-if="filter || query" class="btn-link" @click="clearFilters">清除筛选</button>
         <button v-if="view === 'requests'" class="primary" :disabled="!!pending" @click="create"><Plus />新建采购</button>
         <form class="search" @submit.prevent>
           <Search /><input v-model.trim="query" aria-label="搜索申请" placeholder="搜索商品或编号" />
@@ -196,7 +200,7 @@ onUnmounted(() => invalidateSession())
       <p v-else-if="error" class="blank" role="alert">{{ error }}</p>
       <div v-else-if="!visible.length" class="blank">
         <Inbox />
-        <span>{{ query ? '未找到匹配的申请' : '最近申请中暂无对应记录' }}</span>
+        <span>{{ filter || query ? '最近 8 笔申请中没有匹配记录' : '最近申请中暂无对应记录' }}</span>
       </div>
       <template v-else>
         <div class="record columns"><span>采购内容</span><span>{{ supervisor ? '预算上限' : '订单金额' }}</span><span>状态</span><span>{{ supervisor ? '申请时间' : '核验时间' }}</span><span>操作</span></div>
