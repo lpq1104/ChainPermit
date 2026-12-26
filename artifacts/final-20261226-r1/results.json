@@ -1,0 +1,1539 @@
+[
+  {
+    "name": "local chaincode",
+    "mode": "local",
+    "startedAt": "2026-12-26T15:26:35.895Z",
+    "status": "PASS",
+    "data": {
+      "exitCode": 0,
+      "durationMs": 48377,
+      "tap": [
+        "# tests 46",
+        "# pass 46",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0"
+      ]
+    },
+    "elapsedMs": 48382.219000000005,
+    "finishedAt": "2026-12-26T15:27:24.302Z"
+  },
+  {
+    "name": "local services/procurement",
+    "mode": "local",
+    "startedAt": "2026-12-26T15:27:24.305Z",
+    "status": "PASS",
+    "data": {
+      "exitCode": 0,
+      "durationMs": 66155,
+      "tap": [
+        "# tests 55",
+        "# pass 55",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# tests 5",
+        "# pass 5",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0"
+      ]
+    },
+    "elapsedMs": 66154.3011,
+    "finishedAt": "2026-12-26T15:28:30.474Z"
+  },
+  {
+    "name": "local services/supplier",
+    "mode": "local",
+    "startedAt": "2026-12-26T15:28:30.475Z",
+    "status": "PASS",
+    "data": {
+      "exitCode": 0,
+      "durationMs": 16130,
+      "tap": [
+        "# tests 26",
+        "# pass 26",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0"
+      ]
+    },
+    "elapsedMs": 16130.534500000009,
+    "finishedAt": "2026-12-26T15:28:46.607Z"
+  },
+  {
+    "name": "local services/agent",
+    "mode": "local",
+    "startedAt": "2026-12-26T15:28:46.609Z",
+    "status": "PASS",
+    "data": {
+      "exitCode": 0,
+      "durationMs": 16508,
+      "tap": [
+        "# tests 24",
+        "# pass 24",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0"
+      ]
+    },
+    "elapsedMs": 16507.907400000026,
+    "finishedAt": "2026-12-26T15:29:03.118Z"
+  },
+  {
+    "name": "local services/audit",
+    "mode": "local",
+    "startedAt": "2026-12-26T15:29:03.119Z",
+    "status": "PASS",
+    "data": {
+      "exitCode": 0,
+      "durationMs": 57539,
+      "tap": [
+        "# tests 57",
+        "# pass 57",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0"
+      ]
+    },
+    "elapsedMs": 57540.558699999994,
+    "finishedAt": "2026-12-26T15:30:00.660Z"
+  },
+  {
+    "name": "local tests",
+    "mode": "local",
+    "startedAt": "2026-12-26T15:30:00.661Z",
+    "status": "PASS",
+    "data": {
+      "exitCode": 0,
+      "durationMs": 972,
+      "tap": [
+        "# tests 4",
+        "# pass 4",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0"
+      ]
+    },
+    "elapsedMs": 972.2386000000115,
+    "finishedAt": "2026-12-26T15:30:01.634Z"
+  },
+  {
+    "name": "local --test services/gateway/archive.test.mjs services/gateway/server.test.mjs",
+    "mode": "local",
+    "startedAt": "2026-12-26T15:30:01.635Z",
+    "status": "PASS",
+    "data": {
+      "exitCode": 0,
+      "tap": [
+        "# tests 3",
+        "# pass 3",
+        "# fail 0",
+        "# skipped 0"
+      ]
+    },
+    "elapsedMs": 2415.2954999999783,
+    "finishedAt": "2026-12-26T15:30:04.052Z"
+  },
+  {
+    "name": "local tests/rfq.mjs",
+    "mode": "local",
+    "startedAt": "2026-12-26T15:30:04.053Z",
+    "status": "PASS",
+    "data": {
+      "exitCode": 0,
+      "tap": []
+    },
+    "elapsedMs": 1506.2718000000168,
+    "finishedAt": "2026-12-26T15:30:05.561Z"
+  },
+  {
+    "name": "local web/node_modules/vite/bin/vite.js build --mode v2",
+    "mode": "local",
+    "startedAt": "2026-12-26T15:30:05.564Z",
+    "status": "RUNNING"
+  },
+  {
+    "name": "real health 1",
+    "mode": "real",
+    "startedAt": "2026-12-26T15:31:02.361Z",
+    "status": "PASS",
+    "data": {
+      "procurement": {
+        "status": 200,
+        "json": {
+          "ok": true,
+          "data": {
+            "service": "procurement",
+            "mode": "real",
+            "dependencies": {
+              "database": {
+                "status": "UP"
+              },
+              "fabric": {
+                "status": "UP"
+              }
+            }
+          }
+        },
+        "data": {
+          "service": "procurement",
+          "mode": "real",
+          "dependencies": {
+            "database": {
+              "status": "UP"
+            },
+            "fabric": {
+              "status": "UP"
+            }
+          }
+        }
+      },
+      "supplier": {
+        "status": 200,
+        "json": {
+          "ok": true,
+          "data": {
+            "service": "supplier",
+            "mode": "real",
+            "dependencies": {
+              "sqlite": {
+                "status": "UP"
+              },
+              "orgS": {
+                "status": "UP"
+              }
+            }
+          },
+          "meta": {
+            "mode": "real"
+          }
+        },
+        "data": {
+          "service": "supplier",
+          "mode": "real",
+          "dependencies": {
+            "sqlite": {
+              "status": "UP"
+            },
+            "orgS": {
+              "status": "UP"
+            }
+          }
+        }
+      },
+      "audit": {
+        "status": 200,
+        "json": {
+          "ok": true,
+          "data": {
+            "service": "audit",
+            "mode": "real",
+            "dependencies": {
+              "fabric": {
+                "status": "UP"
+              }
+            }
+          },
+          "meta": {
+            "mode": "real"
+          }
+        },
+        "data": {
+          "service": "audit",
+          "mode": "real",
+          "dependencies": {
+            "fabric": {
+              "status": "UP"
+            }
+          }
+        }
+      },
+      "agent": {
+        "status": 200,
+        "json": {
+          "ok": true,
+          "data": {
+            "service": "agent",
+            "mode": "real",
+            "dependencies": {
+              "procurement": {
+                "status": "UP"
+              },
+              "supplier": {
+                "status": "UP"
+              },
+              "model": {
+                "status": "UP"
+              },
+              "sqlite": {
+                "status": "UP"
+              },
+              "supervisorSession": {
+                "status": "UP"
+              }
+            }
+          }
+        },
+        "data": {
+          "service": "agent",
+          "mode": "real",
+          "dependencies": {
+            "procurement": {
+              "status": "UP"
+            },
+            "supplier": {
+              "status": "UP"
+            },
+            "model": {
+              "status": "UP"
+            },
+            "sqlite": {
+              "status": "UP"
+            },
+            "supervisorSession": {
+              "status": "UP"
+            }
+          }
+        }
+      }
+    },
+    "elapsedMs": 93.34779999999955,
+    "finishedAt": "2026-12-26T15:31:02.456Z"
+  },
+  {
+    "name": "real health 2",
+    "mode": "real",
+    "startedAt": "2026-12-26T15:31:02.458Z",
+    "status": "PASS",
+    "data": {
+      "procurement": {
+        "status": 200,
+        "json": {
+          "ok": true,
+          "data": {
+            "service": "procurement",
+            "mode": "real",
+            "dependencies": {
+              "database": {
+                "status": "UP"
+              },
+              "fabric": {
+                "status": "UP"
+              }
+            }
+          }
+        },
+        "data": {
+          "service": "procurement",
+          "mode": "real",
+          "dependencies": {
+            "database": {
+              "status": "UP"
+            },
+            "fabric": {
+              "status": "UP"
+            }
+          }
+        }
+      },
+      "supplier": {
+        "status": 200,
+        "json": {
+          "ok": true,
+          "data": {
+            "service": "supplier",
+            "mode": "real",
+            "dependencies": {
+              "sqlite": {
+                "status": "UP"
+              },
+              "orgS": {
+                "status": "UP"
+              }
+            }
+          },
+          "meta": {
+            "mode": "real"
+          }
+        },
+        "data": {
+          "service": "supplier",
+          "mode": "real",
+          "dependencies": {
+            "sqlite": {
+              "status": "UP"
+            },
+            "orgS": {
+              "status": "UP"
+            }
+          }
+        }
+      },
+      "audit": {
+        "status": 200,
+        "json": {
+          "ok": true,
+          "data": {
+            "service": "audit",
+            "mode": "real",
+            "dependencies": {
+              "fabric": {
+                "status": "UP"
+              }
+            }
+          },
+          "meta": {
+            "mode": "real"
+          }
+        },
+        "data": {
+          "service": "audit",
+          "mode": "real",
+          "dependencies": {
+            "fabric": {
+              "status": "UP"
+            }
+          }
+        }
+      },
+      "agent": {
+        "status": 200,
+        "json": {
+          "ok": true,
+          "data": {
+            "service": "agent",
+            "mode": "real",
+            "dependencies": {
+              "procurement": {
+                "status": "UP"
+              },
+              "supplier": {
+                "status": "UP"
+              },
+              "model": {
+                "status": "UP"
+              },
+              "sqlite": {
+                "status": "UP"
+              },
+              "supervisorSession": {
+                "status": "UP"
+              }
+            }
+          }
+        },
+        "data": {
+          "service": "agent",
+          "mode": "real",
+          "dependencies": {
+            "procurement": {
+              "status": "UP"
+            },
+            "supplier": {
+              "status": "UP"
+            },
+            "model": {
+              "status": "UP"
+            },
+            "sqlite": {
+              "status": "UP"
+            },
+            "supervisorSession": {
+              "status": "UP"
+            }
+          }
+        }
+      }
+    },
+    "elapsedMs": 87.01059999999961,
+    "finishedAt": "2026-12-26T15:31:02.546Z"
+  },
+  {
+    "name": "real health 3",
+    "mode": "real",
+    "startedAt": "2026-12-26T15:31:02.547Z",
+    "status": "PASS",
+    "data": {
+      "procurement": {
+        "status": 200,
+        "json": {
+          "ok": true,
+          "data": {
+            "service": "procurement",
+            "mode": "real",
+            "dependencies": {
+              "database": {
+                "status": "UP"
+              },
+              "fabric": {
+                "status": "UP"
+              }
+            }
+          }
+        },
+        "data": {
+          "service": "procurement",
+          "mode": "real",
+          "dependencies": {
+            "database": {
+              "status": "UP"
+            },
+            "fabric": {
+              "status": "UP"
+            }
+          }
+        }
+      },
+      "supplier": {
+        "status": 200,
+        "json": {
+          "ok": true,
+          "data": {
+            "service": "supplier",
+            "mode": "real",
+            "dependencies": {
+              "sqlite": {
+                "status": "UP"
+              },
+              "orgS": {
+                "status": "UP"
+              }
+            }
+          },
+          "meta": {
+            "mode": "real"
+          }
+        },
+        "data": {
+          "service": "supplier",
+          "mode": "real",
+          "dependencies": {
+            "sqlite": {
+              "status": "UP"
+            },
+            "orgS": {
+              "status": "UP"
+            }
+          }
+        }
+      },
+      "audit": {
+        "status": 200,
+        "json": {
+          "ok": true,
+          "data": {
+            "service": "audit",
+            "mode": "real",
+            "dependencies": {
+              "fabric": {
+                "status": "UP"
+              }
+            }
+          },
+          "meta": {
+            "mode": "real"
+          }
+        },
+        "data": {
+          "service": "audit",
+          "mode": "real",
+          "dependencies": {
+            "fabric": {
+              "status": "UP"
+            }
+          }
+        }
+      },
+      "agent": {
+        "status": 200,
+        "json": {
+          "ok": true,
+          "data": {
+            "service": "agent",
+            "mode": "real",
+            "dependencies": {
+              "procurement": {
+                "status": "UP"
+              },
+              "supplier": {
+                "status": "UP"
+              },
+              "model": {
+                "status": "UP"
+              },
+              "sqlite": {
+                "status": "UP"
+              },
+              "supervisorSession": {
+                "status": "UP"
+              }
+            }
+          }
+        },
+        "data": {
+          "service": "agent",
+          "mode": "real",
+          "dependencies": {
+            "procurement": {
+              "status": "UP"
+            },
+            "supplier": {
+              "status": "UP"
+            },
+            "model": {
+              "status": "UP"
+            },
+            "sqlite": {
+              "status": "UP"
+            },
+            "supervisorSession": {
+              "status": "UP"
+            }
+          }
+        }
+      }
+    },
+    "elapsedMs": 76.26080000000002,
+    "finishedAt": "2026-12-26T15:31:02.624Z"
+  },
+  {
+    "name": "health mode mismatch rejects without submission",
+    "mode": "real-negative",
+    "startedAt": "2026-12-26T15:31:02.625Z",
+    "status": "PASS",
+    "data": {
+      "errors": [
+        "mode=real; expected=mock",
+        "missing mock marker"
+      ],
+      "commit": {
+        "status": "NOT_SUBMITTED"
+      }
+    },
+    "elapsedMs": 3.0051000000003114,
+    "finishedAt": "2026-12-26T15:31:02.629Z"
+  },
+  {
+    "name": "natural language demand extraction",
+    "mode": "real-model",
+    "startedAt": "2026-12-26T15:31:02.634Z",
+    "status": "PASS",
+    "data": {
+      "itemName": "有线键盘",
+      "quantity": 10,
+      "budgetYuan": "2000",
+      "maxDeliveryDays": 7,
+      "minWarrantyMonths": 12,
+      "specification": "有线键盘；下单后7天内到货；保修至少12个月。",
+      "priorities": "优先低总价",
+      "questions": []
+    },
+    "elapsedMs": 1548.6209,
+    "finishedAt": "2026-12-26T15:31:04.184Z"
+  },
+  {
+    "name": "full RFQ order round 1",
+    "mode": "real",
+    "startedAt": "2026-12-26T15:31:04.185Z",
+    "status": "PASS",
+    "data": {
+      "orderId": "o_e9524800770a1c346886849c9e6da27c181a5647fa0713566f9871df042f2021",
+      "supplierId": "supplier_01",
+      "recommendedQuoteId": "bid_7826f764-b573-4888-8fc5-d76d5eaba6a4",
+      "selectedQuoteId": "bid_7826f764-b573-4888-8fc5-d76d5eaba6a4",
+      "amount": 180000,
+      "txIds": {
+        "consume": "36805715931ff68c066958a664d01b2bbdd223845a52b9550cdf407ca2a5dfc6",
+        "confirm": "966cd442f876c5360bb6651467344a4007fa951fe76adc1e60e271e07347d3e5"
+      },
+      "materialChecks": [
+        {
+          "material": "EXECUTION_LOG",
+          "kind": "original",
+          "result": "MATCH"
+        },
+        {
+          "material": "EXECUTION_LOG",
+          "kind": "changed",
+          "result": "MISMATCH"
+        },
+        {
+          "material": "EXECUTION_LOG",
+          "kind": "missing",
+          "result": "MISSING"
+        },
+        {
+          "material": "QUOTE_SNAPSHOT",
+          "kind": "original",
+          "result": "MATCH"
+        },
+        {
+          "material": "QUOTE_SNAPSHOT",
+          "kind": "changed",
+          "result": "MISMATCH"
+        },
+        {
+          "material": "QUOTE_SNAPSHOT",
+          "kind": "missing",
+          "result": "MISSING"
+        },
+        {
+          "material": "AGENT_TRACE",
+          "kind": "original",
+          "result": "MATCH"
+        },
+        {
+          "material": "AGENT_TRACE",
+          "kind": "changed",
+          "result": "MISMATCH"
+        },
+        {
+          "material": "AGENT_TRACE",
+          "kind": "missing",
+          "result": "MISSING"
+        }
+      ]
+    },
+    "elapsedMs": 23669.2489,
+    "finishedAt": "2026-12-26T15:31:27.855Z"
+  },
+  {
+    "name": "full RFQ order round 2",
+    "mode": "real",
+    "startedAt": "2026-12-26T15:31:27.858Z",
+    "status": "PASS",
+    "data": {
+      "orderId": "o_3606807a924500a47dcca9588e5d68ca2f99eb7fc7e884bf80bde61f4b8a27b8",
+      "supplierId": "supplier_02",
+      "recommendedQuoteId": "bid_5479b882-8206-40dc-adda-fb4d19f36953",
+      "selectedQuoteId": "bid_5479b882-8206-40dc-adda-fb4d19f36953",
+      "amount": 180000,
+      "txIds": {
+        "consume": "9b469ecee1306231a74a1d00556ac81f74eda31cff46d98fa7dc8c15644fd5b2",
+        "confirm": "d7695ae01272b6c0e1b9572290e91dfdaf894adc2cdac4e991722a6ea3276ab6"
+      },
+      "materialChecks": [
+        {
+          "material": "QUOTE_SNAPSHOT",
+          "kind": "original",
+          "result": "MATCH"
+        },
+        {
+          "material": "QUOTE_SNAPSHOT",
+          "kind": "changed",
+          "result": "MISMATCH"
+        },
+        {
+          "material": "QUOTE_SNAPSHOT",
+          "kind": "missing",
+          "result": "MISSING"
+        },
+        {
+          "material": "AGENT_TRACE",
+          "kind": "original",
+          "result": "MATCH"
+        },
+        {
+          "material": "AGENT_TRACE",
+          "kind": "changed",
+          "result": "MISMATCH"
+        },
+        {
+          "material": "AGENT_TRACE",
+          "kind": "missing",
+          "result": "MISSING"
+        },
+        {
+          "material": "EXECUTION_LOG",
+          "kind": "original",
+          "result": "MATCH"
+        },
+        {
+          "material": "EXECUTION_LOG",
+          "kind": "changed",
+          "result": "MISMATCH"
+        },
+        {
+          "material": "EXECUTION_LOG",
+          "kind": "missing",
+          "result": "MISSING"
+        }
+      ]
+    },
+    "elapsedMs": 21777.057400000005,
+    "finishedAt": "2026-12-26T15:31:49.640Z"
+  },
+  {
+    "name": "full RFQ order round 3",
+    "mode": "real",
+    "startedAt": "2026-12-26T15:31:49.643Z",
+    "status": "PASS",
+    "data": {
+      "orderId": "o_ad97b9d1e506c182436c73ebcaeb2cad4e87251433d28eb8f382d2054dee8c1e",
+      "supplierId": "supplier_03",
+      "recommendedQuoteId": "bid_5a76562e-190a-485e-aa57-ba5733ce262c",
+      "selectedQuoteId": "bid_5a76562e-190a-485e-aa57-ba5733ce262c",
+      "amount": 180000,
+      "txIds": {
+        "consume": "c124c5cbb68c9a1b774048bc28709a7383547e49901afbb22e197fadb7ca7a84",
+        "confirm": "98b0ed187e8de57b38516c869f6fd2e9323bd57d4c7111aed6baf67f20523dc9"
+      },
+      "materialChecks": [
+        {
+          "material": "QUOTE_SNAPSHOT",
+          "kind": "original",
+          "result": "MATCH"
+        },
+        {
+          "material": "QUOTE_SNAPSHOT",
+          "kind": "changed",
+          "result": "MISMATCH"
+        },
+        {
+          "material": "QUOTE_SNAPSHOT",
+          "kind": "missing",
+          "result": "MISSING"
+        },
+        {
+          "material": "AGENT_TRACE",
+          "kind": "original",
+          "result": "MATCH"
+        },
+        {
+          "material": "AGENT_TRACE",
+          "kind": "changed",
+          "result": "MISMATCH"
+        },
+        {
+          "material": "AGENT_TRACE",
+          "kind": "missing",
+          "result": "MISSING"
+        },
+        {
+          "material": "EXECUTION_LOG",
+          "kind": "original",
+          "result": "MATCH"
+        },
+        {
+          "material": "EXECUTION_LOG",
+          "kind": "changed",
+          "result": "MISMATCH"
+        },
+        {
+          "material": "EXECUTION_LOG",
+          "kind": "missing",
+          "result": "MISSING"
+        }
+      ]
+    },
+    "elapsedMs": 21594.0516,
+    "finishedAt": "2026-12-26T15:32:11.236Z"
+  },
+  {
+    "name": "RFQ stale recommendation and no eligible quotes",
+    "mode": "real",
+    "startedAt": "2026-12-26T15:32:11.237Z",
+    "status": "PASS",
+    "data": {
+      "noReview": true,
+      "budgetUsed": 0,
+      "rejectedAfterMs": 32,
+      "note": "No eligible candidate path rejects before model.recommend; verified in local RFQ tests and source."
+    },
+    "elapsedMs": 4814.324699999997,
+    "finishedAt": "2026-12-26T15:32:16.056Z"
+  },
+  {
+    "name": "role and supplier data isolation",
+    "mode": "real",
+    "startedAt": "2026-12-26T15:32:16.057Z",
+    "status": "PASS",
+    "data": {
+      "supplierView": {
+        "taskId": "fin_final_20261226_r1_roles_5_task",
+        "productId": "keyboard",
+        "quantity": 10,
+        "maxDeliveryDays": 7,
+        "minWarrantyMonths": 12,
+        "specification": "有线键盘",
+        "revision": 3,
+        "mine": {
+          "minQuantity": 1,
+          "maxQuantity": 100,
+          "unitPrice": 19000,
+          "deliveryDays": 3,
+          "warrantyMonths": 12,
+          "description": "标准有线键盘，售后承诺以合同为准。",
+          "quoteId": "bid_02d8abee-bb0b-4cf7-ab73-8182692be361",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "amount": 190000
+        }
+      },
+      "agentApprovalDenied": true,
+      "agentIssueDenied": true
+    },
+    "elapsedMs": 2195.8459999999905,
+    "finishedAt": "2026-12-26T15:32:18.254Z"
+  },
+  {
+    "name": "grant revoke before consumption",
+    "mode": "real",
+    "startedAt": "2026-12-26T15:32:18.255Z",
+    "status": "PASS",
+    "data": {
+      "before": true,
+      "grant": {
+        "schemaVersion": 1,
+        "grantId": "fin_final_20261226_r1_revoketrue_6_grant",
+        "taskId": "fin_final_20261226_r1_revoketrue_6_task",
+        "principalId": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01",
+          "supplier_02",
+          "supplier_03"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "budgetUsed": 0,
+        "policyVersion": "v1",
+        "status": "Revoked",
+        "createTxId": "ed55196a9f43279ea7d0a6bb94a33d767c0bc244e15756defbdf8a6e2b5039ad",
+        "lastTxId": "5fb5d7014566d63bd9ecd8f0436a0d51bfd457fff00089785024e4ea309cd859"
+      }
+    },
+    "elapsedMs": 8620.845199999996,
+    "finishedAt": "2026-12-26T15:32:26.877Z"
+  },
+  {
+    "name": "grant revoke after consumption",
+    "mode": "real",
+    "startedAt": "2026-12-26T15:32:26.878Z",
+    "status": "PASS",
+    "data": {
+      "before": false,
+      "grant": {
+        "schemaVersion": 1,
+        "grantId": "fin_final_20261226_r1_revokefalse_7_grant",
+        "taskId": "fin_final_20261226_r1_revokefalse_7_task",
+        "principalId": "x509::/O=OrgP/OU=client/CN=orgp-supervisor::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "agentIdentity": "x509::/O=OrgP/OU=client/CN=orgp-agent-01::/C=US/ST=North Carolina/O=Hyperledger/OU=Fabric/CN=ca.orgp.example.com",
+        "allowedSuppliers": [
+          "supplier_01",
+          "supplier_02",
+          "supplier_03"
+        ],
+        "allowedActions": [
+          "CREATE_ORDER"
+        ],
+        "budgetLimit": 200000,
+        "budgetUsed": 190000,
+        "policyVersion": "v1",
+        "status": "Revoked",
+        "createTxId": "7b6193a964bf6720bfd540b095484cdea46206f8578f521e77d54ea98ea062b2",
+        "lastTxId": "faba9330ba6c85956222e3e6e2937b23634bbca4c91cef73cd6786749c7cd937"
+      },
+      "order": {
+        "schemaVersion": 1,
+        "createTxId": "84dcca8eab48db8e77ae1e96be410c478439a4c03fe3829ee3215fcb907f2927",
+        "orderId": "o_2a79fd4f0fe2f41a493fde90bbf01609b904cfe30c12617b0bb7a2c1e4f5a8b6",
+        "executionId": "e_a1e66c5cba187e48325b2f677b8580b30b026df02a445cdafe901b2711427d00",
+        "permitId": "p_e521ec205e8c9a8d35ad41ddd0da1a1a434bd973614a1496745bda2c1a33e741",
+        "supplierId": "supplier_01",
+        "planSnapshot": {
+          "schemaVersion": 1,
+          "taskId": "fin_final_20261226_r1_revokefalse_7_task",
+          "grantId": "fin_final_20261226_r1_revokefalse_7_grant",
+          "quoteId": "bid_0ac7758a-0d83-4155-ba46-a0666cc939fa",
+          "quoteVersion": "v1",
+          "supplierId": "supplier_01",
+          "productId": "keyboard",
+          "quantity": 10,
+          "unitPrice": 19000,
+          "amount": 190000,
+          "deliveryDays": 3,
+          "warrantyMonths": 12
+        },
+        "planHash": "214807162f6501e388d262558555b219e1d2af9e60de0113e9815294e5a6f5bb",
+        "amount": 190000,
+        "supplierConfirmation": null,
+        "status": "PendingSupplier"
+      }
+    },
+    "elapsedMs": 10909.538499999995,
+    "finishedAt": "2026-12-26T15:32:37.789Z"
+  },
+  {
+    "name": "same permit ten concurrent requests and exact replay",
+    "mode": "real",
+    "startedAt": "2026-12-26T15:32:37.790Z",
+    "status": "PASS",
+    "data": {
+      "initial": [
+        {
+          "status": 409,
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Transaction was invalid; reconcile before another attempt.",
+            "retryable": false
+          },
+          "transaction": {
+            "status": "INVALID",
+            "txId": "f46350fda288ca12965058d445faef39e9f7dbc77b6548f57bfb575cca7e4e70",
+            "validationCode": "MVCC_READ_CONFLICT"
+          }
+        },
+        {
+          "status": 409,
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Transaction was invalid; reconcile before another attempt.",
+            "retryable": false
+          },
+          "transaction": {
+            "status": "INVALID",
+            "txId": "3f60a1d81b13bf806117c2ccf64a4b2328b05fa3827cdab705fb44e532df3627",
+            "validationCode": "MVCC_READ_CONFLICT"
+          }
+        },
+        {
+          "status": 409,
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Transaction was invalid; reconcile before another attempt.",
+            "retryable": false
+          },
+          "transaction": {
+            "status": "INVALID",
+            "txId": "a222565a2ab88f8af8ba8ddd899126cdfac8e1e2eec8145cdfab5dc8e18148bf",
+            "validationCode": "MVCC_READ_CONFLICT"
+          }
+        },
+        {
+          "status": 200,
+          "transaction": {
+            "txId": "d60934db0cd833b23ce223be0289ec730ffed1a86de80659cbbebd55acd72edb",
+            "status": "VALID",
+            "validationCode": "VALID"
+          }
+        },
+        {
+          "status": 409,
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Transaction was invalid; reconcile before another attempt.",
+            "retryable": false
+          },
+          "transaction": {
+            "status": "INVALID",
+            "txId": "fef49a339803809a4c6c4087bca3f625c24fd89bb8f30b51149abbebeca2b740",
+            "validationCode": "MVCC_READ_CONFLICT"
+          }
+        },
+        {
+          "status": 409,
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Transaction was invalid; reconcile before another attempt.",
+            "retryable": false
+          },
+          "transaction": {
+            "status": "INVALID",
+            "txId": "dc98ce246bae0ba92b73536ec256ba8bed58afac0bf3b94de6ad14aacd2763de",
+            "validationCode": "MVCC_READ_CONFLICT"
+          }
+        },
+        {
+          "status": 409,
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Transaction was invalid; reconcile before another attempt.",
+            "retryable": false
+          },
+          "transaction": {
+            "status": "INVALID",
+            "txId": "7a9e2da4d486355cdb6a260e0cb39f4e108d3a77a1b745c7eb56868ba13b5ad7",
+            "validationCode": "MVCC_READ_CONFLICT"
+          }
+        },
+        {
+          "status": 409,
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Transaction was invalid; reconcile before another attempt.",
+            "retryable": false
+          },
+          "transaction": {
+            "status": "INVALID",
+            "txId": "e653fd97ce2153547693fa9c7a2deca14533fa59658e417f25e54f0f8a23a7a5",
+            "validationCode": "MVCC_READ_CONFLICT"
+          }
+        },
+        {
+          "status": 409,
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Transaction was invalid; reconcile before another attempt.",
+            "retryable": false
+          },
+          "transaction": {
+            "status": "INVALID",
+            "txId": "722fee1943e57db4a62eeb8f97a624d2b6e00b8513a480bcf96f75f639f6d567",
+            "validationCode": "MVCC_READ_CONFLICT"
+          }
+        },
+        {
+          "status": 409,
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Transaction was invalid; reconcile before another attempt.",
+            "retryable": false
+          },
+          "transaction": {
+            "status": "INVALID",
+            "txId": "dba3f0693d7c18b9efde54559bf611aae34f6d2d66d38359539266b315e71dd2",
+            "validationCode": "MVCC_READ_CONFLICT"
+          }
+        }
+      ],
+      "orderId": "o_01b5ac03e8a720a3b80b5b33baec2d7385cfe6d794e59658806ca3b9d4dd75e3",
+      "budgetUsed": 190000
+    },
+    "elapsedMs": 9021.522799999992,
+    "finishedAt": "2026-12-26T15:32:46.812Z"
+  },
+  {
+    "name": "three permits compete for budget 200000",
+    "mode": "real",
+    "startedAt": "2026-12-26T15:32:46.813Z",
+    "status": "PASS",
+    "data": {
+      "budget": 200000,
+      "first": [
+        {
+          "status": 409,
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Transaction was invalid; reconcile before another attempt.",
+            "retryable": false
+          },
+          "transaction": {
+            "status": "INVALID",
+            "txId": "4449618bc4b9c4685ae7ed582869e11ff3e13f36472a064829f2b72e4e6268c6",
+            "validationCode": "MVCC_READ_CONFLICT"
+          }
+        },
+        {
+          "status": 409,
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Transaction was invalid; reconcile before another attempt.",
+            "retryable": false
+          },
+          "transaction": {
+            "status": "INVALID",
+            "txId": "71fceb5514a274281c6a40662dc0a9d4d2889ab7b7748d46fb251687f0d74aba",
+            "validationCode": "MVCC_READ_CONFLICT"
+          }
+        },
+        {
+          "status": 200,
+          "transaction": {
+            "txId": "6ab921cf90531e88c1cecc0de3a22432421efbce406c08a0dae21cc5c0b48d5e",
+            "status": "VALID",
+            "validationCode": "VALID"
+          }
+        }
+      ],
+      "retries": [
+        {
+          "status": 409,
+          "error": {
+            "code": "BUDGET_EXCEEDED",
+            "message": "Budget changed since invalid attempt.",
+            "retryable": false
+          }
+        },
+        {
+          "status": 409,
+          "error": {
+            "code": "BUDGET_EXCEEDED",
+            "message": "Budget changed since invalid attempt.",
+            "retryable": false
+          }
+        },
+        {
+          "status": 200
+        }
+      ],
+      "orders": [
+        "o_729653cc4e3ea0bbc99658947e3902459ce3a74abec25ab9312cedafc0987d70"
+      ],
+      "budgetUsed": 190000
+    },
+    "elapsedMs": 17612.800500000012,
+    "finishedAt": "2026-12-26T15:33:04.429Z"
+  },
+  {
+    "name": "three permits compete for budget 380000",
+    "mode": "real",
+    "startedAt": "2026-12-26T15:33:04.430Z",
+    "status": "PASS",
+    "data": {
+      "budget": 380000,
+      "first": [
+        {
+          "status": 409,
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Transaction was invalid; reconcile before another attempt.",
+            "retryable": false
+          },
+          "transaction": {
+            "status": "INVALID",
+            "txId": "015a6dd7669ce99309141b11326d1a435543feb4d13167e97fb6cd54674753d8",
+            "validationCode": "MVCC_READ_CONFLICT"
+          }
+        },
+        {
+          "status": 409,
+          "error": {
+            "code": "COMMIT_INVALID",
+            "message": "Transaction was invalid; reconcile before another attempt.",
+            "retryable": false
+          },
+          "transaction": {
+            "status": "INVALID",
+            "txId": "351d2bea223f284d0bc15b8901a68a348dd191294854b968b04824857b5448b0",
+            "validationCode": "MVCC_READ_CONFLICT"
+          }
+        },
+        {
+          "status": 200,
+          "transaction": {
+            "txId": "6e8948f7b907be08b9bf6d37c595e45ff27bdd248a8653741ac3e76c06a87554",
+            "status": "VALID",
+            "validationCode": "VALID"
+          }
+        }
+      ],
+      "retries": [
+        {
+          "status": 200,
+          "transaction": {
+            "txId": "7cec95ed18b5db1d180b7d6eba0ace26704a0125f4da5749c1ecadc2a9f2fc21",
+            "status": "VALID",
+            "validationCode": "VALID"
+          }
+        },
+        {
+          "status": 409,
+          "error": {
+            "code": "BUDGET_EXCEEDED",
+            "message": "Budget changed since invalid attempt.",
+            "retryable": false
+          }
+        },
+        {
+          "status": 200
+        }
+      ],
+      "orders": [
+        "o_83dfe34ed3809584b4d9191cc5a0951859aa578faf4770c8d1005f3de6463fa8",
+        "o_a4764888aef0a2e427c0491e2b04cbfd8c37f51a83d94a08bf2d6c731919e164"
+      ],
+      "budgetUsed": 380000
+    },
+    "elapsedMs": 19609.0086,
+    "finishedAt": "2026-12-26T15:33:24.040Z"
+  },
+  {
+    "name": "warmup 0",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:33:24.046Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6660.6861999999965,
+    "finishedAt": "2026-12-26T15:33:30.720Z"
+  },
+  {
+    "name": "warmup 1",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:33:30.721Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6618.198600000003,
+    "finishedAt": "2026-12-26T15:33:37.340Z"
+  },
+  {
+    "name": "warmup 2",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:33:37.341Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6743.064600000012,
+    "finishedAt": "2026-12-26T15:33:44.093Z"
+  },
+  {
+    "name": "performance 3",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:33:44.094Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6591.4125999999815,
+    "finishedAt": "2026-12-26T15:33:50.686Z"
+  },
+  {
+    "name": "performance 4",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:33:50.687Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6669.532699999982,
+    "finishedAt": "2026-12-26T15:33:57.357Z"
+  },
+  {
+    "name": "performance 5",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:33:57.358Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6653.541499999992,
+    "finishedAt": "2026-12-26T15:34:04.020Z"
+  },
+  {
+    "name": "performance 6",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:34:04.022Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6756.657399999996,
+    "finishedAt": "2026-12-26T15:34:10.785Z"
+  },
+  {
+    "name": "performance 7",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:34:10.787Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6584.819900000002,
+    "finishedAt": "2026-12-26T15:34:17.372Z"
+  },
+  {
+    "name": "performance 8",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:34:17.373Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6606.5962,
+    "finishedAt": "2026-12-26T15:34:23.988Z"
+  },
+  {
+    "name": "performance 9",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:34:23.989Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6529.255399999995,
+    "finishedAt": "2026-12-26T15:34:30.519Z"
+  },
+  {
+    "name": "performance 10",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:34:30.520Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6811.62539999999,
+    "finishedAt": "2026-12-26T15:34:37.333Z"
+  },
+  {
+    "name": "performance 11",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:34:37.334Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6546.358399999997,
+    "finishedAt": "2026-12-26T15:34:43.881Z"
+  },
+  {
+    "name": "performance 12",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:34:43.882Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6578.281500000012,
+    "finishedAt": "2026-12-26T15:34:50.462Z"
+  },
+  {
+    "name": "performance 13",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:34:50.463Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6686.575600000011,
+    "finishedAt": "2026-12-26T15:34:57.142Z"
+  },
+  {
+    "name": "performance 14",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:34:57.143Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6547.632099999988,
+    "finishedAt": "2026-12-26T15:35:03.692Z"
+  },
+  {
+    "name": "performance 15",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:35:03.693Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6724.218699999998,
+    "finishedAt": "2026-12-26T15:35:10.428Z"
+  },
+  {
+    "name": "performance 16",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:35:10.429Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6765.44219999999,
+    "finishedAt": "2026-12-26T15:35:17.205Z"
+  },
+  {
+    "name": "performance 17",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:35:17.207Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 7203.04879999999,
+    "finishedAt": "2026-12-26T15:35:24.420Z"
+  },
+  {
+    "name": "performance 18",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:35:24.421Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6284.261400000018,
+    "finishedAt": "2026-12-26T15:35:30.713Z"
+  },
+  {
+    "name": "performance 19",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:35:30.714Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6667.039699999965,
+    "finishedAt": "2026-12-26T15:35:37.391Z"
+  },
+  {
+    "name": "performance 20",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:35:37.393Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6664.41810000001,
+    "finishedAt": "2026-12-26T15:35:44.067Z"
+  },
+  {
+    "name": "performance 21",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:35:44.069Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6614.834499999997,
+    "finishedAt": "2026-12-26T15:35:50.693Z"
+  },
+  {
+    "name": "performance 22",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:35:50.694Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6695.61050000001,
+    "finishedAt": "2026-12-26T15:35:57.406Z"
+  },
+  {
+    "name": "performance 23",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:35:57.408Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6805.687900000019,
+    "finishedAt": "2026-12-26T15:36:04.214Z"
+  },
+  {
+    "name": "performance 24",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:36:04.215Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6568.2598,
+    "finishedAt": "2026-12-26T15:36:10.804Z"
+  },
+  {
+    "name": "performance 25",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:36:10.806Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6532.4593999999925,
+    "finishedAt": "2026-12-26T15:36:17.339Z"
+  },
+  {
+    "name": "performance 26",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:36:17.340Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6603.227799999993,
+    "finishedAt": "2026-12-26T15:36:23.953Z"
+  },
+  {
+    "name": "performance 27",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:36:23.954Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6635.570199999958,
+    "finishedAt": "2026-12-26T15:36:30.590Z"
+  },
+  {
+    "name": "performance 28",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:36:30.591Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6551.196100000001,
+    "finishedAt": "2026-12-26T15:36:37.144Z"
+  },
+  {
+    "name": "performance 29",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:36:37.145Z",
+    "status": "FAIL",
+    "error": "preference 固定为 FASTEST_DELIVERY",
+    "elapsedMs": 6601.0549000000465,
+    "finishedAt": "2026-12-26T15:36:43.747Z"
+  },
+  {
+    "name": "performance 30",
+    "mode": "paired-http-consume",
+    "startedAt": "2026-12-26T15:36:43.748Z",
+    "status": "RUNNING"
+  }
+]

@@ -1,0 +1,58 @@
+{
+  "batch": "final-20261226-r5",
+  "baseGit": "757445852c402769e12cd8d4822509286af2025c",
+  "sourceDigest": "cc8fec4e7c66d0fa798d9048fe522d997a9362ecd7ae139798ad4498401d2664",
+  "sourceFiles": 346,
+  "runtime": {
+    "node": "v22.16.0",
+    "fabric": "2.5.14",
+    "docker": "29.7.2",
+    "os": "Windows + Ubuntu WSL2",
+    "chaincodeVersion": "1.3",
+    "sequence": 3
+  },
+  "model": {
+    "MODEL_MODE": "real",
+    "MODEL_ID": "DeepSeek-V4.1-Flash",
+    "MODEL_TEMPERATURE": "0",
+    "MODEL_MAX_TOKENS": "4096",
+    "MODEL_TIMEOUT_MS": "60000"
+  },
+  "overrides": {
+    "ports": {
+      "procurement": 3211,
+      "supplier": 3212,
+      "audit": 3213,
+      "agent": 3214
+    },
+    "POLL_INTERVAL_MS": 250,
+    "DATABASE_PATH": "Per-service isolated database under artifacts/private/<batch>/",
+    "SERVICE_MODE": "real",
+    "MODEL_MODE": "real"
+  },
+  "deploymentAllMatches": true,
+  "historicalStatisticsMatch": true,
+  "localEvidence": "r1 local tests reused only after byte-for-byte source verification; r3 real integration reused under the same production source. r5 reruns gateway status-code probe and additional boundaries using consistent application-state copies.",
+  "applicationDataSeed": {
+    "method": "SQLite consistent backup including committed WAL state; no original business data overwritten",
+    "at": "2026-12-26T15:58:53.104Z",
+    "records": [
+      {
+        "service": "supplier",
+        "sourceBatch": "final-20261226-r3",
+        "sha256": "5f3aff295f0bfd88de06c07b8f7192a9efed9810ba13743b9d024d20ba9cf2b0"
+      },
+      {
+        "service": "procurement",
+        "sourceBatch": "final-20261226-r3",
+        "sha256": "651effcc7407b2a10b49f862448bd7e6cee60a02cffff1a9b2ef54d07dd82b4f"
+      },
+      {
+        "service": "agent",
+        "sourceBatch": "final-20261226-r3",
+        "sha256": "d1c3f174bf863174e4e8e5dac0b483347a07fcba2ccb172dfab70d5bf47a3ed3"
+      }
+    ]
+  },
+  "existingChangesIncluded": "Includes the user's pre-existing uncommitted procurement server/storage/recovery changes. No Git commit or main ledger reset performed."
+}

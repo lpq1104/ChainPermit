@@ -1,0 +1,102 @@
+﻿{
+    "batch":  "final-20261226-r6",
+    "at":  "2026-12-26T16:09:26.8709457Z",
+    "sourceDigest":  "cd7b3cbdf0242fb7e7d85180a0163f0acb7e8982a1fcfdc64698b20a84c566f7",
+    "verifiedSourceFiles":  346,
+    "verifiedEvidenceEntries":  150,
+    "acceptedRows":  99,
+    "credentialScan":  "PASS",
+    "sourceVerificationReadOnly":  true,
+    "files":  [
+                  {
+                      "path":  "application-data-seed.json",
+                      "bytes":  667,
+                      "sha256":  "e5037fda370d635a221d741888cedc3926fb181b653e511d15e1a9ef5cb839b5"
+                  },
+                  {
+                      "path":  "code-snapshot.zip",
+                      "bytes":  816369,
+                      "sha256":  "74616ae01f3a604e8be3130d4b8f2d7e7bba6d59f735e3d6c07415b52b40addb"
+                  },
+                  {
+                      "path":  "deployment-verification.json",
+                      "bytes":  1229,
+                      "sha256":  "ab94369002c0511f1554c0172d660aa4a7bbb81aab209bdf62df8eb3fb92eaf1"
+                  },
+                  {
+                      "path":  "evidence-index.json",
+                      "bytes":  26678,
+                      "sha256":  "0529fd50333bdc55cfedf4b4dc9fe3480f994fafdedd1228a84c36d7b03a60ca"
+                  },
+                  {
+                      "path":  "experiment-environment.json",
+                      "bytes":  2212,
+                      "sha256":  "044c071ad30ac42522533a6593a3132bd7191baea7b92846e59b8a6add66b738"
+                  },
+                  {
+                      "path":  "final-health.json",
+                      "bytes":  1214,
+                      "sha256":  "e21e591fbcdcbc7a5040b0c1a10110d1d5470987dba272815aa16dd062ffdbb9"
+                  },
+                  {
+                      "path":  "historical-verification.json",
+                      "bytes":  99,
+                      "sha256":  "7efa839be9f109fccc96d6401be5a28c1d2d1a93b3df8578bd8e1e84cb747148"
+                  },
+                  {
+                      "path":  "model-description-analysis.json",
+                      "bytes":  5911,
+                      "sha256":  "930922f9a989feb737ed7daea122fd97c070edf6032670f004eee8fdb79f2931"
+                  },
+                  {
+                      "path":  "model-description-results.json",
+                      "bytes":  30609,
+                      "sha256":  "f7ddfe4bd7f6554720714c1fdb110a9207be36bb7b0d20f2850d1975abc79568"
+                  },
+                  {
+                      "path":  "performance-samples.json",
+                      "bytes":  3980,
+                      "sha256":  "d4c0de09ee0b928d2aa2be3f3dc8d84ff178c8cbe8d63dd4bf3036eff13ca0d0"
+                  },
+                  {
+                      "path":  "performance-summary.json",
+                      "bytes":  828,
+                      "sha256":  "40f49fcca1b7f1976e0b257fd06afeff15ae338e60db8ef8ae0f51142158a91e"
+                  },
+                  {
+                      "path":  "results.csv",
+                      "bytes":  80092,
+                      "sha256":  "281f3b365992db7ae6560b1ca03739cdc003af472980f3fb2125257d0a966c86"
+                  },
+                  {
+                      "path":  "results.json",
+                      "bytes":  109960,
+                      "sha256":  "ba33a4d987cc9b157edd6e11c42c00160ec2e2b59aec944ea53efca7d6f6a8e8"
+                  },
+                  {
+                      "path":  "reuse-verification.json",
+                      "bytes":  664,
+                      "sha256":  "443e0b741398446f275951aa1878c588ef0608b0f519a5bfe21edacdf20ac63f"
+                  },
+                  {
+                      "path":  "sanitized-evidence.zip",
+                      "bytes":  350347,
+                      "sha256":  "66ee8922dd34b75b41d360fe2149fcf6b51cc7d93a1bab96e852c4f7bc9caf30"
+                  },
+                  {
+                      "path":  "source-manifest.json",
+                      "bytes":  52606,
+                      "sha256":  "22deb9d02e521c9dc15e093b8b302d3c9e540f6f4ba045a24e0c74790621c7f7"
+                  },
+                  {
+                      "path":  "summary.json",
+                      "bytes":  14751,
+                      "sha256":  "c94201f9ae0019ff6c0807dc65547ce09ffdee23d5b7be89a10822b52510b8cf"
+                  },
+                  {
+                      "path":  "最终实验报告.md",
+                      "bytes":  7554,
+                      "sha256":  "e8b0d1053e89cc3fb91b37c658469bc0ec3fe87f69807adfdd06c9897a024a4d"
+                  }
+              ]
+}

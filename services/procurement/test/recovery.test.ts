@@ -269,7 +269,7 @@ test("INVALID consumption cannot retry after revocation, and policy failures can
   assert.equal(other.state.submits.length, 1);
 });
 
-test("DB ownership rejects a second active app and reclaims a dead owner without lock files", async (t) => {
+test("DB ownership rejects a second app and tolerates PID reuse after a crash", async (t) => {
   const f = await setup(t);
   await assert.rejects(buildApp(f.config), /owns this database/);
   await f.restart();
@@ -290,7 +290,10 @@ test("DB ownership rejects a second active app and reclaims a dead owner without
     assert.equal(child.status, 0);
     const db = openStorage(standalone.config.databasePath);
     try {
+      // Simulate the dead child's PID being reused by a live process.
+      db.prepare("UPDATE runtime_owner SET pid=?").run(process.pid);
       const release = claimStorage(db);
+      assert.throws(() => claimStorage(db), /owns this database/);
       assert.equal(
         db.prepare("SELECT pid FROM runtime_owner").get()!.pid,
         process.pid,

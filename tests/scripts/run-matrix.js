@@ -17,6 +17,7 @@ import { assertPrefix, assertPrefixUnused, makeConcurrentRequestIds } from '../l
 import { assertFormalAllowed, freezeFingerprint } from '../lib/freeze.js';
 import { buildResult, resultRelPath } from '../lib/record.js';
 import { validateBatch } from '../lib/formal.js';
+import { healthProblems } from '../lib/health.mjs';
 
 // 正式批次的冻结指纹；预跑为 null。写进 env.json 与 result.formal。
 let ACTIVE_FREEZE = null;
@@ -724,18 +725,21 @@ async function casePermit001(r) {
   };
 }
 
-// CP-HEALTH-001：四个服务健康与 mock 标记，mock 不得出现伪 VALID。
+// CP-HEALTH-001: the batch specifies the expected agent mode; default is real.
 async function caseHealth001(r) {
+  const expectedAgentMode = process.env.CP_EXPECTED_AGENT_MODE ?? 'real';
   const targets = [
     { name: 'procurement', base: PROC, mode: 'real' },
     { name: 'supplier', base: SUP, mode: 'real' },
     { name: 'audit', base: AUD, mode: 'real' },
-    { name: 'agent', base: AGENT, mode: 'mock' },
+    { name: 'agent', base: AGENT, mode: expectedAgentMode },
   ];
   const downDeps = {};
   for (const target of targets) {
     const reply = await r.call(`health_${target.name}`, target.base, 'GET', '/health', null);
     const dependencies = reply.json?.data?.dependencies ?? {};
+    const problems = healthProblems(reply, target.mode, target.name);
+    r.check(`${target.name} batch health and dependencies`, problems.length === 0, problems.join('; '));
     if (target.mode === 'real') {
       r.check(`${target.name} /health 200`, reply.status === 200,
         `status=${reply.status} code=${code(reply)} deps=${brief(dependencies)}`);
@@ -760,9 +764,9 @@ async function caseHealth001(r) {
     businessIds: {},
     txIds: {}, commit: { status: 'NOT_SUBMITTED' },
     budgetUsed: 0, orderCount: 0, supplierBusinessCount: 0,
-    services: { ...SERVICES_REAL, agent: { mode: 'mock', baseUrl: AGENT } },
-    reason: `采购/供应商/审计 /health 均 200 且 mode=real；agent 为 mock（meta.mode=mock，无 VALID/txId）${downDeps.agent ? `，其 503 的 DOWN 依赖为 ${downDeps.agent.join(', ')}` : ''}`,
-    notes: 'agent（AI）为 mock 模式，与上游 real 服务模式不一致，故其 /health 返回 503 并在 dependencies 标出 DOWN 项；健康检查不产生链上提交。',
+    services: { ...SERVICES_REAL, agent: { mode: expectedAgentMode, baseUrl: AGENT } },
+    reason: `Four services match the batch configuration; expected agent mode=${expectedAgentMode}.`,
+    notes: 'Read-only health checks; no transaction submitted.',
   };
 }
 
@@ -2586,6 +2590,7 @@ async function main() {
         writeCommon(dir, r);
         writeFileSync(join(dir, 'failure.json'), JSON.stringify(failureRecord(r, args, error), null, 2));
         const record = failureResultOrNull(r, args, error, finishedAt);
+        writeFileSync(join(dir, 'commit.json'), JSON.stringify({commit: record?.commit ?? {status:'NOT_SUBMITTED'}, txIds:record?.txIds ?? {}}, null, 2));
         if (record) writeFileSync(join(REPO_ROOT, resultRelPath(args.batch, entry.caseId, prefix)), JSON.stringify(record, null, 2));
         console.log(`  FAIL  ${entry.caseId} ${roundTag}  ${prefix}  ${error.message}${error.detail ? ` | ${error.detail}` : ''}`);
         caseSummary.status = 'FAIL';

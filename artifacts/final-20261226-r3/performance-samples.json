@@ -1,0 +1,200 @@
+[
+  {
+    "n": 0,
+    "warmup": true,
+    "sqliteHttpMs": 10.033599999995204,
+    "fabricHttpMs": 2191.9717999999993
+  },
+  {
+    "n": 1,
+    "warmup": true,
+    "sqliteHttpMs": 20.8127000000095,
+    "fabricHttpMs": 2244.816200000001
+  },
+  {
+    "n": 2,
+    "warmup": true,
+    "sqliteHttpMs": 10.853600000002189,
+    "fabricHttpMs": 2256.3215999999957
+  },
+  {
+    "n": 3,
+    "warmup": false,
+    "sqliteHttpMs": 11.284100000018952,
+    "fabricHttpMs": 2202.7969000000157
+  },
+  {
+    "n": 4,
+    "warmup": false,
+    "sqliteHttpMs": 9.825699999986682,
+    "fabricHttpMs": 2221.209900000016
+  },
+  {
+    "n": 5,
+    "warmup": false,
+    "sqliteHttpMs": 9.820699999982025,
+    "fabricHttpMs": 2222.386599999998
+  },
+  {
+    "n": 6,
+    "warmup": false,
+    "sqliteHttpMs": 17.10930000001099,
+    "fabricHttpMs": 2319.259399999981
+  },
+  {
+    "n": 7,
+    "warmup": false,
+    "sqliteHttpMs": 12.272999999986496,
+    "fabricHttpMs": 2025.0176999999967
+  },
+  {
+    "n": 8,
+    "warmup": false,
+    "sqliteHttpMs": 9.675199999997858,
+    "fabricHttpMs": 2166.915000000008
+  },
+  {
+    "n": 9,
+    "warmup": false,
+    "sqliteHttpMs": 10.663299999985611,
+    "fabricHttpMs": 2142.280700000003
+  },
+  {
+    "n": 10,
+    "warmup": false,
+    "sqliteHttpMs": 11.401000000012573,
+    "fabricHttpMs": 2204.4590000000026
+  },
+  {
+    "n": 11,
+    "warmup": false,
+    "sqliteHttpMs": 25.118700000020908,
+    "fabricHttpMs": 2265.04859999998
+  },
+  {
+    "n": 12,
+    "warmup": false,
+    "sqliteHttpMs": 32.76439999998547,
+    "fabricHttpMs": 2342.4431999999797
+  },
+  {
+    "n": 13,
+    "warmup": false,
+    "sqliteHttpMs": 11.38880000001518,
+    "fabricHttpMs": 2162.538499999966
+  },
+  {
+    "n": 14,
+    "warmup": false,
+    "sqliteHttpMs": 67.76909999997588,
+    "fabricHttpMs": 2211.7517000000225
+  },
+  {
+    "n": 15,
+    "warmup": false,
+    "sqliteHttpMs": 26.279099999985192,
+    "fabricHttpMs": 2280.452500000014
+  },
+  {
+    "n": 16,
+    "warmup": false,
+    "sqliteHttpMs": 27.50309999997262,
+    "fabricHttpMs": 2298.025900000008
+  },
+  {
+    "n": 17,
+    "warmup": false,
+    "sqliteHttpMs": 99.95709999999963,
+    "fabricHttpMs": 2469.7356000000145
+  },
+  {
+    "n": 18,
+    "warmup": false,
+    "sqliteHttpMs": 73.68150000000605,
+    "fabricHttpMs": 2213.5424999999814
+  },
+  {
+    "n": 19,
+    "warmup": false,
+    "sqliteHttpMs": 92.34889999998268,
+    "fabricHttpMs": 3012.2066999999806
+  },
+  {
+    "n": 20,
+    "warmup": false,
+    "sqliteHttpMs": 185.27269999997225,
+    "fabricHttpMs": 3106.5375999999815
+  },
+  {
+    "n": 21,
+    "warmup": false,
+    "sqliteHttpMs": 13.829700000002049,
+    "fabricHttpMs": 2260.5488999999943
+  },
+  {
+    "n": 22,
+    "warmup": false,
+    "sqliteHttpMs": 363.0666000000201,
+    "fabricHttpMs": 2352.5935000000172
+  },
+  {
+    "n": 23,
+    "warmup": false,
+    "sqliteHttpMs": 41.24340000003576,
+    "fabricHttpMs": 2150.0208000000566
+  },
+  {
+    "n": 24,
+    "warmup": false,
+    "sqliteHttpMs": 54.26850000000559,
+    "fabricHttpMs": 2590.997299999988
+  },
+  {
+    "n": 25,
+    "warmup": false,
+    "sqliteHttpMs": 42.62929999997141,
+    "fabricHttpMs": 2556.6374999999534
+  },
+  {
+    "n": 26,
+    "warmup": false,
+    "sqliteHttpMs": 122.7160000000149,
+    "fabricHttpMs": 2246.7805999999982
+  },
+  {
+    "n": 27,
+    "warmup": false,
+    "sqliteHttpMs": 30.67209999996703,
+    "fabricHttpMs": 2364.141100000008
+  },
+  {
+    "n": 28,
+    "warmup": false,
+    "sqliteHttpMs": 82.26759999996284,
+    "fabricHttpMs": 2395.804599999974
+  },
+  {
+    "n": 29,
+    "warmup": false,
+    "sqliteHttpMs": 144.48099999997066,
+    "fabricHttpMs": 2313.8819000000367
+  },
+  {
+    "n": 30,
+    "warmup": false,
+    "sqliteHttpMs": 23.18530000001192,
+    "fabricHttpMs": 2397.6116999999504
+  },
+  {
+    "n": 31,
+    "warmup": false,
+    "sqliteHttpMs": 29.191200000001118,
+    "fabricHttpMs": 2261.560899999982
+  },
+  {
+    "n": 32,
+    "warmup": false,
+    "sqliteHttpMs": 24.337900000042282,
+    "fabricHttpMs": 2487.6790000000037
+  }
+]
