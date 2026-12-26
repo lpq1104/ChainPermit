@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="496" viewBox="0 0 1440 496" role="img"><title>共享预算的两笔交易在提交时验证读取版本</title><rect width="100%" height="100%" fill="white"/>
+<text x="70.00" y="43.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">请求</text>
+<text x="344.00" y="43.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">模拟执行</text>
+<text x="731.50" y="43.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">按顺序验证</text>
+<text x="1165.00" y="43.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">预算结果</text>
+<path d="M0,69 L1440,69" fill="none" stroke="#142E46" stroke-width="3"/>
+<text x="51.00" y="162.52" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="32" fill="#142E46">请求甲</text>
+<path d="M176,151 L227.25,151.0" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="237.0,151.0 222.0,143.5 222.0,158.5"/>
+<text x="330.50" y="136.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">读取版本 v</text>
+<text x="302.00" y="187.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#41596B">拟占用 1,900 元</text>
+<path d="M564,151 L640.25,151.0" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="650.0,151.0 635.0,143.5 635.0,158.5"/>
+<text x="731.00" y="136.52" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="32" fill="#006F66">版本仍为 v</text>
+<text x="749.00" y="187.80" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="30" fill="#142E46">提交有效</text>
+<path d="M967,151 L1028.25,151.0" fill="none" stroke="#006F66" stroke-width="3"/>
+<polygon fill="#006F66" points="1038.0,151.0 1023.0,143.5 1023.0,158.5"/>
+<rect x="1057" y="94" width="372" height="115" fill="#E9F5F2" stroke="none" stroke-width="2"/>
+<text x="1137.75" y="137.88" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="33" fill="#006F66">已用 1,900 元</text>
+<text x="1130.00" y="187.08" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="28" fill="#41596B">预算版本更新为 v′</text>
+<text x="51.00" y="343.52" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="32" fill="#142E46">请求乙</text>
+<path d="M176,332 L227.25,332.0" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="237.0,332.0 222.0,324.5 222.0,339.5"/>
+<text x="330.50" y="317.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">读取版本 v</text>
+<text x="302.00" y="368.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#41596B">拟占用 1,900 元</text>
+<path d="M564,332 L640.25,332.0" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="650.0,332.0 635.0,324.5 635.0,339.5"/>
+<text x="726.00" y="317.52" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="32" fill="#914822">版本已为 v′</text>
+<text x="734.00" y="368.80" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="30" fill="#142E46">读版本冲突</text>
+<path d="M967,332 L1028.25,332.0" fill="none" stroke="#914822" stroke-width="3"/>
+<polygon fill="#914822" points="1038.0,332.0 1023.0,324.5 1023.0,339.5"/>
+<rect x="1057" y="275" width="372" height="115" fill="#FAF1E9" stroke="none" stroke-width="2"/>
+<text x="1137.75" y="318.88" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="33" fill="#914822">仍为 1,900 元</text>
+<text x="1145.00" y="368.08" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="28" fill="#41596B">本次写入不生效</text>
+<path d="M809,210 L809.0,265.25" fill="none" stroke="#41596B" stroke-width="3" stroke-dasharray="8 5.2"/>
+<polygon fill="#41596B" points="809.0,275.0 816.5,260.0 801.5,260.0"/>
+<path d="M0,417 L1440,417" fill="none" stroke="#142E46" stroke-width="2"/>
+<text x="140.00" y="468.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="29" fill="#1B405D">有效交易共同写入　　授权预算　＋　凭证状态　＋　执行记录　＋　订单　＋　请求索引</text>
+</svg>
