@@ -1,0 +1,21 @@
+{
+  "method": "SQLite consistent backup including committed WAL state; no original business data overwritten",
+  "at": "2026-12-26T15:58:53.104Z",
+  "records": [
+    {
+      "service": "supplier",
+      "sourceBatch": "final-20261226-r3",
+      "sha256": "5f3aff295f0bfd88de06c07b8f7192a9efed9810ba13743b9d024d20ba9cf2b0"
+    },
+    {
+      "service": "procurement",
+      "sourceBatch": "final-20261226-r3",
+      "sha256": "651effcc7407b2a10b49f862448bd7e6cee60a02cffff1a9b2ef54d07dd82b4f"
+    },
+    {
+      "service": "agent",
+      "sourceBatch": "final-20261226-r3",
+      "sha256": "d1c3f174bf863174e4e8e5dac0b483347a07fcba2ccb172dfab70d5bf47a3ed3"
+    }
+  ]
+}

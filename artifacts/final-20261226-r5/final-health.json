@@ -1,0 +1,74 @@
+{
+  "procurement": {
+    "ok": true,
+    "data": {
+      "service": "procurement",
+      "mode": "real",
+      "dependencies": {
+        "database": {
+          "status": "UP"
+        },
+        "fabric": {
+          "status": "UP"
+        }
+      }
+    }
+  },
+  "supplier": {
+    "ok": true,
+    "data": {
+      "service": "supplier",
+      "mode": "real",
+      "dependencies": {
+        "sqlite": {
+          "status": "UP"
+        },
+        "orgS": {
+          "status": "UP"
+        }
+      }
+    },
+    "meta": {
+      "mode": "real"
+    }
+  },
+  "audit": {
+    "ok": true,
+    "data": {
+      "service": "audit",
+      "mode": "real",
+      "dependencies": {
+        "fabric": {
+          "status": "UP"
+        }
+      }
+    },
+    "meta": {
+      "mode": "real"
+    }
+  },
+  "agent": {
+    "ok": true,
+    "data": {
+      "service": "agent",
+      "mode": "real",
+      "dependencies": {
+        "procurement": {
+          "status": "UP"
+        },
+        "supplier": {
+          "status": "UP"
+        },
+        "model": {
+          "status": "UP"
+        },
+        "sqlite": {
+          "status": "UP"
+        },
+        "supervisorSession": {
+          "status": "UP"
+        }
+      }
+    }
+  }
+}

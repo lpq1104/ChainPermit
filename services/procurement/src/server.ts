@@ -31,12 +31,15 @@ async function main() {
   }
 }
 
-main().catch(() => {
+main().catch((error) => {
   console.error(
     JSON.stringify({
       event: "startup_failed",
       message:
-        "Check configuration, database access and port. No configuration values were logged.",
+        error instanceof Error &&
+        error.message === "Another procurement process owns this database."
+          ? "Procurement database already claimed. Check the running instance and runtime_owner PID."
+          : "Check configuration, database access and port. No configuration values were logged.",
     }),
   );
   process.exitCode = 1;

@@ -1,0 +1,18 @@
+{
+  "boundary": "HTTP client starts consume request until response body and determined committed success; preconditions excluded; sequential concurrency=1; alternating backend order; same production snapshot",
+  "warmups": 3,
+  "samples": 30,
+  "sqlite": {
+    "n": 30,
+    "mean": 56.86747666666342,
+    "median": 28.34714999998687,
+    "p95": 185.27269999997225
+  },
+  "fabric": {
+    "n": 30,
+    "mean": 2341.495526666664,
+    "median": 2272.750549999997,
+    "p95": 3012.2066999999806
+  },
+  "limitation": "SQLite uses a minimal HTTP adapter with the same bearer and consume payload; its precondition task preference is FASTEST_DELIVERY because of the legacy schema. Planning is outside timing. Fabric additionally includes production authorization, Gateway and distributed consensus. Single host, no scalability claim."
+}

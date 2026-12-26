@@ -1,0 +1,204 @@
+[
+  {
+    "name": "local chaincode",
+    "mode": "local-reused",
+    "startedAt": "2026-12-26T15:39:24.594Z",
+    "status": "PASS",
+    "data": {
+      "reusedFrom": "final-20261226-r1",
+      "sameTestedSource": true,
+      "log": "chaincode.log",
+      "logSha256": "110cc3ab87699aa0344d759be1d730e6e78743501603fac773872e1175ca22ce",
+      "exitCode": 0,
+      "durationMs": 48377,
+      "tap": [
+        "# tests 46",
+        "# pass 46",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0"
+      ]
+    },
+    "elapsedMs": 0.4490000000000123,
+    "finishedAt": "2026-12-26T15:39:24.597Z"
+  },
+  {
+    "name": "local services/procurement",
+    "mode": "local-reused",
+    "startedAt": "2026-12-26T15:39:24.598Z",
+    "status": "PASS",
+    "data": {
+      "reusedFrom": "final-20261226-r1",
+      "sameTestedSource": true,
+      "log": "services-procurement.log",
+      "logSha256": "dd799c54274f82ab06cb9d36f73b472f476b12ddbf6065c471a1c641807a0020",
+      "exitCode": 0,
+      "durationMs": 66155,
+      "tap": [
+        "# tests 55",
+        "# pass 55",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# tests 5",
+        "# pass 5",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0"
+      ]
+    },
+    "elapsedMs": 0.40739999999999554,
+    "finishedAt": "2026-12-26T15:39:24.600Z"
+  },
+  {
+    "name": "local services/supplier",
+    "mode": "local-reused",
+    "startedAt": "2026-12-26T15:39:24.607Z",
+    "status": "PASS",
+    "data": {
+      "reusedFrom": "final-20261226-r1",
+      "sameTestedSource": true,
+      "log": "services-supplier.log",
+      "logSha256": "c41cccf6f517a41f0c204970ab9f0a8c923b1b9f63b6666a60b00a6ef41484fb",
+      "exitCode": 0,
+      "durationMs": 16130,
+      "tap": [
+        "# tests 26",
+        "# pass 26",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0"
+      ]
+    },
+    "elapsedMs": 0.4807999999999879,
+    "finishedAt": "2026-12-26T15:39:24.624Z"
+  },
+  {
+    "name": "local services/agent",
+    "mode": "local-reused",
+    "startedAt": "2026-12-26T15:39:24.640Z",
+    "status": "PASS",
+    "data": {
+      "reusedFrom": "final-20261226-r1",
+      "sameTestedSource": true,
+      "log": "services-agent.log",
+      "logSha256": "b6755c85b500866c2aa8654afd1d2ed97f92a25f3b410e778d0ddfbe6a58824c",
+      "exitCode": 0,
+      "durationMs": 16508,
+      "tap": [
+        "# tests 24",
+        "# pass 24",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0"
+      ]
+    },
+    "elapsedMs": 1.0620000000000118,
+    "finishedAt": "2026-12-26T15:39:24.642Z"
+  },
+  {
+    "name": "local services/audit",
+    "mode": "local-reused",
+    "startedAt": "2026-12-26T15:39:24.650Z",
+    "status": "PASS",
+    "data": {
+      "reusedFrom": "final-20261226-r1",
+      "sameTestedSource": true,
+      "log": "services-audit.log",
+      "logSha256": "ab2b3a0371f2f654732f50778508c6ca528f89a2c60518f881067c79f1dceac4",
+      "exitCode": 0,
+      "durationMs": 57539,
+      "tap": [
+        "# tests 57",
+        "# pass 57",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0"
+      ]
+    },
+    "elapsedMs": 0.5444999999999709,
+    "finishedAt": "2026-12-26T15:39:24.651Z"
+  },
+  {
+    "name": "local tests",
+    "mode": "local-reused",
+    "startedAt": "2026-12-26T15:39:24.675Z",
+    "status": "PASS",
+    "data": {
+      "reusedFrom": "final-20261226-r1",
+      "sameTestedSource": true,
+      "log": "tests.log",
+      "logSha256": "ffb440385d55ce9afdede4ed64b8848ee2ffd2833b988f36da13c7e12d43f176",
+      "exitCode": 0,
+      "durationMs": 972,
+      "tap": [
+        "# tests 4",
+        "# pass 4",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0"
+      ]
+    },
+    "elapsedMs": 0.4057999999999993,
+    "finishedAt": "2026-12-26T15:39:24.677Z"
+  },
+  {
+    "name": "local --test services/gateway/archive.test.mjs services/gateway/server.test.mjs",
+    "mode": "local-reused",
+    "startedAt": "2026-12-26T15:39:24.714Z",
+    "status": "PASS",
+    "data": {
+      "reusedFrom": "final-20261226-r1",
+      "sameTestedSource": true,
+      "log": "local-7.log",
+      "logSha256": "ca9dd170d3a93c94892e64964228d2f8a7cd7aa5c709e98a3bc6a3124c7675df",
+      "exitCode": 0,
+      "tap": [
+        "# tests 3",
+        "# pass 3",
+        "# fail 0",
+        "# skipped 0"
+      ]
+    },
+    "elapsedMs": 0.4693999999999505,
+    "finishedAt": "2026-12-26T15:39:24.716Z"
+  },
+  {
+    "name": "local tests/rfq.mjs",
+    "mode": "local-reused",
+    "startedAt": "2026-12-26T15:39:24.716Z",
+    "status": "PASS",
+    "data": {
+      "reusedFrom": "final-20261226-r1",
+      "sameTestedSource": true,
+      "log": "local-8.log",
+      "logSha256": "665efa7fe347fb546e401f9f8ed3a13db1a3258b238fd3a4837a2a683b58ab5a",
+      "exitCode": 0,
+      "tap": []
+    },
+    "elapsedMs": 0.2588000000000079,
+    "finishedAt": "2026-12-26T15:39:24.718Z"
+  },
+  {
+    "name": "local web/node_modules/vite/bin/vite.js build --mode v2",
+    "mode": "local-reused",
+    "startedAt": "2026-12-26T15:39:24.747Z",
+    "status": "PASS",
+    "data": {
+      "reusedFrom": "final-20261226-r1",
+      "sameTestedSource": true,
+      "log": "local-9.log",
+      "logSha256": "0f8a54302b89a072de49620d39f50ce8c7b65d753da1150266d100f8dc397534",
+      "note": "Original local process exited 0. The RUNNING row was a concurrent results-writer artifact; successful Vite build retained in log."
+    },
+    "elapsedMs": 1.1619999999999777,
+    "finishedAt": "2026-12-26T15:39:24.750Z"
+  }
+]

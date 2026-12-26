@@ -168,15 +168,42 @@ export function openStorage(path: string): DatabaseSync {
   }
 }
 
-// Serialize ownership changes in SQLite; no filesystem lock-file deletion races.
+// Keep the write lock on a separate SQLite connection so business writes
+// remain possible. The OS releases it on process exit, even after a crash.
+function lockOwner(db: DatabaseSync) {
+  const file = db.prepare("PRAGMA database_list").get()!.file;
+  if (!file) return;
+  const owner = new DatabaseSync(`${file}.owner.sqlite`);
+  try {
+    owner.exec("BEGIN IMMEDIATE");
+    return owner;
+  } catch (error) {
+    owner.close();
+    if ((error as { errcode?: number }).errcode === 5)
+      throw new Error("Another procurement process owns this database.");
+    throw error;
+  }
+}
+
 export function claimStorage(db: DatabaseSync): () => void {
-  const nonce = randomUUID();
+  const owner = lockOwner(db);
+  const nonce = owner ? `locked:${randomUUID()}` : randomUUID();
+  try {
+    return registerOwner(db, nonce, owner);
+  } catch (error) {
+    owner?.close();
+    throw error;
+  }
+}
+
+function registerOwner(db: DatabaseSync, nonce: string, owner?: DatabaseSync) {
   db.exec("BEGIN IMMEDIATE");
   try {
     const previous = db
-      .prepare("SELECT pid FROM runtime_owner WHERE singleton=1")
+      .prepare("SELECT pid, nonce FROM runtime_owner WHERE singleton=1")
       .get();
-    if (previous) {
+    // Older processes did not take the SQLite lock. Respect their PID.
+    if (previous && !(owner && String(previous.nonce).startsWith("locked:"))) {
       let alive = true;
       try {
         process.kill(Number(previous.pid), 0);
@@ -196,9 +223,13 @@ export function claimStorage(db: DatabaseSync): () => void {
     throw error;
   }
   return () => {
-    db.prepare("DELETE FROM runtime_owner WHERE singleton=1 AND nonce=?").run(
-      nonce,
-    );
+    try {
+      db.prepare("DELETE FROM runtime_owner WHERE singleton=1 AND nonce=?").run(
+        nonce,
+      );
+    } finally {
+      owner?.close();
+    }
   };
 }
 

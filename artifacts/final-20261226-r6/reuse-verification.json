@@ -1,0 +1,31 @@
+{
+  "finalBatch": "final-20261226-r6",
+  "comparisons": [
+    {
+      "batch": "final-20261226-r1",
+      "excluded": [
+        "tests/scripts/final-campaign.mjs",
+        "tests/scripts/model-observer.mjs"
+      ],
+      "comparedFiles": 344,
+      "identical": true
+    },
+    {
+      "batch": "final-20261226-r3",
+      "excluded": [
+        "tests/scripts/final-campaign.mjs"
+      ],
+      "comparedFiles": 345,
+      "identical": true
+    },
+    {
+      "batch": "final-20261226-r5",
+      "excluded": [
+        "tests/scripts/final-campaign.mjs"
+      ],
+      "comparedFiles": 345,
+      "identical": true
+    }
+  ],
+  "verificationReadOnlyChecked": true
+}

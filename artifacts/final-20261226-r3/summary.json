@@ -1,0 +1,9 @@
+{
+  "batch": "final-20261226-r3",
+  "at": "2026-12-26T15:51:07.976Z",
+  "sourceDigest": "54c4b7a64e848fe7f9f87c882b083165c69b8adf091d73487dd4012a6077e386",
+  "total": 96,
+  "passed": 95,
+  "failed": 1,
+  "note": "Supplemental final campaign; historical formal-01 remains unchanged. Read mode and evidence scope per row."
+}
