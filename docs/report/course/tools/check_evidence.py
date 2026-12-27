@@ -64,6 +64,64 @@ def rec(i):
     return f"R{i:03d}"
 
 
+def check_health(results):
+    services = {"procurement", "supplier", "audit", "agent"}
+    for i in range(10, 13):
+        row = results[i - 1]
+        check(row["mode"] == "real" and row["data"].keys() == services, rec(i) + " 真实服务清单")
+        for name, response in row["data"].items():
+            payload = response["json"]["data"]
+            check(
+                response["status"] == 200
+                and payload == response["data"]
+                and payload["service"] == name
+                and payload["mode"] == "real",
+                f"{rec(i)} {name} 健康状态与运行模式",
+            )
+            dependencies = payload["dependencies"]
+            check(
+                dependencies and all(dep["status"] == "UP" for dep in dependencies.values()),
+                f"{rec(i)} {name} 依赖状态",
+            )
+    negative = results[12]
+    check(
+        negative["mode"] == "real-negative"
+        and "mode=real; expected=mock" in negative["data"]["errors"]
+        and negative["data"]["commit"]["status"] == "NOT_SUBMITTED",
+        "R013 检出模式不匹配且未提交交易",
+    )
+
+
+def check_agent_denials(results, general, supplement):
+    # 日志经过脱敏。用场景记录核对调用身份，用原始请求和响应核对操作与拒绝结果。
+    for i, log, start, field in (
+        (19, general, 27, "agentIssueDenied"),
+        (99, supplement, 52, "agentPermitDenied"),
+    ):
+        row = results[i - 1]["data"]
+        check(row["agentApprovalDenied"] is True and row[field] is True, rec(i) + " 智能体权限记录")
+        approval, permit = log[start - 1 : start + 1]
+        if i == 99:
+            check(
+                approval["body"]["planId"] == data(log, start - 1)["planId"],
+                "R099 越权审批针对当前待审批方案",
+            )
+        approval_id = approval["body"]["approvalId"]
+        check(
+            approval["url"].endswith("/api/v1/approvals")
+            and permit["url"].endswith(f"/api/v1/approvals/{approval_id}/permit"),
+            rec(i) + " 审批和发证请求",
+        )
+        for request in (approval, permit):
+            check(
+                request["service"] == "procurement"
+                and request["method"] == "POST"
+                and request["status"] == 403
+                and request["response"]["error"]["code"] == "FORBIDDEN",
+                rec(i) + " 采购服务拒绝越权操作",
+            )
+
+
 def kind(i):
     return next(
         k
@@ -135,14 +193,7 @@ def main():
         and all(v["data"]["exitCode"] == 0 for v in results[:8]),
         "本地检查",
     )
-    check(
-        all(
-            len(v["data"]) == 4 and all(k["status"] == 200 for k in v["data"].values())
-            for v in results[9:12]
-        ),
-        "健康",
-    )
-    check(results[12]["data"]["commit"]["status"] == "NOT_SUBMITTED", "模式不匹配")
+    check_health(results)
     out = {
         "version": REV,
         "batch": ROOT.split("/")[1],
@@ -426,6 +477,7 @@ def main():
     check(len({m["order"] for m in out["loops"]}) == 3, "三笔订单")
 
     g, h = entry("/integration-last-requests.json"), entry("/supplement-requests.json")
+    check_agent_denials(results, g, h)
 
     def outcome(v):
         w = v["response"]
