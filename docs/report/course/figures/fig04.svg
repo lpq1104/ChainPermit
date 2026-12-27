@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="448" viewBox="0 0 1440 448" role="img"><title>五类链上记录之间的基数和状态关系</title><rect width="100%" height="100%" fill="white"/>
+<rect x="4" y="67" width="228" height="111" fill="#F0F5F8" stroke="none" stroke-width="2"/>
+<text x="52.00" y="110.88" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="33" fill="#142E46">任务授权</text>
+<text x="79.25" y="161.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#41596B">Grant</text>
+<path d="M233,122 L295.25,122.0" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="305.0,122.0 290.0,114.5 290.0,129.5"/>
+<text x="213.50" y="40.08" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="28" fill="#41596B">可有多份</text>
+<rect x="307" y="67" width="228" height="111" fill="#F0F5F8" stroke="none" stroke-width="2"/>
+<text x="355.00" y="110.88" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="33" fill="#142E46">方案审批</text>
+<text x="358.26" y="161.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#41596B">Approval</text>
+<path d="M536,122 L594.25,122.0" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="604.0,122.0 589.0,114.5 589.0,129.5"/>
+<text x="514.50" y="40.08" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="28" fill="#41596B">最多一张</text>
+<rect x="606" y="67" width="228" height="111" fill="#E9F5F2" stroke="none" stroke-width="2"/>
+<text x="687.00" y="110.88" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="33" fill="#006F66">凭证</text>
+<text x="674.76" y="161.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#41596B">Permit</text>
+<path d="M835,122 L893.25,122.0" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="903.0,122.0 888.0,114.5 888.0,129.5"/>
+<text x="813.50" y="40.08" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="28" fill="#41596B">至多一次</text>
+<rect x="905" y="67" width="228" height="111" fill="#F0F5F8" stroke="none" stroke-width="2"/>
+<text x="953.00" y="110.88" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="33" fill="#142E46">执行记录</text>
+<text x="951.75" y="161.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#41596B">Execution</text>
+<path d="M1134,122 L1196.25,122.0" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="1206.0,122.0 1191.0,114.5 1191.0,129.5"/>
+<text x="1114.50" y="40.08" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="28" fill="#41596B">生成一单</text>
+<rect x="1208" y="67" width="228" height="111" fill="#F0F5F8" stroke="none" stroke-width="2"/>
+<text x="1289.00" y="110.88" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="33" fill="#142E46">订单</text>
+<text x="1281.75" y="161.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#41596B">Order</text>
+<path d="M5,208 L1435,208" fill="none" stroke="#C1CFD9" stroke-width="2"/>
+<text x="18.00" y="271.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">授权状态</text>
+<text x="18.00" y="344.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">凭证状态</text>
+<text x="18.00" y="417.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">订单状态</text>
+<text x="343.00" y="270.80" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="30" fill="#142E46">有效</text>
+<path d="M474,260 L564.25,260.0" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="574.0,260.0 559.0,252.5 559.0,267.5"/>
+<text x="678.00" y="270.80" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="30" fill="#914822">已撤销</text>
+<text x="921.00" y="270.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#41596B">阻止该授权下所有凭证的新消费</text>
+<text x="343.00" y="343.80" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="30" fill="#142E46">有效</text>
+<path d="M474,333 L564.25,333.0" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="574.0,333.0 559.0,325.5 559.0,340.5"/>
+<text x="618.00" y="343.80" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="30" fill="#006F66">已消费或已撤销</text>
+<text x="921.00" y="343.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#41596B">两种终态均不可再次消费</text>
+<text x="328.00" y="416.80" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="30" fill="#142E46">待确认</text>
+<path d="M474,406 L564.25,406.0" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="574.0,406.0 559.0,398.5 559.0,413.5"/>
+<text x="678.00" y="416.80" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="30" fill="#006F66">已确认</text>
+<text x="921.00" y="416.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#41596B">由中选供应商另行提交确认交易</text>
+</svg>

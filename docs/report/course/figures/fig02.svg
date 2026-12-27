@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="581" viewBox="0 0 1440 581" role="img"><title>应用入口、三个组织和 Fabric 网络</title><rect width="100%" height="100%" fill="white"/>
+<rect x="0" y="4" width="1440" height="78" fill="#F0F5F8" stroke="none" stroke-width="2"/>
+<text x="241.50" y="55.88" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="33" fill="#1B405D">主管、供应商和审计员使用各自的会话，经登录网关访问对应服务</text>
+<path d="M235,82 L235.0,116.25" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="235.0,126.0 242.5,111.0 227.5,111.0"/>
+<text x="109.50" y="170.60" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="35" fill="#142E46">采购组织  OrgP</text>
+<text x="80.00" y="225.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="31" fill="#142E46">采购服务与智能体程序</text>
+<text x="90.00" y="272.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#41596B">主管证书、智能体证书</text>
+<path d="M235,294 L235.0,327.25" fill="none" stroke="#006F66" stroke-width="3"/>
+<polygon fill="#006F66" points="235.0,337.0 242.5,322.0 227.5,322.0"/>
+<rect x="24" y="352" width="422" height="105" fill="#E9F5F2" stroke="none" stroke-width="2"/>
+<text x="157.25" y="393.52" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="32" fill="#006F66">OrgP 节点</text>
+<text x="133.50" y="438.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#142E46">业务背书和记账</text>
+<path d="M235,457 L235,494" fill="none" stroke="#41596B" stroke-width="3"/>
+<path d="M720,82 L720.0,116.25" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="720.0,126.0 727.5,111.0 712.5,111.0"/>
+<text x="595.50" y="170.60" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="35" fill="#142E46">供应组织  OrgS</text>
+<text x="549.50" y="225.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="31" fill="#142E46">供应服务与三个报价席位</text>
+<text x="575.00" y="272.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#41596B">每个席位使用各自证书</text>
+<path d="M720,294 L720.0,327.25" fill="none" stroke="#006F66" stroke-width="3"/>
+<polygon fill="#006F66" points="720.0,337.0 727.5,322.0 712.5,322.0"/>
+<rect x="509" y="352" width="422" height="105" fill="#E9F5F2" stroke="none" stroke-width="2"/>
+<text x="643.00" y="393.52" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="32" fill="#006F66">OrgS 节点</text>
+<text x="618.50" y="438.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#142E46">业务背书和记账</text>
+<path d="M720,457 L720,494" fill="none" stroke="#41596B" stroke-width="3"/>
+<path d="M1205,82 L1205.0,116.25" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="1205.0,126.0 1212.5,111.0 1197.5,111.0"/>
+<text x="1077.75" y="170.60" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="35" fill="#142E46">审计组织  OrgA</text>
+<text x="1143.00" y="225.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="31" fill="#142E46">审计服务</text>
+<text x="1132.50" y="272.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#41596B">审计员证书</text>
+<path d="M1205,294 L1205.0,327.25" fill="none" stroke="#225C96" stroke-width="3" stroke-dasharray="10 6.5"/>
+<polygon fill="#225C96" points="1205.0,337.0 1212.5,322.0 1197.5,322.0"/>
+<rect x="994" y="352" width="422" height="105" fill="#F0F5F8" stroke="none" stroke-width="2"/>
+<text x="1125.75" y="393.52" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="32" fill="#225C96">OrgA 节点</text>
+<text x="1074.50" y="438.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#142E46">读取本地账本并核验</text>
+<path d="M1205,457 L1205,494" fill="none" stroke="#41596B" stroke-width="3"/>
+<path d="M478,119 L478,455" fill="none" stroke="#C1CFD9" stroke-width="2"/>
+<path d="M962,119 L962,455" fill="none" stroke="#C1CFD9" stroke-width="2"/>
+<path d="M24,494 L1416,494" fill="none" stroke="#41596B" stroke-width="3"/>
+<text x="195.00" y="553.80" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="30" fill="#41596B">同一通道 chainpermit　　共用一个排序节点　　三个组织的节点各自保存账本</text>
+</svg>

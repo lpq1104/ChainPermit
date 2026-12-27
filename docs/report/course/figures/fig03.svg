@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="568" viewBox="0 0 1440 568" role="img"><title>询价评审、主管决定和智能体执行</title><rect width="100%" height="100%" fill="white"/>
+<text x="346.00" y="43.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">候选筛选</text>
+<text x="731.00" y="43.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">报价评审</text>
+<text x="1122.50" y="43.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">决定与执行</text>
+<path d="M0,69 L1440,69" fill="none" stroke="#142E46" stroke-width="3"/>
+<rect x="0" y="76" width="198" height="115" fill="#F0F5F8" stroke="none" stroke-width="2"/>
+<text x="21.50" y="144.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">智能体程序</text>
+<path d="M198,193 L1440,193" fill="none" stroke="#C1CFD9" stroke-width="2"/>
+<rect x="0" y="196" width="198" height="115" fill="#F0F5F8" stroke="none" stroke-width="2"/>
+<text x="37.00" y="264.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">外部模型</text>
+<path d="M198,313 L1440,313" fill="none" stroke="#C1CFD9" stroke-width="2"/>
+<rect x="0" y="316" width="198" height="115" fill="#F0F5F8" stroke="none" stroke-width="2"/>
+<text x="37.00" y="384.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">采购主管</text>
+<path d="M198,433 L1440,433" fill="none" stroke="#C1CFD9" stroke-width="2"/>
+<rect x="0" y="436" width="198" height="115" fill="#F0F5F8" stroke="none" stroke-width="2"/>
+<text x="37.00" y="504.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#1B405D">采购服务</text>
+<path d="M198,553 L1440,553" fill="none" stroke="#C1CFD9" stroke-width="2"/>
+<path d="M601,72 L601,551" fill="none" stroke="#C1CFD9" stroke-width="2" stroke-dasharray="9 5.8500000000000005"/>
+<path d="M993,72 L993,551" fill="none" stroke="#C1CFD9" stroke-width="2" stroke-dasharray="9 5.8500000000000005"/>
+<text x="278.00" y="125.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#006F66">检查资格与硬约束</text>
+<text x="307.50" y="169.72" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="27" fill="#41596B">无合格项即停止</text>
+<text x="309.00" y="245.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#225C96">读取合格报价</text>
+<text x="294.00" y="289.72" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="27" fill="#41596B">需求、规格与偏好</text>
+<text x="703.00" y="245.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#225C96">给出一项推荐</text>
+<text x="661.00" y="289.72" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="27" fill="#41596B">报价编号、版本和理由</text>
+<text x="687.50" y="125.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#006F66">核对编号和版本</text>
+<text x="715.00" y="169.72" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="27" fill="#41596B">不匹配即拒绝</text>
+<text x="661.00" y="364.80" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="30" fill="#142E46">采纳或说明改选理由</text>
+<text x="647.50" y="409.72" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="27" fill="#41596B">本轮报价发生变化须重评</text>
+<text x="1075.00" y="364.80" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="30" fill="#142E46">批准方案并签发凭证</text>
+<text x="1129.00" y="409.72" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="27" fill="#41596B">两次独立操作</text>
+<text x="1075.00" y="124.80" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="30" fill="#006F66">读取凭证并发起消费</text>
+<text x="1102.00" y="169.72" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="27" fill="#41596B">仅限已获批的方案</text>
+<text x="1117.00" y="485.16" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="31" fill="#006F66">提交链码交易</text>
+<text x="1102.00" y="529.72" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="27" fill="#41596B">提交有效后才建单</text>
+<text x="262.00" y="364.80" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="700" font-size="30" fill="#142E46">设定采购要求与授权</text>
+<text x="262.00" y="409.72" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="27" fill="#41596B">受邀供应商按要求报价</text>
+<path d="M237,373 L222,373" fill="none" stroke="#41596B" stroke-width="3"/>
+<path d="M222,373 L222,133" fill="none" stroke="#41596B" stroke-width="3"/>
+<path d="M222,133 L249.25,133.0" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="259.0,133.0 244.0,125.5 244.0,140.5"/>
+<text x="348.00" y="503.44" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-weight="400" font-size="29" fill="#142E46">核验方案与主管选定的报价是否一致</text>
+<path d="M402,178 L402.0,199.25" fill="none" stroke="#225C96" stroke-width="3"/>
+<polygon fill="#225C96" points="402.0,209.0 409.5,194.0 394.5,194.0"/>
+<path d="M537,253 L641.25,253.0" fill="none" stroke="#225C96" stroke-width="3"/>
+<polygon fill="#225C96" points="651.0,253.0 636.0,245.5 636.0,260.5"/>
+<path d="M796,209 L796.0,186.75" fill="none" stroke="#006F66" stroke-width="3"/>
+<polygon fill="#006F66" points="796.0,177.0 788.5,192.0 803.5,192.0"/>
+<path d="M949,132 L978,132" fill="none" stroke="#41596B" stroke-width="3"/>
+<path d="M978,132 L978,373" fill="none" stroke="#41596B" stroke-width="3"/>
+<path d="M978,373 L962.8,373.0" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="955.0,373.0 967.0,379.0 967.0,367.0"/>
+<path d="M796,417 L796.0,457.25" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="796.0,467.0 803.5,452.0 788.5,452.0"/>
+<path d="M858,493 L1011,493" fill="none" stroke="#41596B" stroke-width="3"/>
+<path d="M1011,493 L1011,373" fill="none" stroke="#41596B" stroke-width="3"/>
+<path d="M1011,373 L1030.25,373.0" fill="none" stroke="#41596B" stroke-width="3"/>
+<polygon fill="#41596B" points="1040.0,373.0 1025.0,365.5 1025.0,380.5"/>
+<path d="M1210,325 L1210.0,188.75" fill="none" stroke="#006F66" stroke-width="3"/>
+<polygon fill="#006F66" points="1210.0,179.0 1202.5,194.0 1217.5,194.0"/>
+<path d="M1370,133 L1411,133" fill="none" stroke="#006F66" stroke-width="3"/>
+<path d="M1411,133 L1411,493" fill="none" stroke="#006F66" stroke-width="3"/>
+<path d="M1411,493 L1359.75,493.0" fill="none" stroke="#006F66" stroke-width="3"/>
+<polygon fill="#006F66" points="1350.0,493.0 1365.0,500.5 1365.0,485.5"/>
+</svg>

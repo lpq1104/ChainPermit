@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img">
+<title>三张凭证共享两种预算时，首轮请求与原样重试的结果</title>
+<desc>每笔一千九百元。两组首轮各一单有效，两笔版本冲突。两千元组重试无新增，三千八百元组重试新增一单。</desc>
+<rect width="100%" height="100%" fill="white"/>
+<text x="28" y="48" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="33" font-weight="700" fill="#142E46" text-anchor="start">三张凭证各申请 1,900 元，两组首轮均有两笔冲突</text>
+<text x="28" y="91" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#455E72" text-anchor="start">每组先并发提交三笔，再依次重试原请求。每条连线对应同一个请求编号。</text>
+<path d="M28,118 L1172,118" stroke="#142E46" stroke-width="2"/>
+<text x="28" y="158" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="23" font-weight="700" fill="#142E46" text-anchor="start">授权预算</text>
+<text x="266" y="158" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="23" font-weight="700" fill="#142E46" text-anchor="start">首轮并发</text>
+<text x="607" y="158" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="23" font-weight="700" fill="#142E46" text-anchor="start">原样重试</text>
+<text x="941" y="158" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="23" font-weight="700" fill="#142E46" text-anchor="start">最终结果</text>
+<path d="M28,180 L1172,180" stroke="#C7D7E1" stroke-width="2"/>
+<text x="28" y="258" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="32" font-weight="700" fill="#142E46" text-anchor="start">2,000 元</text>
+<text x="28" y="304" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="21" font-weight="400" fill="#455E72" text-anchor="start">首轮后剩余</text>
+<text x="28" y="340" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" fill="#455E72" text-anchor="start">100 元</text>
+<circle cx="268" cy="224" r="8" fill="#007168"/>
+<text x="291" y="233" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" fill="#007168" text-anchor="start">建单生效</text>
+<text x="418" y="232" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" fill="#455E72" text-anchor="start">#115</text>
+<circle cx="609" cy="224" r="7" stroke="#225C96" stroke-width="3" fill="white"/>
+<text x="632" y="233" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="400" fill="#225C96" text-anchor="start">返回旧单</text>
+<text x="759" y="232" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" fill="#455E72" text-anchor="start">#118</text>
+<path d="M491,224 L573,224" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M563,218 L573,224" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M563,230 L573,224" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M268,272 L277,281" stroke="#455E72" stroke-width="2"/>
+<path d="M277,281 L268,290" stroke="#455E72" stroke-width="2"/>
+<path d="M268,290 L259,281" stroke="#455E72" stroke-width="2"/>
+<path d="M259,281 L268,272" stroke="#455E72" stroke-width="2"/>
+<text x="291" y="290" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="400" fill="#455E72" text-anchor="start">版本冲突</text>
+<text x="418" y="289" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" fill="#455E72" text-anchor="start">#113</text>
+<path d="M602,274 L616,288" stroke="#994A22" stroke-width="3"/>
+<path d="M616,274 L602,288" stroke="#994A22" stroke-width="3"/>
+<text x="632" y="290" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="400" fill="#994A22" text-anchor="start">余额不足</text>
+<text x="759" y="289" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" fill="#455E72" text-anchor="start">#116</text>
+<path d="M491,281 L573,281" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M563,275 L573,281" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M563,287 L573,281" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M268,329 L277,338" stroke="#455E72" stroke-width="2"/>
+<path d="M277,338 L268,347" stroke="#455E72" stroke-width="2"/>
+<path d="M268,347 L259,338" stroke="#455E72" stroke-width="2"/>
+<path d="M259,338 L268,329" stroke="#455E72" stroke-width="2"/>
+<text x="291" y="347" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="400" fill="#455E72" text-anchor="start">版本冲突</text>
+<text x="418" y="346" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" fill="#455E72" text-anchor="start">#114</text>
+<path d="M602,331 L616,345" stroke="#994A22" stroke-width="3"/>
+<path d="M616,331 L602,345" stroke="#994A22" stroke-width="3"/>
+<text x="632" y="347" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="400" fill="#994A22" text-anchor="start">余额不足</text>
+<text x="759" y="346" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" fill="#455E72" text-anchor="start">#117</text>
+<path d="M491,338 L573,338" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M563,332 L573,338" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M563,344 L573,338" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M897,204 L897,355" stroke="#C7D7E1" stroke-width="2"/>
+<text x="941" y="258" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="34" font-weight="700" fill="#007168" text-anchor="start">1 单</text>
+<text x="941" y="304" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="23" font-weight="700" fill="#142E46" text-anchor="start">已用 1,900 元</text>
+<text x="941" y="340" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#455E72" text-anchor="start">剩余 100 元</text>
+<path d="M28,386 L1172,386" stroke="#C7D7E1" stroke-width="2"/>
+<text x="28" y="464" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="32" font-weight="700" fill="#142E46" text-anchor="start">3,800 元</text>
+<text x="28" y="510" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="21" font-weight="400" fill="#455E72" text-anchor="start">首轮后剩余</text>
+<text x="28" y="546" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" fill="#455E72" text-anchor="start">1,900 元</text>
+<circle cx="268" cy="430" r="8" fill="#007168"/>
+<text x="291" y="439" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" fill="#007168" text-anchor="start">建单生效</text>
+<text x="418" y="438" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" fill="#455E72" text-anchor="start">#142</text>
+<circle cx="609" cy="430" r="7" stroke="#225C96" stroke-width="3" fill="white"/>
+<text x="632" y="439" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="400" fill="#225C96" text-anchor="start">返回旧单</text>
+<text x="759" y="438" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" fill="#455E72" text-anchor="start">#144</text>
+<path d="M491,430 L573,430" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M563,424 L573,430" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M563,436 L573,430" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M268,478 L277,487" stroke="#455E72" stroke-width="2"/>
+<path d="M277,487 L268,496" stroke="#455E72" stroke-width="2"/>
+<path d="M268,496 L259,487" stroke="#455E72" stroke-width="2"/>
+<path d="M259,487 L268,478" stroke="#455E72" stroke-width="2"/>
+<text x="291" y="496" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="400" fill="#455E72" text-anchor="start">版本冲突</text>
+<text x="418" y="495" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" fill="#455E72" text-anchor="start">#141</text>
+<circle cx="609" cy="487" r="8" fill="#007168"/>
+<text x="632" y="496" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" fill="#007168" text-anchor="start">新增一单</text>
+<text x="759" y="495" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" fill="#455E72" text-anchor="start">#143</text>
+<path d="M491,487 L573,487" stroke="#007168" stroke-width="2"/>
+<path d="M563,481 L573,487" stroke="#007168" stroke-width="2"/>
+<path d="M563,493 L573,487" stroke="#007168" stroke-width="2"/>
+<path d="M268,535 L277,544" stroke="#455E72" stroke-width="2"/>
+<path d="M277,544 L268,553" stroke="#455E72" stroke-width="2"/>
+<path d="M268,553 L259,544" stroke="#455E72" stroke-width="2"/>
+<path d="M259,544 L268,535" stroke="#455E72" stroke-width="2"/>
+<text x="291" y="553" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="400" fill="#455E72" text-anchor="start">版本冲突</text>
+<text x="418" y="552" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" fill="#455E72" text-anchor="start">#140</text>
+<path d="M602,537 L616,551" stroke="#994A22" stroke-width="3"/>
+<path d="M616,537 L602,551" stroke="#994A22" stroke-width="3"/>
+<text x="632" y="553" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="400" fill="#994A22" text-anchor="start">余额不足</text>
+<text x="759" y="552" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" fill="#455E72" text-anchor="start">#145</text>
+<path d="M491,544 L573,544" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M563,538 L573,544" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M563,550 L573,544" stroke="#8AA0B0" stroke-width="2"/>
+<path d="M897,410 L897,561" stroke="#C7D7E1" stroke-width="2"/>
+<text x="941" y="464" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="34" font-weight="700" fill="#007168" text-anchor="start">2 单</text>
+<text x="941" y="510" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="23" font-weight="700" fill="#142E46" text-anchor="start">已用 3,800 元</text>
+<text x="941" y="546" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" fill="#455E72" text-anchor="start">剩余 0 元</text>
+<path d="M28,592 L1172,592" stroke="#C7D7E1" stroke-width="2"/>
+<text x="28" y="635" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="21" font-weight="400" fill="#455E72" text-anchor="start"># 为请求日志中的位置。返回旧单不重复占用预算。每种预算各测一组。</text>
+<text x="1172" y="635" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" fill="#455E72" text-anchor="end">R023   /   R024</text>
+</svg>
